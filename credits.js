@@ -203,5 +203,89 @@ window.CREDITS = {
     "licence": "CC BY 2.0",
     "page": "https://commons.wikimedia.org/wiki/File:Truffles_with_nuts_and_chocolate_dusting_in_detail.jpg",
     "fichier": "Truffles with nuts and chocolate dusting in detail.jpg"
+  },
+  "muffins-banane": {
+    "auteur": "thepinkpeppercorn",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/33904751@N04/5341655846",
+    "fichier": "banana muffins on steroids"
+  },
+  "tartine-cacahuete-banane": {
+    "auteur": "kendiala",
+    "licence": "CC BY-NC 2.0",
+    "page": "https://www.flickr.com/photos/66051725@N00/93136099",
+    "fichier": "The perfect breakfast"
+  },
+  "overnight-oats": {
+    "auteur": "Sebastiaan ter Burg",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/31013861@N00/35654289166",
+    "fichier": "Overnight oats with pear, blueberries, banana, chia seeds, vanilla soy yoghurt, coconut rice milk, flax seeds and dried mulberries"
+  },
+  "tartine-avocat-oeuf": {
+    "auteur": "Stacy Spensley",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/21001756@N06/4532239153",
+    "fichier": "poached eggs with avocado and toast"
+  },
+  "omelette-jambon-fromage": {
+    "auteur": "time_anchor",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/58990192@N03/5955238384",
+    "fichier": "breakfast_omelette_ingredients_in_description_5a"
+  },
+  "mousse-chocolat": {
+    "auteur": "Theen ...",
+    "licence": "CC BY-NC-SA 2.0",
+    "page": "https://www.flickr.com/photos/57768536@N05/10530448916",
+    "fichier": "Chocolate Mousse"
+  },
+  "veloute-potiron-chataigne": {
+    "auteur": "stu_spivack",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://www.flickr.com/photos/35034346243@N01/313561882",
+    "fichier": "Keng Bouad Mak Fak Kham (coconut pumpkin soup)"
+  },
+  "saumon-papillote": {
+    "auteur": "KevinStandlee",
+    "licence": "CC BY-NC-SA 2.0",
+    "page": "https://www.flickr.com/photos/8638651@N07/21970429893",
+    "fichier": "Lisa's Anniversary Dinner"
+  },
+  "risotto-champignons": {
+    "auteur": "SaucyGlo",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/67238971@N04/6703097183",
+    "fichier": "Wild mushroom risotto with Greek oregano & Parmigiano cheese"
+  },
+  "tartines-fromage-blanc": {
+    "auteur": "Jiuck",
+    "licence": "CC BY-NC-SA 2.0",
+    "page": "https://www.flickr.com/photos/51978569@N00/4539655773",
+    "fichier": "Toasts with..."
+  },
+  "wrap-oeuf-fromage": {
+    "auteur": "ultrakml",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/34948727@N00/7855532294",
+    "fichier": "Breakfast wrap at Found Off Chapel in South Yarra"
+  },
+  "yaourt-muesli-kiwi": {
+    "auteur": "anokarina",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://www.flickr.com/photos/30760976@N04/33470086406",
+    "fichier": "“The spoon is a reader's friend, scooping from the plate almost by itself. The fork requires more attention.” ―Erri De Luca 🍛"
+  },
+  "verrines-avocat-crevettes": {
+    "auteur": "pointnshoot",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/18244673@N00/467710975",
+    "fichier": "Las Brisas at El Balazo"
+  },
+  "filet-mignon-moutarde": {
+    "auteur": "TheGirlsNY",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://www.flickr.com/photos/55768440@N00/5002343239",
+    "fichier": "Pork Tenderloin"
   }
 };

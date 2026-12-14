@@ -93,7 +93,7 @@
     return `
       <a class="carte" href="#/r/${r.id}">
         <div class="carte-photo">
-          <img src="${r.photo}" alt="" loading="lazy">
+          <img src="${r.photo}" alt="" onerror="this.remove()" loading="lazy">
           <span class="pastilles">
             ${deSaison(r) ? '<span class="pastille-saison">De saison</span>' : ""}
             ${r.vege && r.categorie !== "boissons" ? '<span class="pastille-vege">Végé</span>' : ""}
@@ -207,7 +207,7 @@
     function dessiner() {
       app.innerHTML = `
         <div class="fiche-photo">
-          <img src="${r.photo}" alt="">
+          <img src="${r.photo}" alt="" onerror="this.remove()">
           <a class="bouton-rond" href="${r.categorie === "quotidien" ? "#/" : "#/c/" + r.categorie}" aria-label="Retour">${ICONE_RETOUR}</a>
         </div>
         <article class="fiche">
@@ -448,7 +448,7 @@
             ${liste.map((r) => `
               <li>
                 <button class="choix ${sel.includes(r.id) ? "oui" : ""}" data-id="${r.id}" aria-pressed="${sel.includes(r.id)}">
-                  <img src="${r.photo}" alt="">
+                  <img src="${r.photo}" alt="" onerror="this.remove()">
                   <span>${esc(r.titre)}${r.pour ? `<small>pour ${r.pour}</small>` : ""}</span>
                   <span class="rond" aria-hidden="true"></span>
                 </button>
