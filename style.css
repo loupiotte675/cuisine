@@ -214,3 +214,71 @@ body.mode-etape .tabbar { display: none; }
   body { max-width: 640px; margin: 0 auto; }
   .tabbar { max-width: 640px; margin: 0 auto; }
 }
+
+/* ---------- Blocs communs (courses, conseil) ---------- */
+.bloc { padding: 8px 20px 24px; }
+.bloc h2 { font-size: 24px; margin: 8px 0 14px; }
+.bloc h3 { font-size: 20px; margin: 0; }
+.rayon { font-size: 17px !important; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-doux); margin: 22px 0 4px !important; }
+.vide { color: var(--texte-doux); background: var(--surface); border-radius: 16px; padding: 20px; margin: 0; }
+
+/* Choix des recettes de la semaine */
+.choix-recettes { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+.choix {
+  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
+  background: var(--surface); border: 2px solid transparent; border-radius: 16px;
+  padding: 8px 16px 8px 8px; cursor: pointer; min-height: 80px; font-size: 18px; font-weight: 600; line-height: 1.25;
+}
+.choix img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; flex: none; }
+.choix span:nth-of-type(1) { flex: 1; }
+.choix .rond { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ligne); flex: none; display: grid; place-items: center; }
+.choix.oui { border-color: var(--tomate); }
+.choix.oui .rond { background: var(--tomate); border-color: var(--tomate); }
+.choix.oui .rond::after { content: ""; width: 10px; height: 17px; border: solid #fff; border-width: 0 4px 4px 0; transform: translateY(-2px) rotate(45deg); }
+:root[data-theme="dark"] .choix.oui .rond::after { border-color: #2a0b06; }
+
+/* Puces (fruits, saison) */
+.puces { display: flex; flex-wrap: wrap; gap: 10px; }
+.puce {
+  min-height: 52px; padding: 0 20px; border-radius: 999px; border: 2px solid var(--ligne);
+  background: var(--fond); font-size: 19px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center;
+}
+.puce.oui { background: var(--vert-clair); border-color: var(--vert); color: var(--vert); }
+span.puce { cursor: default; min-height: 44px; }
+
+/* Liste de courses */
+.liste-courses { list-style: none; margin: 0; padding: 0; }
+.case {
+  display: flex; align-items: center; gap: 16px; min-height: 64px;
+  border-bottom: 1px solid var(--ligne); cursor: pointer; padding: 8px 0;
+}
+.case input { position: absolute; opacity: 0; pointer-events: none; }
+.case .coche { width: 34px; height: 34px; border-radius: 10px; border: 3px solid var(--ligne); flex: none; display: grid; place-items: center; }
+.case input:checked + .coche { background: var(--texte-doux); border-color: var(--texte-doux); }
+.case input:checked + .coche::after { content: ""; width: 9px; height: 16px; border: solid var(--fond); border-width: 0 4px 4px 0; transform: translateY(-2px) rotate(45deg); }
+.case input:focus-visible + .coche { outline: 3px solid var(--tomate); outline-offset: 2px; }
+.case.saison .texte { color: var(--vert); }
+.case.fait .texte { text-decoration: line-through; opacity: .5; }
+.legende-saison { display: flex; align-items: center; gap: 8px; color: var(--texte-doux); font-size: 16px; margin: 18px 0 24px; }
+.legende-saison span { width: 14px; height: 14px; border-radius: 50%; background: var(--vert); }
+
+/* Conseil */
+.carte-conseil { background: var(--surface); border-radius: 24px; padding: 24px; margin-bottom: 14px; text-align: center; }
+.carte-conseil h2 { font-size: 28px; margin: 16px 0 8px; line-height: 1.2; }
+.carte-conseil p { margin: 0; font-size: 22px; }
+.assiette-svg { width: 200px; height: 200px; margin: 0 auto; }
+.assiette-svg .bord { fill: var(--fond); stroke: var(--ligne); stroke-width: 3; }
+.assiette-svg .leg { fill: var(--vert); stroke: var(--fond); stroke-width: 3; }
+.assiette-svg .pro { fill: #e8a33d; stroke: var(--fond); stroke-width: 3; }
+.assiette-svg .fec { fill: #e9dcc3; stroke: var(--fond); stroke-width: 3; }
+.assiette-svg text { stroke: none; font-size: 15px; font-weight: 700; text-anchor: middle; fill: #3b2600; }
+.assiette-svg text:first-of-type { fill: #fff; }
+:root[data-theme="dark"] .assiette-svg text:first-of-type { fill: #0f2a17; }
+
+.liste-credits { list-style: none; padding: 0; margin: 0 0 24px; }
+.liste-credits li { padding: 14px 0; border-bottom: 1px solid var(--ligne); font-size: 18px; }
+.liste-credits a { color: var(--tomate); }
+.case .texte { flex: 1; }
+.qte-droite { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.case.fait .qte-droite { opacity: .5; text-decoration: line-through; }

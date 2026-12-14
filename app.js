@@ -22,7 +22,21 @@
   const ICONE_FERMER = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const deSaison = (r) => r.ingredients.some((i) => i.saison && i.rayon === "legumes");
+  const LEGUMES_PRINCIPAUX = (r) => r.ingredients.filter((i) => i.produit && SAISON.legumes[i.produit] && i.produit !== "oignon");
+  const deSaison = (r) => LEGUMES_PRINCIPAUX(r).some((i) => estDeSaison(i.produit));
+  const ingSaison = (i) => i.produit && estDeSaison(i.produit);
+  const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+  /* ---------- Mémoire du téléphone ---------- */
+  const lire = (cle, defaut) => { try { const v = JSON.parse(localStorage.getItem(cle)); return v == null ? defaut : v; } catch (e) { return defaut; } };
+  const ecrire = (cle, v) => localStorage.setItem(cle, JSON.stringify(v));
+  const getPortions = () => Number(localStorage.getItem("portions")) || 1;
+  const setPortions = (p) => localStorage.setItem("portions", p);
+  const semaine = () => lire("semaine", []).filter((id) => R.some((r) => r.id === id));
+  function basculerSemaine(id) {
+    const s = semaine();
+    ecrire("semaine", s.includes(id) ? s.filter((x) => x !== id) : s.concat(id));
+  }
 
   /* ---------- Quantités ---------- */
   function formatQte(q, u, portions) {
@@ -67,7 +81,7 @@
             </div>
           </a>`).join("")}
       </section>
-      <p class="credits">Photos : Wikimedia Commons, voir chaque recette.</p>`;
+      <p class="credits">Photos : Wikimedia Commons · <a href="#/credits">crédits</a></p>`;
     document.getElementById("theme").onclick = () => {
       localStorage.setItem("theme", themeActuel() === "dark" ? "light" : "dark");
       appliquerTheme();
@@ -77,7 +91,7 @@
 
   /* ---------- Écran 2 : Fiche recette ---------- */
   function fiche(r) {
-    let portions = Number(localStorage.getItem("portions")) || 1;
+    let portions = getPortions();
     const c = CREDITS[r.id];
 
     function dessiner() {
@@ -107,7 +121,7 @@
           </div>
           <ul class="ingredients">
             ${r.ingredients.map((i) => `
-              <li class="${i.saison ? "saison" : ""}">
+              <li class="${ingSaison(i) ? "saison" : ""}">
                 <span class="qte">${formatQte(i.q, i.u, portions)}</span>
                 <span class="nom">${esc(i.nom)}</span>
               </li>`).join("")}
@@ -119,16 +133,22 @@
             ${r.etapes.map((e) => `<li>${esc(e.texte)}${e.minutes ? ` <strong>(${e.minutes} min)</strong>` : ""}</li>`).join("")}
           </ol>
         </article>
+        <div class="fiche" style="padding-top:0">
+          <button class="gros-bouton secondaire" id="ajout">
+            ${semaine().includes(r.id) ? "✓ Dans mes courses de la semaine" : "+ Ajouter à mes courses"}
+          </button>
+        </div>
         <div class="barre-action">
           <a class="gros-bouton" href="#/r/${r.id}/1">Commencer la recette</a>
         </div>
         ${c ? `<p class="credits">Photo : ${esc(c.auteur)}, <a href="${c.page}" target="_blank" rel="noopener">${esc(c.licence)}</a> (Wikimedia Commons)</p>` : ""}`;
 
+      document.getElementById("ajout").onclick = () => { basculerSemaine(r.id); sauver(); };
       document.getElementById("moins").onclick = () => { if (portions > 1) { portions--; sauver(); } };
       document.getElementById("plus").onclick = () => { if (portions < 6) { portions++; sauver(); } };
     }
     function sauver() {
-      localStorage.setItem("portions", portions);
+      setPortions(portions);
       const y = scrollY; dessiner(); scrollTo(0, y);
     }
     dessiner();
@@ -253,9 +273,184 @@
     libererEcran();
   }
 
-  /* ---------- Écrans 3 et 4 : prévus pour l'étape 2 ---------- */
-  function bientot(titre, texte) {
-    app.innerHTML = `<section class="bientot"><h1>${titre}</h1><p>${texte}</p></section>`;
+  /* ---------- Écran 3 : Liste de courses ---------- */
+  const RAYONS = [
+    { id: "legumes", titre: "Fruits et légumes" },
+    { id: "frais", titre: "Rayon frais" },
+    { id: "epicerie", titre: "Épicerie" },
+  ];
+  const pluriel = (m) => (/[sx]$/.test(m) ? m : m + "s");
+
+  function calculerListe() {
+    const p = getPortions();
+    const lignes = {};
+    const placard = {};
+    semaine().forEach((id) => {
+      const r = R.find((x) => x.id === id);
+      r.ingredients.forEach((i) => {
+        if (i.rayon === "placard") { placard[i.nom] = true; return; }
+        const nom = i.achat || i.nom;
+        const cle = nom + "|" + i.u;
+        if (!lignes[cle]) lignes[cle] = { cle, nom, u: i.u, q: 0, rayon: i.rayon, saison: ingSaison(i) };
+        lignes[cle].q += i.q * p;
+      });
+    });
+    lire("fruits", []).forEach((f) => {
+      const cle = "fruit|" + f;
+      lignes[cle] = { cle, nom: pluriel(f) + " (pour les desserts)", u: "", q: 0, rayon: "legumes", saison: estDeSaison(f) };
+    });
+    return { lignes: Object.values(lignes), placard: Object.keys(placard) };
+  }
+
+  function courses() {
+    const sel = semaine();
+    const coches = lire("coches", {});
+    const fruits = lire("fruits", []);
+    const { lignes, placard } = calculerListe();
+    const p = getPortions();
+    const mois = new Date().getMonth() + 1;
+
+    const ligneHTML = (l) => `
+      <li>
+        <label class="case ${coches[l.cle] ? "fait" : ""} ${l.saison ? "saison" : ""}">
+          <input type="checkbox" data-cle="${esc(l.cle)}" ${coches[l.cle] ? "checked" : ""}>
+          <span class="coche" aria-hidden="true"></span>
+          <span class="texte">${esc(l.nom.charAt(0).toUpperCase() + l.nom.slice(1))}</span>
+          ${l.q ? `<span class="qte-droite">${formatQte(l.q, l.u, 1)}</span>` : ""}
+        </label>
+      </li>`;
+
+    app.innerHTML = `
+      <header class="entete"><div><h1>Courses</h1><p>Ta liste se fait toute seule.</p></div></header>
+
+      <section class="bloc">
+        <h2>1. Tes repas de la semaine</h2>
+        <ul class="choix-recettes">
+          ${R.map((r) => `
+            <li>
+              <button class="choix ${sel.includes(r.id) ? "oui" : ""}" data-id="${r.id}" aria-pressed="${sel.includes(r.id)}">
+                <img src="${r.photo}" alt="">
+                <span>${esc(r.titre)}</span>
+                <span class="rond" aria-hidden="true"></span>
+              </button>
+            </li>`).join("")}
+        </ul>
+        <div class="portions">
+          <h3>Pour combien ?</h3>
+          <div class="compteur">
+            <button id="moins" aria-label="Moins de portions">−</button>
+            <span>${p} pers.</span>
+            <button id="plus" aria-label="Plus de portions">+</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2>2. Un fruit de saison pour le dessert</h2>
+        <div class="puces">
+          ${fruitsDuMois(mois).map((f) => `
+            <button class="puce ${fruits.includes(f) ? "oui" : ""}" data-fruit="${f}" aria-pressed="${fruits.includes(f)}">
+              ${fruits.includes(f) ? "✓ " : "+ "}${f}
+            </button>`).join("")}
+        </div>
+      </section>
+
+      <section class="bloc">
+        <h2>3. Ta liste</h2>
+        ${lignes.length === 0 ? `<p class="vide">Coche au moins un repas au-dessus et ta liste apparaît ici.</p>` : `
+          ${RAYONS.map((ry) => {
+            const l = lignes.filter((x) => x.rayon === ry.id);
+            return l.length ? `<h3 class="rayon">${ry.titre}</h3><ul class="liste-courses">${l.map(ligneHTML).join("")}</ul>` : "";
+          }).join("")}
+          ${placard.length ? `
+            <h3 class="rayon">À vérifier dans le placard</h3>
+            <ul class="liste-courses">${placard.map((n) => ligneHTML({ cle: "placard|" + n, nom: n, q: 0 })).join("")}</ul>` : ""}
+          <p class="legende-saison"><span></span> en vert : de saison en ${MOIS[mois - 1]}</p>
+          <button class="gros-bouton secondaire" id="nouvelle">Nouvelle semaine</button>
+        `}
+      </section>`;
+
+    app.querySelectorAll(".choix").forEach((b) => (b.onclick = () => { basculerSemaine(b.dataset.id); garderPosition(courses); }));
+    app.querySelectorAll(".puce").forEach((b) => (b.onclick = () => {
+      const f = b.dataset.fruit, liste = lire("fruits", []);
+      ecrire("fruits", liste.includes(f) ? liste.filter((x) => x !== f) : liste.concat(f));
+      garderPosition(courses);
+    }));
+    app.querySelectorAll(".liste-courses input").forEach((c) => (c.onchange = () => {
+      const co = lire("coches", {});
+      if (c.checked) co[c.dataset.cle] = true; else delete co[c.dataset.cle];
+      ecrire("coches", co);
+      c.closest(".case").classList.toggle("fait", c.checked);
+    }));
+    document.getElementById("moins").onclick = () => { if (p > 1) { setPortions(p - 1); garderPosition(courses); } };
+    document.getElementById("plus").onclick = () => { if (p < 6) { setPortions(p + 1); garderPosition(courses); } };
+    const nv = document.getElementById("nouvelle");
+    if (nv) nv.onclick = () => {
+      if (confirm("Vider la liste et recommencer une nouvelle semaine ?")) {
+        ecrire("semaine", []); ecrire("coches", {}); ecrire("fruits", []); courses(); scrollTo(0, 0);
+      }
+    };
+  }
+
+  function garderPosition(f) { const y = scrollY; f(); scrollTo(0, y); }
+
+  /* ---------- Écran 4 : Conseil ---------- */
+  const ASSIETTE_SVG = `
+    <svg class="assiette-svg" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="96" class="bord"/>
+      <path d="M100 100 L100 18 A82 82 0 0 0 100 182 Z" class="leg"/>
+      <path d="M100 100 L100 18 A82 82 0 0 1 182 100 Z" class="pro"/>
+      <path d="M100 100 L182 100 A82 82 0 0 1 100 182 Z" class="fec"/>
+      <text x="58" y="106">Légumes</text>
+      <text x="141" y="70">Protéine</text>
+      <text x="141" y="138">Féculent</text>
+    </svg>`;
+
+  let conseilIndex = null;
+  function conseil() {
+    if (conseilIndex == null) conseilIndex = conseilDuJour();
+    const c = CONSEILS[conseilIndex];
+    const mois = new Date().getMonth() + 1;
+    app.innerHTML = `
+      <header class="entete"><div><h1>Conseil</h1><p>Un petit pas à la fois.</p></div></header>
+      <section class="bloc">
+        <div class="carte-conseil">
+          ${ASSIETTE_SVG}
+          <h2>${esc(c.titre)}</h2>
+          <p>${esc(c.texte)}</p>
+        </div>
+        <button class="gros-bouton secondaire" id="autre">Un autre conseil</button>
+      </section>
+      <section class="bloc">
+        <h2>De saison en ${MOIS[mois - 1]}</h2>
+        <h3 class="rayon">Légumes</h3>
+        <div class="puces">${legumesDuMois(mois).map((l) => `<span class="puce oui">${l}</span>`).join("")}</div>
+        <h3 class="rayon">Fruits</h3>
+        <div class="puces">${fruitsDuMois(mois).map((f) => `<span class="puce oui">${f}</span>`).join("")}</div>
+      </section>
+      <p class="credits"><a href="#/credits">Crédits photos</a> · Sans pub, sans compte. Tout reste dans ton téléphone.</p>`;
+    document.getElementById("autre").onclick = () => {
+      conseilIndex = (conseilIndex + 1) % CONSEILS.length;
+      conseil();
+    };
+  }
+
+  /* ---------- Crédits photos ---------- */
+  function credits() {
+    app.innerHTML = `
+      <header class="entete">
+        <div><h1>Crédits photos</h1><p>Photos libres de Wikimedia Commons, réduites pour l'appli.</p></div>
+      </header>
+      <section class="bloc">
+        <ul class="liste-credits">
+          ${R.map((r) => {
+            const c = CREDITS[r.id];
+            return c ? `<li><strong>${esc(r.titre)}</strong><br>${esc(c.auteur)} · <a href="${c.page}" target="_blank" rel="noopener">${esc(c.licence)}</a></li>` : "";
+          }).join("")}
+        </ul>
+        <a class="gros-bouton secondaire" href="#/conseil">Retour</a>
+      </section>`;
+    scrollTo(0, 0);
   }
 
   /* ---------- Navigation ---------- */
@@ -272,10 +467,15 @@
       else { libererEcran(); fiche(r); }
     } else if (h[0] === "courses") {
       onglet = "courses";
-      bientot("Liste de courses", "Arrive à l'étape 2 : tu cocheras tes recettes de la semaine et la liste se fera toute seule.");
+      courses();
+      scrollTo(0, 0);
     } else if (h[0] === "conseil") {
       onglet = "conseil";
-      bientot("Conseil", "Arrive à l'étape 2 : un petit conseil simple chaque jour.");
+      conseil();
+      scrollTo(0, 0);
+    } else if (h[0] === "credits") {
+      onglet = "conseil";
+      credits();
     } else {
       libererEcran();
       accueil();
@@ -285,4 +485,9 @@
   }
   addEventListener("hashchange", router);
   router();
+
+  /* ---------- Hors ligne ---------- */
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 })();

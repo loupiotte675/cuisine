@@ -1,5 +1,8 @@
 // Recettes de départ : versions équilibrées de pâtes et de croques, hiver.
-// Quantités pour 1 personne. "saison: true" = fruit ou légume de saison (affiché en vert).
+// Quantités pour 1 personne.
+// produit = clé du calendrier des saisons (saison.js) : affiché en vert quand c'est la saison.
+// achat = nom utilisé dans la liste de courses (pour additionner les mêmes produits).
+// rayon "placard" = basiques à vérifier chez soi (pas de quantité dans la liste).
 // minutes = minuteur proposé pour l'étape.
 
 window.RECETTES = [
@@ -12,12 +15,12 @@ window.RECETTES = [
     proteine: "Poulet",
     feculent: "Pâtes",
     ingredients: [
-      { q: 200, u: "g", nom: "brocoli (1 petite tête)", rayon: "legumes", saison: true },
-      { q: 1, u: "", nom: "blanc de poulet", rayon: "frais" },
-      { q: 80, u: "g", nom: "pâtes (penne ou fusilli)", rayon: "epicerie" },
-      { q: 1, u: "", nom: "gousse d'ail", rayon: "legumes" },
+      { q: 200, u: "g", nom: "brocoli (1 petite tête)", achat: "brocoli", rayon: "legumes", produit: "brocoli" },
+      { q: 1, u: "", nom: "blanc de poulet", achat: "blancs de poulet", rayon: "frais" },
+      { q: 80, u: "g", nom: "pâtes (penne ou fusilli)", achat: "pâtes", rayon: "epicerie" },
+      { q: 1, u: "", nom: "gousse d'ail", achat: "ail (gousses)", rayon: "legumes" },
       { q: 20, u: "g", nom: "parmesan râpé", rayon: "frais" },
-      { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "epicerie" },
+      { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "placard" },
     ],
     etapes: [
       { texte: "Mets une grande casserole d'eau salée à chauffer. Pendant ce temps, coupe le brocoli en petits bouquets." },
@@ -37,12 +40,12 @@ window.RECETTES = [
     proteine: "Thon",
     feculent: "Pâtes",
     ingredients: [
-      { q: 1, u: "", nom: "gros poireau", rayon: "legumes", saison: true },
+      { q: 1, u: "", nom: "gros poireau", achat: "poireau", rayon: "legumes", produit: "poireau" },
       { q: 1, u: "", nom: "petite boîte de thon au naturel", rayon: "epicerie" },
       { q: 80, u: "g", nom: "pâtes", rayon: "epicerie" },
       { q: 2, u: "c. à soupe", nom: "crème fraîche légère", rayon: "frais" },
-      { q: 0.5, u: "", nom: "citron", rayon: "legumes", saison: true },
-      { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "epicerie" },
+      { q: 0.5, u: "", nom: "citron", rayon: "legumes", produit: "citron" },
+      { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "placard" },
     ],
     etapes: [
       { texte: "Coupe le poireau en fines rondelles. Rince-les bien dans un saladier d'eau (il y a souvent de la terre)." },
@@ -61,13 +64,13 @@ window.RECETTES = [
     proteine: "Lentilles",
     feculent: "Pâtes",
     ingredients: [
-      { q: 1, u: "", nom: "carotte", rayon: "legumes", saison: true },
-      { q: 0.5, u: "", nom: "oignon", rayon: "legumes", saison: true },
+      { q: 1, u: "", nom: "carotte", achat: "carottes", rayon: "legumes", produit: "carotte" },
+      { q: 0.5, u: "", nom: "oignon", rayon: "legumes", produit: "oignon" },
       { q: 60, u: "g", nom: "lentilles corail", rayon: "epicerie" },
-      { q: 200, u: "g", nom: "tomates concassées (½ boîte)", rayon: "epicerie" },
+      { q: 200, u: "g", nom: "tomates concassées (½ boîte)", achat: "tomates concassées", rayon: "epicerie" },
       { q: 80, u: "g", nom: "pâtes", rayon: "epicerie" },
-      { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "epicerie" },
-      { q: 1, u: "pincée", nom: "herbes de Provence", rayon: "epicerie" },
+      { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "placard" },
+      { q: 1, u: "pincée", nom: "herbes de Provence", rayon: "placard" },
     ],
     etapes: [
       { texte: "Coupe l'oignon en petits morceaux. Râpe la carotte (gros trous de la râpe)." },
@@ -86,12 +89,12 @@ window.RECETTES = [
     proteine: "Jambon",
     feculent: "Pâtes",
     ingredients: [
-      { q: 250, u: "g", nom: "chou-fleur (¼ de chou)", rayon: "legumes", saison: true },
+      { q: 250, u: "g", nom: "chou-fleur (¼ de chou)", achat: "chou-fleur", rayon: "legumes", produit: "chou-fleur" },
       { q: 2, u: "", nom: "tranches de jambon", rayon: "frais" },
-      { q: 70, u: "g", nom: "pâtes (coquillettes ou macaronis)", rayon: "epicerie" },
+      { q: 70, u: "g", nom: "pâtes (coquillettes ou macaronis)", achat: "pâtes", rayon: "epicerie" },
       { q: 10, u: "cl", nom: "lait", rayon: "frais" },
       { q: 30, u: "g", nom: "emmental râpé", rayon: "frais" },
-      { q: 1, u: "pincée", nom: "muscade", rayon: "epicerie" },
+      { q: 1, u: "pincée", nom: "muscade", rayon: "placard" },
     ],
     etapes: [
       { texte: "Allume le four à 200 °C. Mets une casserole d'eau salée à chauffer." },
@@ -111,14 +114,14 @@ window.RECETTES = [
     proteine: "Jambon",
     feculent: "Pain complet",
     ingredients: [
-      { q: 4, u: "", nom: "tranches de pain de mie complet", rayon: "epicerie" },
+      { q: 4, u: "", nom: "tranches de pain de mie complet", achat: "pain de mie complet (tranches)", rayon: "epicerie" },
       { q: 2, u: "", nom: "tranches de jambon", rayon: "frais" },
-      { q: 40, u: "g", nom: "épinards frais (1 grosse poignée)", rayon: "legumes", saison: true },
+      { q: 40, u: "g", nom: "épinards frais (1 grosse poignée)", achat: "épinards frais", rayon: "legumes", produit: "épinards" },
       { q: 30, u: "g", nom: "emmental râpé", rayon: "frais" },
-      { q: 2, u: "", nom: "carottes", rayon: "legumes", saison: true },
-      { q: 1, u: "c. à café", nom: "moutarde", rayon: "epicerie" },
-      { q: 1, u: "c. à soupe", nom: "huile", rayon: "epicerie" },
-      { q: 1, u: "c. à café", nom: "vinaigre", rayon: "epicerie" },
+      { q: 2, u: "", nom: "carottes", rayon: "legumes", produit: "carotte" },
+      { q: 1, u: "c. à café", nom: "moutarde", rayon: "placard" },
+      { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "placard" },
+      { q: 1, u: "c. à café", nom: "vinaigre", rayon: "placard" },
     ],
     etapes: [
       { texte: "Râpe les carottes. Mélange dans un bol la moutarde, l'huile, le vinaigre et une pincée de sel. Verse sur les carottes." },
@@ -138,14 +141,14 @@ window.RECETTES = [
     proteine: "Poulet",
     feculent: "Pain complet",
     ingredients: [
-      { q: 4, u: "", nom: "tranches de pain de mie complet", rayon: "epicerie" },
+      { q: 4, u: "", nom: "tranches de pain de mie complet", achat: "pain de mie complet (tranches)", rayon: "epicerie" },
       { q: 2, u: "", nom: "tranches de blanc de poulet", rayon: "frais" },
-      { q: 4, u: "", nom: "champignons de Paris", rayon: "legumes", saison: true },
+      { q: 4, u: "", nom: "champignons de Paris", rayon: "legumes", produit: "champignons" },
       { q: 30, u: "g", nom: "emmental râpé", rayon: "frais" },
-      { q: 1, u: "", nom: "endive", rayon: "legumes", saison: true },
-      { q: 0.5, u: "", nom: "pomme", rayon: "legumes", saison: true },
-      { q: 1, u: "c. à soupe", nom: "huile", rayon: "epicerie" },
-      { q: 1, u: "c. à café", nom: "vinaigre", rayon: "epicerie" },
+      { q: 1, u: "", nom: "endive", achat: "endives", rayon: "legumes", produit: "endive" },
+      { q: 0.5, u: "", nom: "pomme", achat: "pommes", rayon: "legumes", produit: "pomme" },
+      { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "placard" },
+      { q: 1, u: "c. à café", nom: "vinaigre", rayon: "placard" },
     ],
     etapes: [
       { texte: "Coupe les champignons en fines lamelles. Fais-les dorer dans une poêle avec un filet d'huile.", minutes: 4 },
