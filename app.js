@@ -126,12 +126,15 @@
   function formatQte(q, u, facteur) {
     let v = q * facteur;
     if ((u === "g" || u === "cl") && v > 20) v = Math.round(v / 5) * 5;
+    else if (v > 1 && !u) v = Math.round(v * 2) / 2;
     else v = Math.max(0.25, Math.round(v * 4) / 4);
     let n;
     if (v === 0.5) n = "½";
     else if (v === 0.25) n = "¼";
     else if (v === 0.75) n = "¾";
     else if (v % 1 === 0.5) n = Math.floor(v) + " ½";
+    else if (v % 1 === 0.25) n = Math.floor(v) + " ¼";
+    else if (v % 1 === 0.75) n = Math.floor(v) + " ¾";
     else n = String(Math.round(v * 10) / 10).replace(".", ",");
     return u ? n + " " + u : n;
   }
@@ -215,11 +218,16 @@
     const dedans = (f) => f.debut && (f.debut <= f.fin ? j >= f.debut && j <= f.fin : j >= f.debut || j <= f.fin);
     return FETES.find((x) => dedans(x) && R.some((r) => r.fete === x.id)) || null;
   }
+  // Recette d'une fête qui n'est pas en ce moment (ex. Halloween en décembre) : on ne la propose pas.
+  function horsFete(r) {
+    if (!["halloween", "paques", "noel", "nouvelan"].includes(r.fete)) return false;
+    const fe = feteEnCours(); return !fe || fe.id !== r.fete;
+  }
   function banniereFete() {
     const f = feteEnCours(); if (!f) return "";
     const l = R.filter((r) => r.fete === f.id);
     return `<a class="banniere-fete" href="#/c/fetes">
-      <img src="${l[0].photo}" alt="" loading="lazy">
+      <img src="${l[0].photo}" alt="" onerror="pasDePhoto(this)" loading="lazy">
       <span><strong>${f.emoji} ${f.titre} approche</strong>${l.length} idées pour les fêtes</span>
     </a>`;
   }
@@ -236,7 +244,7 @@
     if (m.id === "gouter") pool = R.filter((r) => r.categorie === "gouter" || (r.categorie === "cocktail" && !r.alcool));
     else if (m.cat === "petitdej") pool = R.filter((r) => r.categorie === "petitdej");
     else pool = R.filter((r) => r.categorie === "plat" && !r.fete);
-    pool = pool.filter((r) => !exclue(r));
+    pool = pool.filter((r) => !exclue(r) && !horsFete(r));
     const jour = new Date().getDay(), semaineDeTravail = jour >= 1 && jour <= 5;
     if (m.cat === "plat" && semaineDeTravail) pool.sort((a, b) => (a.duree > 30) - (b.duree > 30));
     return melangeDuJour(pool, m.id).slice(0, 6);
@@ -248,7 +256,7 @@
     const prevu = m.slot ? repasPrevu(aujourdhui(), m.slot) : null;
     const sugg = suggestions(m).filter((r) => !prevu || r.id !== prevu.id);
     const mois = moisActuel();
-    const deSaisonListe = melangeDuJour(R.filter((r) => deSaison(r) && r.categorie !== "bebe" && !exclue(r)), "saison").slice(0, 8);
+    const deSaisonListe = melangeDuJour(R.filter((r) => deSaison(r) && r.categorie !== "bebe" && !exclue(r) && !horsFete(r)), "saison").slice(0, 8);
     const legs = legumesDuMois(mois), fruits = fruitsDuMois(mois);
     const legFiche = (nom) => LEGUMES.find((l) => l.produit === nom);
     const conseil = CONSEILS[conseilDuJour()];
@@ -262,6 +270,7 @@
         </div>
       </header>
       <a class="recherche-barre" href="#/recherche">${ICONE_LOUPE}<span>Une recette, un ingrédient…</span></a>
+      ${profil() ? "" : `<a class="carte-action bienvenue" href="#/gouts"><span class="carte-action-emoji" aria-hidden="true">👋</span><span><strong>Faisons connaissance</strong>6 petites questions sur tes goûts pour préparer ta semaine.</span>${ICONE_CHEVRON}</a>`}
 
       <section class="moment">
         <h2 class="titre-section">${m.titre}</h2>
@@ -785,12 +794,25 @@
       avis[m.id] = a; ecrire("avis", avis); sauverPlanning(pl); garderPosition(semainePage);
     }));
     app.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
-      if (b.dataset.q === "oui") { const pr = profil(); pr.nAimePas = (pr.nAimePas || []).concat(q.id); ecrire("profil", pr); }
+      if (b.dataset.q === "oui") { const pr = profil(); pr.nAimePas = (pr.nAimePas || []).concat(q.id); ecrire("profil", pr); const n = remplacerExclus(); toast(n ? `C'est noté, ${n} repas remplacé${n > 1 ? "s" : ""} ✓` : "C'est noté ✓"); }
       else ecrire("questionsIgnorees", lire("questionsIgnorees", []).concat(q.id));
       garderPosition(semainePage);
     }));
   }
 
+  // Après un changement de goûts : on remplace les repas à venir qui ne conviennent plus.
+  function remplacerExclus() {
+    const pl = planning(); if (!pl || planningPerime(pl)) return 0;
+    const auj = aujourdhui(); let n = 0;
+    const deja = new Set(pl.jours.flatMap((x) => SLOTS.map((s) => x.repas[s.id] && x.repas[s.id].id)).filter(Boolean));
+    pl.jours.forEach((j) => SLOTS.forEach((s) => {
+      const m = j.repas[s.id]; const r = m && parId(m.id);
+      if (!r || j.date < auj || !exclue(r)) return;
+      j.repas[s.id] = { id: choisir(s.id, j.date, deja, !!r.plaisir), enfants: m.enfants }; n++;
+    }));
+    if (n) sauverPlanning(pl);
+    return n;
+  }
   function feuillePlanifier(r, apres) {
     if (!profil()) { location.hash = "#/gouts"; return; }
     let p = planning();
@@ -867,6 +889,7 @@
     document.getElementById("ok").onclick = () => {
       ecrire("profil", p);
       if (premiere || planningPerime(planning())) genererSemaine();
+      else { const n = remplacerExclus(); if (n) toast(`${n} repas remplacé${n > 1 ? "s" : ""} dans ta semaine ✓`); }
       location.hash = "#/semaine";
     };
   }
@@ -901,6 +924,7 @@
     const liste = [];
     p.jours.forEach((j) => SLOTS.forEach((s) => {
       const m = j.repas[s.id]; if (!m || !m.id || j.date < auj || m.horsCourses) return;
+      if (j.date === auj && new Date().getHours() >= { matin: 10, midi: 14, soir: 21 }[s.id]) return; // repas déjà passé
       if (m.reste) { const prec = [...liste].reverse().find((x) => x.id === m.id); if (prec) prec.besoin += 1; return; }
       liste.push({ id: m.id, date: j.date, slot: s.id, besoin: 1 + (m.enfants ? enf : 0) });
     }));
@@ -948,7 +972,7 @@
         <button class="rc-retirer" data-retirer="${esc(cle)}" aria-label="Retirer ${esc(r.titre)} des courses">✕</button>
       </div>`;
     const jourCourt = (x) => maj(JOURS[depuisCle(x.date).getDay()]).slice(0, 3) + ". " + SLOTS.find((s) => s.id === x.slot).titre.toLowerCase();
-    const vignettes = repas.map((x) => vignette(x.r, "p|" + x.date + "|" + x.slot, jourCourt(x)))
+    const vignettes = repas.map((x) => vignette(x.r, "p|" + x.date + "|" + x.slot, jourCourt(x) + " · " + x.cuisine + " pers."))
       .concat(extras.map((x) => { const r = parId(x.id); return r ? vignette(r, "e|" + r.id, `${x.portions} ${r.categorie === "cocktail" ? "verre" : "pers."}${r.categorie === "cocktail" && x.portions > 1 ? "s" : ""}`) : ""; })).join("");
     const rien = !nb;
     app.innerHTML = `

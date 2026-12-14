@@ -565,3 +565,7 @@ span.puce.oui { background: var(--vert); border-color: var(--vert); color: #fff;
 .rc-retirer { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(0,0,0,.62); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
 .liste-vide { text-align: center; }
 .liste-vide .vide { font-size: 18px; margin-bottom: 16px; }
+.carte-action.bienvenue { background: #fde8e4; }
+.carte-action.bienvenue strong { color: var(--tomate-fonce, #b8321f); }
+:root[data-theme="dark"] .carte-action.bienvenue { background: #3a2622; }
+:root[data-theme="dark"] .carte-action.bienvenue strong { color: var(--tomate); }
