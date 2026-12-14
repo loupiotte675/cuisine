@@ -22,6 +22,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const LEGUMES_PRINCIPAUX = (r) => r.ingredients.filter((i) => i.produit && (r.categorie === "desserts" ? SAISON.fruits[i.produit] : SAISON.legumes[i.produit]) && i.produit !== "oignon" && i.produit !== "pomme de terre");
   const CATEGORIES = [
+    { id: "petitdej", titre: "Petits-déjeuners", court: "Petit-déj", note: "Petit-déjeuner" },
     { id: "quotidien", titre: "Repas du quotidien", court: "Quotidien", note: "" },
     { id: "saison", titre: "Soupes et plats de saison", court: "Saison", note: "" },
     { id: "desserts", titre: "Desserts et goûters", court: "Desserts", note: "Dessert" },
@@ -38,13 +39,14 @@
     { id: "leger", titre: "Léger", test: (r) => !!r.leger },
     { id: "sansalcool", titre: "Sans alcool", test: (r) => !r.alcool, seulement: "boissons" },
   ];
+  // Fêtes : période où elles sont mises en avant (mois-jour de début et de fin).
   const FETES = [
-    { id: "noel", titre: "Noël", mois: [11, 12] },
-    { id: "nouvelan", titre: "Nouvel An", mois: [12, 1] },
-    { id: "chandeleur", titre: "Chandeleur", mois: [1, 2] },
-    { id: "paques", titre: "Pâques", mois: [3, 4] },
-    { id: "halloween", titre: "Halloween", mois: [10] },
-    { id: "anniversaire", titre: "Anniversaires", mois: [] },
+    { id: "noel", titre: "Noël", emoji: "🎄", debut: "11-20", fin: "12-25" },
+    { id: "nouvelan", titre: "Nouvel An", emoji: "🥂", debut: "12-26", fin: "01-02" },
+    { id: "chandeleur", titre: "Chandeleur", emoji: "🥞", debut: "01-20", fin: "02-02" },
+    { id: "paques", titre: "Pâques", emoji: "🐣", debut: "03-20", fin: "04-25" },
+    { id: "halloween", titre: "Halloween", emoji: "🎃", debut: "10-15", fin: "10-31" },
+    { id: "anniversaire", titre: "Anniversaires", emoji: "🎂", debut: "", fin: "" },
   ];
   const DIFFICULTE = ["", "Facile", "Moyen", "Un peu technique"];
   const equilibre = (r) => !!(r.legume && r.proteine && r.feculent);
@@ -131,6 +133,15 @@
 
   const vide = `<p class="vide" style="margin:0 20px">Aucune recette avec ces filtres. Enlève-en un pour voir plus d'idées.</p>`;
 
+  function banniereFete() {
+    const id = prochaineFete(); if (!id) return "";
+    const f = FETES.find((x) => x.id === id), l = R.filter((r) => r.fete === id);
+    return `<a class="banniere-fete" href="#/c/fetes">
+      <img src="${l[0].photo}" alt="" loading="lazy">
+      <span><strong>${f.emoji} ${f.titre} approche</strong>${l.length} idées pour les fêtes</span>
+    </a>`;
+  }
+
   function accueil() {
     const heure = new Date().getHours();
     const moment = heure < 15 ? "ce midi" : "ce soir";
@@ -143,6 +154,7 @@
           <p>Qu'est-ce qu'on mange ${moment} ?</p>
         </div>
       </header>
+      ${banniereFete()}
       <nav class="vignettes" aria-label="Autres catégories">
         ${autres.map((c) => {
           const r0 = R.find((r) => r.categorie === c.id);
@@ -156,8 +168,9 @@
   }
 
   function prochaineFete() {
-    const m = new Date().getMonth() + 1;
-    const f = FETES.find((x) => x.mois.includes(m) && R.some((r) => r.fete === x.id));
+    const d = new Date(), j = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const dedans = (f) => f.debut && (f.debut <= f.fin ? j >= f.debut && j <= f.fin : j >= f.debut || j <= f.fin);
+    const f = FETES.find((x) => dedans(x) && R.some((r) => r.fete === x.id));
     return f ? f.id : null;
   }
 

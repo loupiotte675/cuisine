@@ -346,3 +346,12 @@ span.puce { cursor: default; min-height: 44px; }
 .segment button.oui { background: var(--fond); box-shadow: var(--ombre); color: var(--tomate); }
 span.puce.oui { background: var(--vert); border-color: var(--vert); color: #fff; }
 :root[data-theme="dark"] span.puce.oui { color: #0f2a17; }
+.banniere-fete {
+  display: block; position: relative; margin: 4px 20px 16px; height: 150px; border-radius: 20px; overflow: hidden; text-decoration: none;
+}
+.banniere-fete img { width: 100%; height: 100%; object-fit: cover; }
+.banniere-fete span {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px 18px;
+  color: #fff; font-size: 17px; background: linear-gradient(transparent 30%, rgba(0, 0, 0, .75));
+}
+.banniere-fete strong { font-size: 24px; }
