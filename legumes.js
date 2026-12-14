@@ -1,0 +1,168 @@
+// Guide « Frais, surgelé ou en boîte ? » pour les légumes courants.
+// mots = mots qui, dans un ingrédient de recette, renvoient vers cette fiche.
+// comparaison : [frais, surgelé, boîte] ; note de 1 à 3 (3 = le meilleur) et une phrase.
+window.LEGUMES = [
+  {
+    id: "haricots-verts", nom: "Haricots verts", photo: "img/leg-haricots-verts.jpg", produit: "haricots verts", mots: ["haricots verts"],
+    frais: { prep: "Casse les deux bouts (on dit « équeuter »), rince.", cuisson: "Eau bouillante salée", temps: "8 à 12 min" },
+    surgele: { prep: "Rien à faire : ne les décongèle pas.", cuisson: "Directement dans l'eau bouillante ou à la poêle", temps: "6 à 8 min" },
+    boite: { prep: "Égoutte et rince à l'eau froide.", cuisson: "Juste réchauffer à la poêle ou au micro-ondes", temps: "2 à 3 min" },
+    comparaison: {
+      vitamines: [[2, "Bonnes s'ils sont très frais"], [3, "Très bonnes, surgelés juste après la cueillette"], [1, "En partie perdues à la cuisson en usine"]],
+      texture: [[3, "Croquants"], [2, "Un peu moins fermes"], [1, "Mous"]],
+      sel: [[3, "Aucun"], [3, "Aucun (s'ils sont nature)"], [1, "Salés : rince-les"]],
+      prix: [[1, "Cher en hiver"], [3, "Bon marché toute l'année"], [3, "Le moins cher"]],
+    },
+    choix: "Le surgelé extra-fin : aussi bon que le frais, déjà équeuté, et toujours là au congélateur.",
+  },
+  {
+    id: "petits-pois", nom: "Petits pois", photo: "img/leg-petits-pois.jpg", produit: "petits pois", mots: ["petits pois"],
+    frais: { prep: "Ouvre les cosses et sors les pois (c'est long : 1 kg de cosses = 400 g de pois).", cuisson: "Eau bouillante", temps: "10 à 15 min" },
+    surgele: { prep: "Rien à faire.", cuisson: "Eau bouillante, ou directement dans la poêle ou la sauce", temps: "4 à 5 min" },
+    boite: { prep: "Égoutte.", cuisson: "Réchauffer", temps: "2 min" },
+    comparaison: {
+      vitamines: [[2, "Bonnes s'ils sont du jour"], [3, "Excellentes"], [1, "Moins bonnes"]],
+      texture: [[3, "Tendres et sucrés en mai-juin"], [3, "Tendres et sucrés"], [1, "Farineux, un peu gris"]],
+      sel: [[3, "Aucun"], [3, "Aucun"], [1, "Souvent salés et sucrés"]],
+      prix: [[1, "Cher, et beaucoup de déchets"], [3, "Bon marché"], [3, "Bon marché"]],
+    },
+    choix: "Le surgelé, sans hésiter : c'est même souvent meilleur que les frais du marché.",
+  },
+  {
+    id: "epinards", nom: "Épinards", photo: "img/leg-epinards.jpg", produit: "épinards", mots: ["épinards"],
+    frais: { prep: "Enlève les grosses tiges, lave dans beaucoup d'eau (il y a souvent du sable).", cuisson: "À la poêle avec un peu d'huile ou de beurre", temps: "2 à 3 min (ils fondent beaucoup)" },
+    surgele: { prep: "Rien à faire, en galets ou hachés.", cuisson: "À la poêle ou à la casserole avec 2 c. à soupe d'eau, à couvert", temps: "5 à 8 min" },
+    boite: { prep: "Égoutte en pressant bien.", cuisson: "Réchauffer", temps: "2 min" },
+    comparaison: {
+      vitamines: [[3, "Excellentes (jeunes pousses crues aussi)"], [3, "Excellentes"], [1, "Moins bonnes"]],
+      texture: [[3, "Fondants, ou croquants en salade"], [2, "Fondants, un peu aqueux"], [1, "En purée"]],
+      sel: [[3, "Aucun"], [3, "Aucun (évite ceux « à la crème »)"], [2, "Un peu"]],
+      prix: [[2, "Correct en hiver"], [3, "Très bon marché"], [3, "Bon marché"]],
+    },
+    choix: "Surgelés en galets pour cuisiner (on prend juste ce qu'il faut), jeunes pousses fraîches pour les salades et smoothies.",
+  },
+  {
+    id: "brocoli", nom: "Brocoli", photo: "img/leg-brocoli.jpg", produit: "brocoli", mots: ["brocoli"],
+    frais: { prep: "Coupe en petits bouquets. La tige s'épluche et se mange aussi.", cuisson: "Eau bouillante ou vapeur", temps: "4 à 6 min" },
+    surgele: { prep: "Rien à faire.", cuisson: "Eau bouillante ou vapeur", temps: "5 à 7 min" },
+    boite: { prep: "Rare en boîte.", cuisson: "—", temps: "—" },
+    comparaison: {
+      vitamines: [[3, "Excellentes s'il n'est pas trop cuit"], [3, "Excellentes"], [1, "—"]],
+      texture: [[3, "Croquant-tendre"], [2, "Plus tendre, un peu mou"], [1, "—"]],
+      sel: [[3, "Aucun"], [3, "Aucun"], [1, "—"]],
+      prix: [[3, "Bon marché en hiver"], [2, "Correct"], [1, "—"]],
+    },
+    choix: "Frais en hiver (c'est sa saison, il est bon et pas cher), surgelé le reste de l'année.",
+  },
+  {
+    id: "carottes", nom: "Carottes", photo: "img/leg-carottes.jpg", produit: "carotte", mots: ["carotte"],
+    frais: { prep: "Épluche (ou brosse si elles sont bio), coupe en rondelles.", cuisson: "Eau bouillante ou vapeur", temps: "15 à 20 min (rondelles)" },
+    surgele: { prep: "Rien à faire, en rondelles.", cuisson: "Eau bouillante ou vapeur", temps: "8 à 10 min" },
+    boite: { prep: "Égoutte.", cuisson: "Réchauffer", temps: "2 à 3 min" },
+    comparaison: {
+      vitamines: [[3, "Excellentes, crues ou cuites"], [2, "Bonnes"], [2, "Correctes"]],
+      texture: [[3, "Fermes, croquantes crues"], [2, "Tendres"], [1, "Très molles"]],
+      sel: [[3, "Aucun"], [3, "Aucun"], [1, "Salées"]],
+      prix: [[3, "Parmi les légumes les moins chers"], [2, "Correct"], [3, "Pas cher"]],
+    },
+    choix: "Fraîches : pas chères toute l'année, elles se gardent 2 semaines au frigo.",
+  },
+  {
+    id: "champignons", nom: "Champignons de Paris", photo: "img/leg-champignons.jpg", produit: "champignons", mots: ["champignon"],
+    frais: { prep: "Coupe le bout terreux du pied, essuie avec un papier (ne les fais pas tremper), émince.", cuisson: "À la poêle, feu vif", temps: "5 à 8 min" },
+    surgele: { prep: "Rien à faire, en lamelles.", cuisson: "À la poêle, feu vif, jusqu'à ce que l'eau s'évapore", temps: "8 à 10 min" },
+    boite: { prep: "Égoutte et rince.", cuisson: "Juste réchauffer, ou ajouter dans une sauce", temps: "2 à 3 min" },
+    comparaison: {
+      vitamines: [[3, "Bonnes"], [2, "Correctes"], [1, "Moins bonnes"]],
+      texture: [[3, "Fermes, dorés à la poêle"], [2, "Rendent beaucoup d'eau"], [1, "Caoutchouteux"]],
+      sel: [[3, "Aucun"], [3, "Aucun"], [1, "Salés"]],
+      prix: [[2, "Correct toute l'année"], [2, "Correct"], [3, "Pas cher"]],
+    },
+    choix: "Frais, en barquette déjà émincée si tu veux gagner du temps. La boîte dépanne pour les sauces et pizzas.",
+  },
+  {
+    id: "mais", nom: "Maïs", photo: "img/leg-mais.jpg", produit: "", mots: ["maïs"],
+    frais: { prep: "Épi : enlève les feuilles et les fils.", cuisson: "Eau bouillante (épi entier)", temps: "10 à 15 min" },
+    surgele: { prep: "Rien à faire, en grains.", cuisson: "Poêle ou eau bouillante", temps: "4 à 5 min" },
+    boite: { prep: "Égoutte et rince.", cuisson: "Cru en salade, ou réchauffé", temps: "0 à 2 min" },
+    comparaison: {
+      vitamines: [[3, "Bonnes en été"], [3, "Bonnes"], [2, "Correctes"]],
+      texture: [[3, "Croquant et juteux"], [2, "Tendre"], [2, "Tendre, un peu sucré"]],
+      sel: [[3, "Aucun"], [3, "Aucun"], [2, "Souvent salé et sucré : rince"]],
+      prix: [[2, "Seulement l'été"], [2, "Correct"], [3, "Pas cher"]],
+    },
+    choix: "La boîte (choisis « sans sucres ajoutés ») : pratique pour les salades, wraps et quesadillas.",
+  },
+  {
+    id: "chou-fleur", nom: "Chou-fleur", photo: "img/leg-chou-fleur.jpg", produit: "chou-fleur", mots: ["chou-fleur"],
+    frais: { prep: "Coupe en bouquets, rince.", cuisson: "Eau bouillante ou vapeur", temps: "8 à 10 min" },
+    surgele: { prep: "Rien à faire.", cuisson: "Eau bouillante ou vapeur", temps: "8 à 10 min" },
+    boite: { prep: "Peu courant.", cuisson: "—", temps: "—" },
+    comparaison: {
+      vitamines: [[3, "Très bonnes"], [3, "Très bonnes"], [1, "—"]],
+      texture: [[3, "Tendre et ferme"], [2, "Plus mou"], [1, "—"]],
+      sel: [[3, "Aucun"], [3, "Aucun"], [1, "—"]],
+      prix: [[3, "Pas cher en hiver"], [2, "Correct"], [1, "—"]],
+    },
+    choix: "Frais en saison (automne-hiver) ; surgelé pour les gratins et purées le reste de l'année.",
+  },
+  {
+    id: "courgettes", nom: "Courgettes", photo: "img/leg-courgettes.jpg", produit: "courgette", mots: ["courgette", "poêlée de légumes", "ratatouille"],
+    frais: { prep: "Lave, coupe les bouts, pas besoin d'éplucher.", cuisson: "À la poêle ou à la vapeur", temps: "8 à 10 min" },
+    surgele: { prep: "Rien à faire, en rondelles ou en poêlée.", cuisson: "À la poêle, feu vif, pour faire partir l'eau", temps: "10 min" },
+    boite: { prep: "Surtout en ratatouille toute prête.", cuisson: "Réchauffer", temps: "3 à 5 min" },
+    comparaison: {
+      vitamines: [[3, "Bonnes"], [2, "Bonnes"], [2, "Correctes"]],
+      texture: [[3, "Fondantes"], [1, "Très aqueuses"], [2, "Fondantes"]],
+      sel: [[3, "Aucun"], [3, "Aucun"], [1, "Salée"]],
+      prix: [[3, "Pas chères l'été"], [2, "Correct"], [2, "Correct"]],
+    },
+    choix: "Fraîches l'été. En hiver, une poêlée méditerranéenne surgelée dépanne très bien.",
+  },
+  {
+    id: "poivrons", nom: "Poivrons", photo: "img/leg-poivrons.jpg", produit: "poivron", mots: ["poivron"],
+    frais: { prep: "Coupe en deux, enlève les graines et les parties blanches, coupe en lanières.", cuisson: "À la poêle ou au four", temps: "8 à 10 min (poêle)" },
+    surgele: { prep: "Rien à faire, en lanières (souvent 3 couleurs).", cuisson: "À la poêle", temps: "6 à 8 min" },
+    boite: { prep: "En bocal : poivrons grillés, égoutte.", cuisson: "Prêts à manger", temps: "0 min" },
+    comparaison: {
+      vitamines: [[3, "Très riches en vitamine C, surtout crus"], [2, "Bonnes"], [1, "Moins bonnes"]],
+      texture: [[3, "Croquants"], [2, "Tendres"], [2, "Fondants (grillés)"]],
+      sel: [[3, "Aucun"], [3, "Aucun"], [2, "Un peu"]],
+      prix: [[1, "Cher en hiver"], [3, "Bon marché"], [2, "Correct"]],
+    },
+    choix: "Frais l'été ; en hiver, les lanières surgelées 3 couleurs pour les fajitas et poêlées.",
+  },
+  {
+    id: "tomates", nom: "Tomates", photo: "img/leg-tomates.jpg", produit: "tomate", mots: ["tomate"],
+    frais: { prep: "Lave, coupe. Pour une sauce, coupe en dés.", cuisson: "En sauce : à feu doux", temps: "15 à 20 min" },
+    surgele: { prep: "Peu courant (dés de tomates).", cuisson: "En sauce", temps: "15 min" },
+    boite: { prep: "Concassées, pelées ou en coulis : rien à faire.", cuisson: "En sauce, à feu doux", temps: "10 à 15 min" },
+    comparaison: {
+      vitamines: [[3, "Excellentes l'été"], [2, "Correctes"], [3, "Bonnes : la cuisson rend même certains antioxydants plus faciles à absorber"]],
+      texture: [[3, "Juteuses l'été, fades l'hiver"], [1, "Pour les sauces seulement"], [3, "Parfaites pour les sauces"]],
+      sel: [[3, "Aucun"], [3, "Aucun"], [2, "Un peu : choisis « sans sel ajouté »"]],
+      prix: [[2, "Bon marché l'été, cher l'hiver"], [2, "Correct"], [3, "Très bon marché"]],
+    },
+    choix: "Fraîches de juin à septembre ; le reste de l'année, la boîte de tomates concassées pour toutes les sauces.",
+  },
+  {
+    id: "lentilles", nom: "Lentilles", photo: "img/leg-lentilles.jpg", produit: "", mots: ["lentilles"],
+    frais: { prep: "Sèches (en paquet) : rince-les. Pas besoin de les faire tremper.", cuisson: "Eau froide non salée, puis frémir (sel à la fin)", temps: "Vertes : 20 à 25 min · Corail : 12 à 15 min" },
+    surgele: { prep: "Peu courant.", cuisson: "—", temps: "—" },
+    boite: { prep: "Déjà cuites : égoutte et rince.", cuisson: "Froides en salade, ou réchauffées", temps: "0 à 3 min" },
+    comparaison: {
+      vitamines: [[3, "Riches en fibres, fer et protéines"], [1, "—"], [3, "Presque pareilles"]],
+      texture: [[3, "Fermes, tu choisis la cuisson"], [1, "—"], [2, "Un peu plus molles"]],
+      sel: [[3, "Aucun"], [1, "—"], [2, "Un peu : rince-les"]],
+      prix: [[3, "Très bon marché"], [1, "—"], [2, "Un peu plus cher, mais rapide"]],
+    },
+    choix: "Sèches pour les plats mijotés et le dhal ; en boîte pour les salades express.",
+  },
+];
+
+window.SURGELE_CONGELE = [
+  { titre: "Surgelé", texte: "Fait en usine, juste après la cueillette ou la pêche. Le produit est refroidi très vite, à −40 °C environ, puis gardé à −18 °C. Comme c'est très rapide, il se forme de tout petits cristaux de glace : la texture et les vitamines sont bien conservées." },
+  { titre: "Congelé", texte: "C'est ce que tu fais chez toi avec ton congélateur. Le froid descend plus lentement, il se forme de plus gros cristaux de glace : en décongelant, l'aliment rend plus d'eau et devient un peu plus mou. C'est sans danger, juste un peu moins joli." },
+  { titre: "Les règles d'or", texte: "Ne recongèle jamais un aliment décongelé cru (sauf s'il a été cuit entre les deux). Décongèle au frigo, jamais sur le plan de travail. Les légumes surgelés se cuisent sans décongeler. Note la date sur ce que tu congèles : 3 mois maximum pour un plat cuisiné." },
+  { titre: "Et la conserve ?", texte: "La boîte est cuite à haute température dans l'usine : elle se garde des années sans frigo. On perd une partie des vitamines et la texture devient plus molle, mais c'est pratique et pas cher. Rince les légumes en boîte pour enlever une partie du sel." },
+];

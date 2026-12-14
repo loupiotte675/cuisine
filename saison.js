@@ -19,6 +19,10 @@ window.SAISON = {
     "mâche":       [10, 11, 12, 1, 2, 3],
     "panais":      [10, 11, 12, 1, 2, 3],
     "pomme de terre": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    "poivron":     [7, 8, 9, 10],
+    "aubergine":   [7, 8, 9],
+    "concombre":   [5, 6, 7, 8, 9],
+    "laitue":      [4, 5, 6, 7, 8, 9, 10],
   },
   fruits: {
     "pomme":       [8, 9, 10, 11, 12, 1, 2, 3, 4],
@@ -33,6 +37,7 @@ window.SAISON = {
     "pêche":       [6, 7, 8, 9],
     "prune":       [7, 8, 9],
     "raisin":      [8, 9, 10],
+    "framboise":   [6, 7, 8, 9],
   },
 };
 

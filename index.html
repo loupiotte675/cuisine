@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
   <title>Cuisine</title>
-  <meta name="description" content="Des idées de repas simples et équilibrées, une liste de courses automatique et un petit conseil par jour.">
+  <meta name="description" content="Mieux manger au quotidien et réussir ses repas quand on reçoit : recettes faciles, semaine planifiée, liste de courses automatique.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icones/icone-192.png">
   <link rel="apple-touch-icon" href="icones/icone-180.png">
@@ -16,13 +16,13 @@
   <main id="app"></main>
 
   <nav class="tabbar" id="tabbar">
+    <a href="#/" data-tab="accueil">
+      <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/></svg>
+      <span>Accueil</span>
+    </a>
     <a href="#/semaine" data-tab="semaine">
       <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
       <span>Semaine</span>
-    </a>
-    <a href="#/" data-tab="recettes">
-      <svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0zM8 4v4M12 3v5M16 4v4"/></svg>
-      <span>Recettes</span>
     </a>
     <a href="#/courses" data-tab="courses">
       <svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.2M9 20h.01M17 20h.01"/></svg>
@@ -36,10 +36,19 @@
 
   <script src="saison.js"></script>
   <script src="conseils.js"></script>
+  <script src="legumes.js"></script>
   <script src="recipes.js"></script>
   <script src="recettes-plus.js"></script>
   <script src="recettes-petitdej.js"></script>
   <script src="recettes-fetes.js"></script>
+  <script src="recettes-entrees.js"></script>
+  <script src="recettes-plats.js"></script>
+  <script src="recettes-burgers.js"></script>
+  <script src="recettes-flemme.js"></script>
+  <script src="recettes-desserts.js"></script>
+  <script src="recettes-fetes2.js"></script>
+  <script src="recettes-cocktails.js"></script>
+  <script src="recettes-bebe.js"></script>
   <script src="credits.js"></script>
   <script src="app.js"></script>
 </body>

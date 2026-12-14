@@ -96,17 +96,18 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "fromage-blanc-poire", categorie: "petitdej", difficulte: 1, vege: true, leger: true,
-    titre: "Bol de fromage blanc, poire et noix", photo: "img/fromage-blanc-poire.jpg", duree: 5,
-    pourquoi: "Les noix apportent de bonnes graisses, la poire de saison la douceur.",
+    id: "fromage-blanc-fruits-rouges", categorie: "petitdej", difficulte: 1, vege: true, leger: true,
+    titre: "Fromage blanc, fruits rouges et pistaches", photo: "img/fromage-blanc-fruits-rouges.jpg", duree: 5,
+    pourquoi: "En hiver, les fruits rouges surgelés sont parfaits : cueillis mûrs, vite surgelés, ils gardent leurs vitamines.",
     ingredients: [
       { q: 150, u: "g", nom: "fromage blanc", rayon: "frais" },
-      { q: 1, u: "", nom: "poire", achat: "poires", rayon: "legumes", produit: "poire" },
-      { q: 1, u: "poignée", nom: "cerneaux de noix", rayon: "epicerie" },
+      { q: 80, u: "g", nom: "fruits rouges surgelés", achat: "fruits rouges surgelés", rayon: "surgeles" },
+      { q: 1, u: "poignée", nom: "pistaches non salées", rayon: "epicerie" },
       { q: 1, u: "c. à café", nom: "miel", rayon: "placard" },
     ],
     etapes: [
-      { texte: "Coupe la poire en dés. Mets-la sur le fromage blanc avec les noix concassées et le miel." },
+      { texte: "La veille, mets les fruits rouges dans un bol au frigo pour qu'ils décongèlent. Pressé ? 1 minute au micro-ondes." },
+      { texte: "Verse le fromage blanc dans un bol, ajoute les fruits avec leur jus, les pistaches concassées et le miel." },
     ],
   },
   {

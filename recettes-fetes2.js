@@ -1,0 +1,133 @@
+// Fêtes (suite) : Halloween, Pâques, anniversaires.
+window.RECETTES.push(
+  {
+    id: "soupe-sorciere", categorie: "entree", fete: "halloween", difficulte: 1, vege: true, leger: true, pour: 4,
+    titre: "Soupe de sorcière (brocoli et épinards)", photo: "img/soupe-sorciere.jpg", duree: 30,
+    pourquoi: "Bien verte, elle fait peur… et elle fait manger des légumes aux enfants.",
+    materiel: "un mixeur plongeant",
+    ingredients: [
+      { q: 500, u: "g", nom: "brocoli (frais ou surgelé)", achat: "brocoli", rayon: "legumes", produit: "brocoli" },
+      { q: 200, u: "g", nom: "épinards (frais ou surgelés)", achat: "épinards surgelés", rayon: "surgeles", produit: "épinards" },
+      { q: 2, u: "", nom: "pommes de terre", achat: "pommes de terre", rayon: "legumes", produit: "pomme de terre" },
+      { q: 4, u: "", nom: "portions de fromage fondu (type Vache qui rit)", achat: "fromage fondu en portions", rayon: "frais" },
+      { q: 1, u: "", nom: "cube de bouillon de légumes", rayon: "placard" },
+    ],
+    etapes: [
+      { texte: "Épluche et coupe les pommes de terre. Mets-les avec le brocoli et les épinards dans une casserole, couvre d'eau, ajoute le cube.", minutes: 20 },
+      { texte: "Ajoute le fromage fondu et mixe. Pour l'effet, dessine une toile d'araignée avec un filet de crème." },
+    ],
+  },
+  {
+    id: "pizzas-momies", categorie: "plat", fete: "halloween", plaisir: true, difficulte: 1, pour: 4,
+    titre: "Pizzas momies", photo: "img/pizzas-momies.jpg", duree: 25,
+    legume: "Sauce tomate + salade", proteine: "Mozzarella et jambon", feculent: "Pain",
+    pourquoi: "Des bandelettes de mozzarella et deux olives pour les yeux : effet garanti.",
+    ingredients: [
+      { q: 4, u: "", nom: "pains à burger (ou muffins anglais)", achat: "pains à burger", rayon: "epicerie" },
+      { q: 6, u: "c. à soupe", nom: "sauce tomate", achat: "sauce tomate (bocal)", rayon: "epicerie" },
+      { q: 4, u: "tranches", nom: "jambon", achat: "jambon", rayon: "frais" },
+      { q: 1, u: "", nom: "boule de mozzarella", achat: "mozzarella", rayon: "frais" },
+      { q: 8, u: "", nom: "olives noires", achat: "olives noires", rayon: "epicerie" },
+      { q: 1, u: "", nom: "salade", achat: "salade", rayon: "legumes", produit: "laitue" },
+    ],
+    etapes: [
+      { texte: "Préchauffe le four à 200 °C. Coupe les pains en deux." },
+      { texte: "Étale la sauce tomate, pose un morceau de jambon." },
+      { texte: "Coupe la mozzarella en lanières et croise-les comme des bandelettes de momie. Ajoute deux rondelles d'olive pour les yeux." },
+      { texte: "Enfourne.", minutes: 10 },
+    ],
+  },
+  {
+    id: "mandarines-citrouilles", categorie: "gouter", fete: "halloween", difficulte: 1, vege: true, leger: true, pour: 4,
+    titre: "Clémentines citrouilles et bananes fantômes", photo: "img/mandarines-citrouilles.jpg", duree: 10,
+    pourquoi: "Le goûter d'Halloween sans bonbons : un bout de céleri, deux pépites, et c'est magique.",
+    ingredients: [
+      { q: 4, u: "", nom: "clémentines", achat: "clémentines", rayon: "legumes", produit: "clémentine" },
+      { q: 2, u: "", nom: "bananes", achat: "bananes", rayon: "legumes", produit: "banane" },
+      { q: 1, u: "", nom: "branche de céleri (ou des feuilles de menthe)", achat: "céleri branche", rayon: "legumes" },
+      { q: 1, u: "poignée", nom: "pépites de chocolat", achat: "pépites de chocolat", rayon: "epicerie" },
+    ],
+    etapes: [
+      { texte: "Épluche les clémentines. Plante un petit bâton de céleri en haut : c'est la queue de la citrouille." },
+      { texte: "Coupe les bananes en deux. Enfonce 2 pépites pour les yeux et 1 pour la bouche : voilà les fantômes." },
+    ],
+  },
+  {
+    id: "gigot-flageolets", categorie: "plat", fete: "paques", difficulte: 2, pour: 6,
+    titre: "Gigot d'agneau rôti et flageolets", photo: "img/gigot-flageolets.jpg", duree: 90,
+    legume: "Haricots verts", proteine: "Agneau", feculent: "Flageolets",
+    pourquoi: "Le plat de Pâques par excellence. Un gigot, c'est surtout de l'attente : le four fait tout.",
+    ingredients: [
+      { q: 1, u: "", nom: "gigot d'agneau (environ 1,8 kg)", achat: "gigot d'agneau", rayon: "frais" },
+      { q: 4, u: "", nom: "gousses d'ail", achat: "ail (gousses)", rayon: "legumes" },
+      { q: 2, u: "", nom: "boîtes de flageolets (400 g)", achat: "flageolets (boîte)", rayon: "epicerie" },
+      { q: 600, u: "g", nom: "haricots verts", achat: "haricots verts surgelés", rayon: "surgeles", produit: "haricots verts" },
+      { q: 2, u: "c. à soupe", nom: "huile d'olive", rayon: "placard" },
+      { q: 1, u: "c. à soupe", nom: "herbes de Provence", rayon: "placard" },
+    ],
+    etapes: [
+      { texte: "Sors le gigot du frigo 1 heure avant. Préchauffe le four à 210 °C." },
+      { texte: "Fais 8 petites entailles et glisse dedans des morceaux d'ail. Frotte-le d'huile, herbes, sel, poivre." },
+      { texte: "Enfourne. Compte 15 minutes par 500 g pour une viande rosée. Arrose de temps en temps avec le jus.", minutes: 55 },
+      { texte: "Sors-le, couvre de papier alu et laisse reposer : la viande devient plus tendre.", minutes: 10 },
+      { texte: "Pendant ce temps, réchauffe les flageolets égouttés avec un peu de jus de cuisson, et cuis les haricots verts.", minutes: 8 },
+    ],
+  },
+  {
+    id: "nids-paques", categorie: "dessert", fete: "paques", difficulte: 1, vege: true, pour: 8,
+    titre: "Nids de Pâques au chocolat", photo: "img/nids-paques.jpg", duree: 20,
+    pourquoi: "Sans four : du chocolat, des céréales, et des petits œufs dedans. Les enfants adorent les faire.",
+    materiel: "des caissettes à muffins",
+    ingredients: [
+      { q: 150, u: "g", nom: "chocolat au lait", achat: "chocolat au lait pâtissier", rayon: "epicerie" },
+      { q: 80, u: "g", nom: "corn flakes", achat: "corn flakes nature", rayon: "epicerie" },
+      { q: 24, u: "", nom: "petits œufs en chocolat", achat: "petits œufs en chocolat", rayon: "epicerie" },
+    ],
+    etapes: [
+      { texte: "Fais fondre le chocolat au micro-ondes, 30 secondes à la fois." },
+      { texte: "Mélange-le délicatement avec les corn flakes." },
+      { texte: "Répartis dans les caissettes, creuse un petit trou au milieu et pose 3 œufs. Au frigo 1 heure." },
+    ],
+  },
+  {
+    id: "gateau-anniversaire", categorie: "dessert", fete: "anniversaire", plaisir: true, difficulte: 2, vege: true, pour: 10,
+    titre: "Gâteau d'anniversaire au chocolat", photo: "img/gateau-anniversaire.jpg", duree: 60,
+    pourquoi: "Un gâteau moelleux et un glaçage tout simple au chocolat. Il ne manque plus que les bougies.",
+    ingredients: [
+      { q: 200, u: "g", nom: "chocolat noir pâtissier (+ 100 g pour le glaçage)", achat: "chocolat noir pâtissier", rayon: "epicerie" },
+      { q: 150, u: "g", nom: "beurre", achat: "beurre", rayon: "frais" },
+      { q: 150, u: "g", nom: "sucre", rayon: "placard" },
+      { q: 4, u: "", nom: "œufs", achat: "œufs", rayon: "frais" },
+      { q: 120, u: "g", nom: "farine", rayon: "placard" },
+      { q: 1, u: "sachet", nom: "levure chimique", rayon: "placard" },
+      { q: 10, u: "cl", nom: "crème liquide (pour le glaçage)", achat: "crème liquide", rayon: "frais" },
+    ],
+    etapes: [
+      { texte: "Préchauffe le four à 170 °C. Beurre un grand moule rond." },
+      { texte: "Fais fondre 200 g de chocolat avec le beurre. Ajoute le sucre, les œufs un par un, puis farine et levure." },
+      { texte: "Enfourne. Une lame doit ressortir presque sèche.", minutes: 35 },
+      { texte: "Laisse refroidir. Glaçage : fais chauffer la crème, verse-la sur 100 g de chocolat en morceaux, attends 1 minute et mélange." },
+      { texte: "Étale le glaçage sur le gâteau froid. Décore de bonbons ou de vermicelles, et les bougies !" },
+    ],
+  },
+  {
+    id: "cake-sale", categorie: "entree", fete: "anniversaire", difficulte: 1, pour: 8,
+    titre: "Cake salé jambon, olives et emmental", photo: "img/cake-sale.jpg", duree: 55,
+    pourquoi: "Coupé en petits cubes avec des piques, c'est l'apéro parfait pour recevoir.",
+    ingredients: [
+      { q: 150, u: "g", nom: "farine", rayon: "placard" },
+      { q: 3, u: "", nom: "œufs", achat: "œufs", rayon: "frais" },
+      { q: 10, u: "cl", nom: "lait", achat: "lait", rayon: "frais" },
+      { q: 8, u: "cl", nom: "huile d'olive", rayon: "placard" },
+      { q: 150, u: "g", nom: "dés de jambon", achat: "dés de jambon", rayon: "frais" },
+      { q: 100, u: "g", nom: "olives vertes dénoyautées", achat: "olives vertes", rayon: "epicerie" },
+      { q: 100, u: "g", nom: "emmental râpé", achat: "fromage râpé", rayon: "frais" },
+      { q: 1, u: "sachet", nom: "levure chimique", rayon: "placard" },
+    ],
+    etapes: [
+      { texte: "Préchauffe le four à 180 °C. Mélange farine, levure et œufs, puis le lait et l'huile petit à petit." },
+      { texte: "Ajoute le jambon, les olives coupées en deux et le fromage. Poivre (pas de sel)." },
+      { texte: "Verse dans un moule à cake beurré, enfourne.", minutes: 45 },
+    ],
+  }
+);

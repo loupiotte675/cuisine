@@ -7,7 +7,7 @@ window.RECETTES.push(
   /* ---------- Crêpes et galettes ---------- */
   {
     id: "galette-complete",
-    categorie: "quotidien", difficulte: 1,
+    categorie: "plat", fete: "chandeleur", difficulte: 1,
     titre: "Galette complète et salade de mâche",
     photo: "img/galette-complete.jpg",
     duree: 15,
@@ -33,7 +33,7 @@ window.RECETTES.push(
   },
   {
     id: "galette-poireaux-chevre",
-    categorie: "quotidien", difficulte: 1, vege: true,
+    categorie: "plat", difficulte: 1, vege: true,
     titre: "Galette poireaux fondants et chèvre",
     photo: "img/galette-poireaux-chevre.jpg",
     duree: 20,
@@ -58,7 +58,7 @@ window.RECETTES.push(
   },
   {
     id: "crepes-epinards-jambon",
-    categorie: "quotidien", difficulte: 1,
+    categorie: "plat", fete: "chandeleur", difficulte: 1,
     titre: "Crêpes roulées épinards-jambon gratinées",
     photo: "img/crepes-epinards-jambon.jpg",
     duree: 25,
@@ -84,7 +84,7 @@ window.RECETTES.push(
   /* ---------- Pizzas ---------- */
   {
     id: "pizza-jambon-champignons",
-    categorie: "quotidien", difficulte: 1, pour: 2,
+    categorie: "plat", plaisir: true, difficulte: 1, pour: 2,
     titre: "Pizza maison jambon-champignons et salade",
     photo: "img/pizza-jambon-champignons.jpg",
     duree: 25,
@@ -112,7 +112,7 @@ window.RECETTES.push(
   },
   {
     id: "pizza-tortilla",
-    categorie: "quotidien", leger: true, difficulte: 1,
+    categorie: "plat", leger: true, difficulte: 1,
     titre: "Pizza express sur tortilla, thon et épinards",
     photo: "img/pizza-tortilla.jpg",
     duree: 10,
@@ -136,7 +136,7 @@ window.RECETTES.push(
   },
   {
     id: "pizza-courge-chevre",
-    categorie: "quotidien", difficulte: 1, vege: true, pour: 2,
+    categorie: "plat", plaisir: true, difficulte: 1, vege: true, pour: 2,
     titre: "Pizza blanche courge, chèvre et noix",
     photo: "img/pizza-courge-chevre.jpg",
     duree: 30,
@@ -163,7 +163,7 @@ window.RECETTES.push(
   /* ---------- Plats végé ---------- */
   {
     id: "curry-pois-chiches",
-    categorie: "quotidien", leger: true, difficulte: 1, vege: true, pour: 2,
+    categorie: "plat", leger: true, difficulte: 1, vege: true, pour: 2,
     titre: "Curry de pois chiches, épinards et riz",
     photo: "img/curry-pois-chiches.jpg",
     duree: 25,
@@ -189,7 +189,7 @@ window.RECETTES.push(
   },
   {
     id: "omelette-pdt-poireaux",
-    categorie: "quotidien", difficulte: 2, vege: true,
+    categorie: "plat", difficulte: 2, vege: true,
     titre: "Omelette pommes de terre et poireaux",
     photo: "img/omelette-pdt-poireaux.jpg",
     duree: 25,
@@ -214,7 +214,7 @@ window.RECETTES.push(
   /* ---------- Plats pour tous (4 personnes) ---------- */
   {
     id: "chili-sin-carne",
-    categorie: "quotidien", leger: true, difficulte: 1, vege: true, pour: 4,
+    categorie: "plat", leger: true, difficulte: 1, vege: true, pour: 4,
     titre: "Chili sin carne aux carottes",
     photo: "img/chili-sin-carne.jpg",
     duree: 35,
@@ -241,7 +241,7 @@ window.RECETTES.push(
   },
   {
     id: "gratin-courge-lentilles",
-    categorie: "saison", difficulte: 1, vege: true, pour: 4,
+    categorie: "plat", difficulte: 1, vege: true, pour: 4,
     titre: "Gratin de courge et lentilles",
     photo: "img/gratin-courge-lentilles.jpg",
     duree: 40,
@@ -266,7 +266,7 @@ window.RECETTES.push(
   },
   {
     id: "hachis-parmentier",
-    categorie: "saison", difficulte: 2, pour: 4,
+    categorie: "plat", plaisir: true, difficulte: 2, pour: 4,
     titre: "Hachis parmentier à la purée de carottes",
     photo: "img/hachis-parmentier.jpg",
     duree: 50,
@@ -293,7 +293,7 @@ window.RECETTES.push(
   },
   {
     id: "lasagnes-legumes",
-    categorie: "quotidien", difficulte: 2, vege: true, pour: 4,
+    categorie: "plat", plaisir: true, difficulte: 2, vege: true, pour: 4,
     titre: "Lasagnes épinards-ricotta",
     photo: "img/lasagnes-legumes.jpg",
     duree: 60,
@@ -320,7 +320,7 @@ window.RECETTES.push(
   },
   {
     id: "poulet-roti-legumes",
-    categorie: "saison", leger: true, difficulte: 1, pour: 4,
+    categorie: "plat", leger: true, difficulte: 1, pour: 4,
     titre: "Poulet et légumes rôtis, tout au four",
     photo: "img/poulet-roti-legumes.jpg",
     duree: 60,
@@ -346,7 +346,7 @@ window.RECETTES.push(
   },
   {
     id: "soupe-complete",
-    categorie: "saison", leger: true, difficulte: 1, vege: true, pour: 4,
+    categorie: "plat", leger: true, difficulte: 1, vege: true, pour: 4,
     titre: "Grande soupe de légumes et lentilles, tartines au fromage",
     photo: "img/soupe-complete.jpg",
     duree: 40,
@@ -376,7 +376,7 @@ window.RECETTES.push(
   /* ---------- Desserts ---------- */
   {
     id: "compote-pommes",
-    categorie: "desserts", leger: true, difficulte: 1, pour: 4,
+    categorie: "gouter", leger: true, difficulte: 1, pour: 4,
     titre: "Compote pomme-poire sans sucre ajouté",
     photo: "img/compote-pommes.jpg",
     duree: 25,
@@ -394,7 +394,7 @@ window.RECETTES.push(
   },
   {
     id: "crumble-pomme-poire",
-    categorie: "desserts", difficulte: 1, pour: 4,
+    categorie: "dessert", difficulte: 1, pour: 4,
     titre: "Crumble pomme-poire",
     photo: "img/crumble-pomme-poire.jpg",
     duree: 45,
@@ -417,7 +417,7 @@ window.RECETTES.push(
   },
   {
     id: "crepes-sucrees",
-    categorie: "desserts", difficulte: 2, pour: 4,
+    categorie: "gouter", fete: "chandeleur", difficulte: 2, pour: 4,
     titre: "Crêpes maison (environ 12)",
     photo: "img/crepes-sucrees.jpg",
     duree: 40,
@@ -442,7 +442,7 @@ window.RECETTES.push(
   },
   {
     id: "tarte-citron-meringuee",
-    categorie: "desserts", difficulte: 3, pour: 6,
+    categorie: "dessert", difficulte: 3, pour: 6,
     titre: "Tarte au citron meringuée",
     photo: "img/tarte-citron-meringuee.jpg",
     duree: 75,

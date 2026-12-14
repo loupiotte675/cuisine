@@ -8,7 +8,7 @@
 window.RECETTES = [
   {
     id: "pates-poulet-brocoli",
-    categorie: "quotidien", leger: true,
+    categorie: "plat", leger: true,
     difficulte: 1,
     pourquoi: "Le brocoli remplit la moitié de l'assiette, le poulet apporte la protéine. Et tu gardes tes pâtes !",
     titre: "Pâtes au poulet, brocoli et parmesan",
@@ -36,7 +36,7 @@ window.RECETTES = [
   },
   {
     id: "pates-thon-poireaux",
-    categorie: "quotidien",
+    categorie: "plat",
     difficulte: 1,
     pourquoi: "Le poireau fondant fait passer les légumes tout seuls, le thon en boîte est une protéine toujours prête.",
     titre: "Pâtes au thon et poireaux fondants",
@@ -63,7 +63,7 @@ window.RECETTES = [
   },
   {
     id: "bolo-lentilles",
-    categorie: "quotidien", leger: true,
+    categorie: "plat", leger: true,
     difficulte: 1,
     vege: true,
     pourquoi: "Les lentilles remplacent la viande : protéines et fibres, pour pas cher. La carotte se cache dans la sauce.",
@@ -92,7 +92,7 @@ window.RECETTES = [
   },
   {
     id: "gratin-chou-fleur",
-    categorie: "quotidien",
+    categorie: "plat",
     difficulte: 1,
     pourquoi: "Le chou-fleur cuit avec les pâtes : autant de légumes que de pâtes, sans effort.",
     titre: "Gratin de pâtes, chou-fleur et jambon",
@@ -120,7 +120,7 @@ window.RECETTES = [
   },
   {
     id: "croque-jambon-epinards",
-    categorie: "quotidien",
+    categorie: "plat",
     difficulte: 1,
     pourquoi: "Pain complet, épinards dans le croque et carottes râpées à côté : ton croque devient un vrai repas.",
     titre: "Croque jambon-épinards et carottes râpées",
@@ -150,7 +150,7 @@ window.RECETTES = [
   },
   {
     id: "croque-poulet-champignons",
-    categorie: "quotidien",
+    categorie: "plat", plaisir: true,
     difficulte: 1,
     pourquoi: "Le poulet est plus léger que le jambon, et la salade croquante apporte fraîcheur et légumes.",
     titre: "Croque poulet-champignons, salade endive-pomme",

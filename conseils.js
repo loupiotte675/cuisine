@@ -30,6 +30,12 @@ window.CONSEILS = [
   { titre: "La courge, c'est facile", texte: "La butternut s'épluche avec un économe, comme une carotte. Coupée en petits dés, elle cuit en 15 minutes." },
   { titre: "Les fruits en dessert", texte: "Une compote maison sans sucre ajouté se garde 4 jours. Une cuillère après le repas, c'est un dessert tout prêt." },
   { titre: "Les conserves, tes alliées", texte: "Pois chiches, haricots rouges, thon, tomates concassées : avec quelques boîtes dans le placard, un repas équilibré est toujours possible." },
+  { titre: "Surgelé, pas congelé", texte: "Les légumes surgelés sont refroidis très vite juste après la cueillette : ils gardent leurs vitamines. Ceux que tu congèles chez toi, plus lentement, deviennent un peu plus mous." },
+  { titre: "Rince tes conserves", texte: "Haricots rouges, maïs, lentilles en boîte : passe-les sous l'eau dans une passoire. Tu enlèves une bonne partie du sel." },
+  { titre: "Le stock flemme", texte: "Œufs, thon, pâtes, wraps et un sachet de légumes surgelés : avec ça, tu as toujours un repas équilibré en 10 minutes." },
+  { titre: "Le goûter, un vrai repas", texte: "Un fruit, un laitage et un peu de pain ou de gâteau maison : c'est mieux qu'un paquet de biscuits, et ça tient jusqu'au dîner." },
+  { titre: "Un cocktail sans alcool", texte: "De l'eau gazeuse, un fruit pressé et des feuilles de menthe : c'est frais, festif et bien moins sucré qu'un soda." },
+  { titre: "Les fruits rouges surgelés", texte: "En hiver, ils sont parfaits dans un yaourt, un smoothie ou un coulis. Pas besoin d'attendre l'été." },
 ];
 
 // Conseil du jour : change chaque jour, le même toute la journée.

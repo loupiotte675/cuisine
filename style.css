@@ -355,3 +355,213 @@ span.puce.oui { background: var(--vert); border-color: var(--vert); color: #fff;
   color: #fff; font-size: 17px; background: linear-gradient(transparent 30%, rgba(0, 0, 0, .75));
 }
 .banniere-fete strong { font-size: 24px; }
+
+/* ================= Grande version ================= */
+.tabbar a { font-size: 15px; }
+.date-du-jour { font-size: 16px !important; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--tomate) !important; margin: 0 0 2px !important; }
+.accueil-entete h1 { font-size: 36px; }
+.titre-section { font-size: 26px; margin: 26px 20px 12px; line-height: 1.15; }
+.titre-section.petit { font-size: 21px; margin-top: 22px; }
+.sous-section { margin: -6px 20px 12px; color: var(--texte-doux); font-size: 17px; font-weight: 600; }
+.moment .carte { margin-bottom: 6px; }
+
+.recherche-barre {
+  display: flex; align-items: center; gap: 12px; margin: 10px 20px 4px; min-height: 60px; padding: 0 18px;
+  border-radius: 16px; background: var(--surface); color: var(--texte-doux); text-decoration: none; font-size: 19px;
+  border: 2px solid var(--ligne);
+}
+.recherche-barre svg { width: 26px; height: 26px; flex: none; }
+
+.defile { display: flex; gap: 14px; overflow-x: auto; padding: 2px 20px 10px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.defile::-webkit-scrollbar { display: none; }
+.mini { flex: none; width: 72%; max-width: 300px; text-decoration: none; scroll-snap-align: start; }
+.mini-photo { position: relative; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: var(--surface); }
+.mini-photo img { width: 100%; height: 100%; object-fit: cover; }
+.mini-photo .pastille-saison { left: 10px; top: 10px; font-size: 14px; padding: 4px 10px; }
+.mini strong { display: block; font-size: 20px; line-height: 1.2; margin: 10px 2px 2px; }
+.mini > span { display: block; font-size: 16px; color: var(--texte-doux); margin: 0 2px; }
+
+.carte-action {
+  display: flex; align-items: center; gap: 14px; margin: 18px 20px 4px; padding: 16px 14px 16px 16px; border-radius: 20px;
+  background: var(--vert-clair); text-decoration: none; color: var(--texte);
+}
+.carte-action strong { display: block; font-size: 20px; color: var(--vert); }
+.carte-action > span:nth-child(2) { flex: 1; font-size: 16px; line-height: 1.3; color: var(--texte-doux); }
+.carte-action-emoji { font-size: 36px; flex: none; }
+.carte-action svg, .ligne-recette svg, .ligne-menu svg { width: 26px; height: 26px; flex: none; color: var(--texte-doux); }
+
+.defile-puces { flex-wrap: nowrap; overflow-x: auto; padding: 0 20px 14px; scrollbar-width: none; }
+.defile-puces::-webkit-scrollbar { display: none; }
+.saison-puce { flex: none; min-height: 46px; text-decoration: none; background: var(--vert-clair); border-color: var(--vert); color: var(--vert); }
+.saison-puce.fruit { background: #fff1dc; border-color: #d98a1a; color: #8a4f00; }
+:root[data-theme="dark"] .saison-puce.fruit { background: #3a2a12; border-color: #e0a04a; color: #f5c98a; }
+
+.grille-coll { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px 8px; }
+.tuile { position: relative; aspect-ratio: 1 / 1; border-radius: 18px; overflow: hidden; text-decoration: none; background: var(--surface); }
+.tuile img { width: 100%; height: 100%; object-fit: cover; }
+.tuile > span:last-child {
+  position: absolute; inset: auto 0 0 0; padding: 30px 12px 10px; color: #fff; font-weight: 800; font-size: 19px; line-height: 1.15;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .8));
+}
+.tuile small { display: block; font-weight: 600; font-size: 14px; opacity: .9; }
+.tuile .pastille-saison { left: 10px; top: 10px; font-size: 13px; padding: 4px 10px; }
+
+.conseil-mini { background: var(--surface); border-radius: 18px; padding: 18px; }
+.conseil-mini strong { font-size: 19px; }
+.conseil-mini p { margin: 6px 0 0; font-size: 18px; color: var(--texte-doux); }
+
+.pastille-age { background: #e7f0ff; color: #1d4fa8; font-size: 16px; font-weight: 700; padding: 6px 14px; border-radius: 999px; }
+.trio li.flemme { background: #fff1dc; color: #8a4f00; font-weight: 600; }
+:root[data-theme="dark"] .trio li.flemme { background: #3a2a12; color: #f5c98a; }
+.intro-coll { margin: 0 20px 12px; color: var(--texte-doux); font-size: 18px; }
+
+.encart-bebe { margin: 0 20px 16px; padding: 16px 18px; border-radius: 18px; background: #e7f0ff; color: #12305f; font-size: 17px; }
+.fiche .encart-bebe { margin: 0 0 20px; }
+.encart-bebe strong { display: block; font-size: 19px; margin-bottom: 6px; }
+.encart-bebe ul { margin: 6px 0 10px; padding-left: 20px; }
+.encart-bebe li { margin-bottom: 6px; }
+.encart-bebe p { margin: 0; font-size: 15px; }
+:root[data-theme="dark"] .encart-bebe { background: #1a2740; color: #d6e4ff; }
+:root[data-theme="dark"] .pastille-age { background: #1a2740; color: #b9d0ff; }
+
+.champ-recherche { display: flex; align-items: center; gap: 10px; margin: 4px 20px 6px; padding: 0 16px; border-radius: 16px; border: 2px solid var(--tomate); background: var(--fond); }
+.champ-recherche svg { width: 26px; height: 26px; flex: none; color: var(--texte-doux); }
+.champ-recherche input { flex: 1; min-height: 60px; border: 0; background: transparent; font: inherit; font-size: 20px; color: var(--texte); outline: none; min-width: 0; }
+.filtres.colls { position: static; padding-bottom: 4px; }
+.filtres.sans-colle { position: static; }
+.resultats { padding: 0 20px 24px; }
+.resultats.sans-marge { padding: 0; }
+.compte { color: var(--texte-doux); font-size: 16px; font-weight: 600; margin: 6px 0; }
+.ligne-recette { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--ligne); text-decoration: none; }
+.ligne-recette img { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; flex: none; background: var(--surface); }
+.ligne-recette > span { flex: 1; min-width: 0; }
+.ligne-recette strong { display: block; font-size: 19px; line-height: 1.25; }
+.ligne-recette small { display: block; font-size: 15px; color: var(--texte-doux); margin-top: 3px; }
+
+.fiche-photo .coeur { left: auto; right: 16px; }
+.fiche-photo .coeur.oui { color: var(--tomate); }
+.fiche-photo .coeur.oui svg { fill: #d93a2b; stroke: #d93a2b; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 18px; }
+.badges span { font-size: 16px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+.badge-age { background: #e7f0ff; color: #1d4fa8; }
+.badge-texture { background: var(--surface); }
+.badge-flemme { background: #fff1dc; color: #8a4f00; }
+:root[data-theme="dark"] .badge-flemme { background: #3a2a12; color: #f5c98a; }
+:root[data-theme="dark"] .badge-age { background: #1a2740; color: #b9d0ff; }
+.segment.deux, .segment.n2 { grid-template-columns: 1fr 1fr; }
+.segment.n4 { grid-template-columns: repeat(4, 1fr); }
+.segment.n5 { grid-template-columns: repeat(5, 1fr); }
+.fiche .segment { margin-bottom: 14px; }
+.materiel.vert { background: var(--vert-clair); color: var(--vert); font-weight: 600; }
+.lien-fsb { display: block; margin-top: 6px; border: 0; background: none; padding: 4px 0; color: var(--tomate); font-weight: 700; font-size: 16px; text-decoration: underline; cursor: pointer; text-align: left; }
+.adaptation { display: block; margin-top: 8px; background: var(--surface); border-radius: 14px; padding: 12px 14px; font-size: 16px; }
+.adaptation ul { margin: 0 0 8px; padding-left: 18px; }
+.adaptation li { margin-bottom: 4px; }
+.adaptation a { color: var(--tomate); font-weight: 700; }
+.ingredients .nom { flex: 1; }
+.actions-fiche { display: grid; gap: 12px; }
+
+.jour { margin: 0 20px 18px; border-radius: 20px; background: var(--surface); padding: 14px 14px 6px; }
+.jour.aujourdhui { outline: 3px solid var(--tomate); }
+.jour.fini { opacity: .7; }
+.jour h2 { margin: 0 4px 6px; font-size: 22px; }
+.jour h2 small { font-size: 16px; color: var(--texte-doux); font-weight: 600; }
+.repas { background: var(--fond); border-radius: 16px; padding: 10px; margin-bottom: 10px; }
+.slot { display: block; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-doux); margin: 0 4px 6px; }
+.mini-badge { text-transform: none; letter-spacing: 0; font-size: 13px; background: var(--surface); color: var(--texte); padding: 2px 8px; border-radius: 999px; margin-left: 4px; }
+.mini-badge.plaisir { background: #fbe3ef; color: #a3245f; }
+:root[data-theme="dark"] .mini-badge.plaisir { background: #3d1a2a; color: #f3a6c8; }
+.repas-lien { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.repas-lien img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex: none; background: var(--surface); }
+.repas-lien span { font-weight: 700; font-size: 18px; line-height: 1.2; }
+.repas-lien small { display: block; font-weight: 500; font-size: 15px; color: var(--texte-doux); margin-top: 2px; }
+.repas-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.repas-actions button { min-height: 48px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--ligne); background: var(--fond); font-size: 16px; font-weight: 700; cursor: pointer; }
+.repas-actions button.oui { border-color: var(--vert); background: var(--vert-clair); color: var(--vert); }
+.repas-actions button.non { border-color: var(--tomate); background: #fde6e3; }
+:root[data-theme="dark"] .repas-actions button.non { background: #3d1a16; }
+.vide-repas { display: flex; align-items: center; justify-content: space-between; }
+.lien { border: 0; background: none; color: var(--tomate); font-weight: 700; font-size: 17px; min-height: 48px; cursor: pointer; }
+.deux-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.deux-boutons .gros-bouton { font-size: 19px; }
+.encart { background: #fff1dc; border-radius: 18px; padding: 16px; }
+.encart strong { font-size: 20px; }
+.encart p { margin: 6px 0 12px; font-size: 17px; }
+:root[data-theme="dark"] .encart { background: #3a2a12; }
+
+.feuille-fond { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; }
+.feuille { width: 100%; max-width: 640px; margin: 0 auto; background: var(--fond); border-radius: 24px 24px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); max-height: 85vh; overflow: auto; }
+.feuille h2 { margin: 0 0 14px; }
+.grille-jours { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.grille-jours button { min-height: 64px; border-radius: 14px; border: 2px solid var(--ligne); background: var(--surface); font-weight: 700; cursor: pointer; font-size: 18px; }
+.grille-jours small { display: block; font-weight: 600; font-size: 15px; color: var(--texte-doux); }
+.toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: var(--texte); color: var(--fond); padding: 14px 22px; border-radius: 999px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+
+.question h2 { font-size: 22px; }
+.aide { color: var(--texte-doux); font-size: 16px; margin: -6px 0 12px; }
+.puce.non { background: #fde6e3; border-color: var(--tomate); color: var(--tomate-fonce); }
+:root[data-theme="dark"] .puce.non { background: #3d1a16; color: var(--tomate); }
+
+.ajout-manuel { display: flex; gap: 10px; margin-top: 18px; }
+.ajout-manuel input { flex: 1; min-width: 0; min-height: 60px; border-radius: 16px; border: 2px solid var(--ligne); background: var(--fond); color: var(--texte); padding: 0 16px; font: inherit; }
+.ajout-manuel .gros-bouton { width: 64px; flex: none; font-size: 32px; }
+.raccourcis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.raccourcis a { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; min-height: 104px; padding: 10px 6px; border-radius: 18px; background: var(--surface); text-decoration: none; font-weight: 700; font-size: 16px; line-height: 1.2; }
+.raccourcis span { font-size: 32px; }
+.detail-repas { background: var(--surface); border-radius: 16px; padding: 14px 16px; }
+.detail-repas summary { font-weight: 700; cursor: pointer; min-height: 32px; }
+.detail-repas ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.detail-repas li { display: grid; grid-template-columns: 84px 1fr auto; gap: 10px; padding: 10px 0; border-top: 1px solid var(--ligne); font-size: 16px; align-items: center; }
+.detail-repas li span { color: var(--texte-doux); }
+.detail-repas li b { white-space: nowrap; }
+.choix-recettes .choix { min-height: 64px; padding-left: 16px; }
+
+.trois-fsb { display: grid; gap: 12px; margin: 12px 0 28px; }
+.fsb { background: var(--surface); border-radius: 18px; padding: 14px 16px; }
+.fsb h3 { margin: 0 0 6px; font-size: 21px; }
+.fsb p { margin: 0 0 4px; font-size: 17px; }
+.temps-fsb { font-weight: 800; color: var(--tomate); font-size: 19px !important; }
+.comparaison { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 15px; table-layout: fixed; }
+.comparaison th, .comparaison td { padding: 10px 6px; border-bottom: 1px solid var(--ligne); text-align: left; vertical-align: top; }
+.comparaison thead th { font-size: 16px; }
+.comparaison tbody th { width: 24%; font-size: 15px; }
+.comparaison small { display: block; color: var(--texte-doux); line-height: 1.25; margin-top: 4px; font-size: 13px; }
+.points { display: inline-flex; gap: 3px; }
+.points i { width: 12px; height: 12px; border-radius: 50%; background: var(--ligne); }
+.points i.on { background: var(--vert); }
+.verdict { background: var(--vert-clair); border-radius: 18px; padding: 16px; margin-bottom: 28px; font-size: 18px; }
+.verdict strong { display: block; color: var(--vert); font-size: 20px; margin-bottom: 4px; }
+.carte-info { background: var(--surface); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; }
+.carte-info h2 { margin: 0 0 6px !important; font-size: 22px; }
+.carte-info p { margin: 0; font-size: 18px; }
+
+.menu { padding: 0 20px 8px; }
+.ligne-menu { display: flex; align-items: center; gap: 14px; min-height: 72px; border-bottom: 1px solid var(--ligne); text-decoration: none; }
+.ligne-menu .emoji { font-size: 28px; width: 40px; text-align: center; flex: none; }
+.ligne-menu > span:nth-child(2) { flex: 1; }
+.ligne-menu strong { display: block; font-size: 19px; }
+.ligne-menu small { display: block; font-size: 15px; color: var(--texte-doux); }
+
+/* Recette sans photo : fond doux et assiette */
+.sans-photo { background: linear-gradient(135deg, #fde8e4, #fff4e0) !important; position: relative; }
+.sans-photo::after { content: "🍽️"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 3rem; opacity: .55; pointer-events: none; }
+:root[data-theme="dark"] .sans-photo { background: linear-gradient(135deg, #3a2622, #3a3120) !important; }
+
+/* Message bien visible */
+.toast { background: #1f7a3c !important; color: #fff !important; font-size: 18px; width: max-content; max-width: calc(100% - 40px); border-radius: 18px !important; line-height: 1.3; text-align: center; animation: toast-in .25s ease-out; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* Courses : les repas choisis en vignettes */
+.titre-section small { font-size: 16px; font-weight: 700; color: var(--texte-doux); margin-left: 6px; }
+.repas-courses { display: flex; gap: 12px; overflow-x: auto; margin: 0 -20px; padding: 4px 20px 8px; scrollbar-width: none; }
+.repas-courses::-webkit-scrollbar { display: none; }
+.repas-course { flex: none; width: 132px; position: relative; transition: opacity .2s, transform .2s; }
+.repas-course.sort { opacity: 0; transform: scale(.85); }
+.repas-course a { display: block; text-decoration: none; color: var(--texte); }
+.rc-photo { display: block; width: 132px; height: 100px; border-radius: 14px; overflow: hidden; background: var(--surface); position: relative; }
+.rc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.repas-course strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; line-height: 1.2; margin-top: 6px; }
+.repas-course small { display: block; font-size: 13px; color: var(--texte-doux); margin-top: 2px; }
+.rc-retirer { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(0,0,0,.62); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+.liste-vide { text-align: center; }
+.liste-vide .vide { font-size: 18px; margin-bottom: 16px; }

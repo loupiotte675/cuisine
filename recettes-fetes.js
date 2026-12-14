@@ -1,7 +1,7 @@
 // Fêtes (vague 2) : Noël et Nouvel An. fete = noel | nouvelan | chandeleur | paques | halloween | anniversaire
 window.RECETTES.push(
   {
-    id: "veloute-potiron-chataigne", categorie: "fetes", fete: "noel", difficulte: 1, vege: true, leger: true, pour: 4,
+    id: "veloute-potiron-chataigne", categorie: "entree", fete: "noel", difficulte: 1, vege: true, leger: true, pour: 4,
     titre: "Velouté potiron-châtaigne", photo: "img/veloute-potiron-chataigne.jpg", duree: 35,
     pourquoi: "Une entrée de fête douce et légère, qui se prépare la veille.",
     ingredients: [
@@ -21,7 +21,7 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "poulet-marrons", categorie: "fetes", fete: "noel", difficulte: 2, pour: 4,
+    id: "poulet-marrons", categorie: "plat", fete: "noel", difficulte: 2, pour: 4,
     titre: "Poulet rôti aux marrons et carottes", photo: "img/poulet-marrons.jpg", duree: 90,
     legume: "Carottes, marrons", proteine: "Poulet", feculent: "Marrons",
     pourquoi: "Plus simple et moins cher qu'une dinde, mais tout aussi festif.",
@@ -42,7 +42,7 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "saumon-papillote", categorie: "fetes", fete: "noel", difficulte: 1, leger: true,
+    id: "saumon-papillote", categorie: "plat", fete: "noel", difficulte: 1, leger: true,
     titre: "Saumon en papillote, purée de patate douce", photo: "img/saumon-papillote.jpg", duree: 30,
     legume: "Patate douce, épinards", proteine: "Saumon", feculent: "Patate douce",
     pourquoi: "Un plat de fête léger et sans stress : la papillote cuit toute seule.",
@@ -61,7 +61,7 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "gratin-dauphinois", categorie: "fetes", fete: "noel", difficulte: 1, vege: true, pour: 4,
+    id: "gratin-dauphinois", categorie: "plat", fete: "noel", difficulte: 1, vege: true, pour: 4,
     titre: "Gratin dauphinois facile", photo: "img/gratin-dauphinois.jpg", duree: 75,
     pourquoi: "L'accompagnement de fête par excellence. Avec du lait et un peu de crème, il reste raisonnable.",
     ingredients: [
@@ -79,7 +79,7 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "buche-chocolat", categorie: "fetes", fete: "noel", difficulte: 3, vege: true, pour: 8,
+    id: "buche-chocolat", categorie: "dessert", fete: "noel", difficulte: 3, vege: true, pour: 8,
     titre: "Bûche roulée au chocolat (version facile)", photo: "img/buche-chocolat.jpg", duree: 50,
     pourquoi: "Le dessert de Noël fait maison. Le roulage demande un peu de soin, mais pas de technique de pâtissier.",
     materiel: "Une plaque du four, du papier cuisson, un batteur électrique, un torchon propre.",
@@ -102,7 +102,7 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "truffes-chocolat", categorie: "fetes", fete: "noel", difficulte: 1, vege: true, pour: 6,
+    id: "truffes-chocolat", categorie: "dessert", fete: "noel", difficulte: 1, vege: true, pour: 6,
     titre: "Truffes au chocolat (à offrir aussi)", photo: "img/truffes-chocolat.jpg", duree: 30,
     pourquoi: "Un petit cadeau fait maison qui fait toujours plaisir. Deux ou trois avec le café, c'est parfait.",
     ingredients: [
@@ -119,7 +119,7 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "verrines-avocat-crevettes", categorie: "fetes", fete: "nouvelan", difficulte: 1, leger: true, pour: 4,
+    id: "verrines-avocat-crevettes", categorie: "entree", fete: "nouvelan", difficulte: 1, leger: true, pour: 4,
     titre: "Verrines avocat-crevettes", photo: "img/verrines-avocat-crevettes.jpg", duree: 15,
     pourquoi: "Une entrée fraîche et chic, prête en 15 minutes, sans cuisson.",
     ingredients: [
@@ -136,7 +136,7 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "filet-mignon-moutarde", categorie: "fetes", fete: "nouvelan", difficulte: 2, pour: 4,
+    id: "filet-mignon-moutarde", categorie: "plat", fete: "nouvelan", difficulte: 2, pour: 4,
     titre: "Filet mignon moutarde-miel et haricots verts", photo: "img/filet-mignon-moutarde.jpg", duree: 45,
     legume: "Haricots verts", proteine: "Porc", feculent: "Pommes de terre",
     pourquoi: "Un plat de fête tendre et facile : le filet mignon cuit au four sans surveillance.",
@@ -157,7 +157,7 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "risotto-champignons", categorie: "fetes", fete: "nouvelan", difficulte: 2, vege: true, pour: 2,
+    id: "risotto-champignons", categorie: "plat", fete: "nouvelan", difficulte: 2, vege: true, pour: 2,
     titre: "Risotto aux champignons, version de fête", photo: "img/risotto-champignons.jpg", duree: 35,
     legume: "Champignons, mâche", proteine: "Parmesan", feculent: "Riz",
     pourquoi: "Crémeux sans crème : c'est le riz qui fait tout. Une mâche à côté pour la moitié légumes.",
@@ -179,7 +179,7 @@ window.RECETTES.push(
     ],
   },
   {
-    id: "mousse-chocolat", categorie: "fetes", fete: "nouvelan", difficulte: 2, vege: true, pour: 4,
+    id: "mousse-chocolat", categorie: "dessert", fete: "nouvelan", difficulte: 2, vege: true, pour: 4,
     titre: "Mousse au chocolat", photo: "img/mousse-chocolat.jpg", duree: 20,
     pourquoi: "Le grand classique, avec seulement deux ingrédients. Une petite verrine suffit.",
     materiel: "Un batteur électrique, deux saladiers.",

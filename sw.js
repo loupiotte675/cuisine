@@ -1,20 +1,29 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v4";
+const VERSION = "cuisine-v5";
 const PHOTOS = "cuisine-photos"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
   "index.html",
   "style.css",
-  "app.js",
-  "recipes.js",
   "saison.js",
   "conseils.js",
-  "credits.js",
+  "legumes.js",
+  "recipes.js",
   "recettes-plus.js",
   "recettes-petitdej.js",
   "recettes-fetes.js",
+  "recettes-entrees.js",
+  "recettes-plats.js",
+  "recettes-burgers.js",
+  "recettes-flemme.js",
+  "recettes-desserts.js",
+  "recettes-fetes2.js",
+  "recettes-cocktails.js",
+  "recettes-bebe.js",
+  "credits.js",
+  "app.js",
   "manifest.webmanifest",
   "icones/icone-180.png",
   "icones/icone-192.png",
