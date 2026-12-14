@@ -22,7 +22,21 @@
   const ICONE_FERMER = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const LEGUMES_PRINCIPAUX = (r) => r.ingredients.filter((i) => i.produit && SAISON.legumes[i.produit] && i.produit !== "oignon");
+  const LEGUMES_PRINCIPAUX = (r) => r.ingredients.filter((i) => i.produit && (r.categorie === "desserts" ? SAISON.fruits[i.produit] : SAISON.legumes[i.produit]) && i.produit !== "oignon" && i.produit !== "pomme de terre");
+  const CATEGORIES = [
+    { id: "tout", titre: "Tout" },
+    { id: "pates", titre: "Pâtes" },
+    { id: "croques", titre: "Croques" },
+    { id: "crepes", titre: "Crêpes" },
+    { id: "pizzas", titre: "Pizzas" },
+    { id: "vege", titre: "Végé" },
+    { id: "pourtous", titre: "Pour tous" },
+    { id: "desserts", titre: "Desserts" },
+  ];
+  const DIFFICULTE = ["", "Facile", "Moyen", "Un peu technique"];
+  const estDessert = (r) => r.categorie === "desserts";
+  const fmtDuree = (m) => (m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : ""));
+  const filtrer = (f) => R.filter((r) => f === "tout" || (f === "vege" ? r.vege && !estDessert(r) : r.categorie === f));
   const deSaison = (r) => LEGUMES_PRINCIPAUX(r).some((i) => estDeSaison(i.produit));
   const ingSaison = (i) => i.produit && estDeSaison(i.produit);
   const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -40,7 +54,9 @@
 
   /* ---------- Quantités ---------- */
   function formatQte(q, u, portions) {
-    const v = q * portions;
+    let v = q * portions;
+    if ((u === "g" || u === "cl") && v > 20) v = Math.round(v / 5) * 5;
+    else if (portions % 1 !== 0) v = Math.max(0.5, Math.round(v * 2) / 2);
     let n;
     if (v === 0.5) n = "½";
     else if (v === 0.25) n = "¼";
@@ -53,6 +69,7 @@
   function accueil() {
     const heure = new Date().getHours();
     const moment = heure < 15 ? "ce midi" : "ce soir";
+    const filtre = sessionStorage.getItem("filtre") || "tout";
     app.innerHTML = `
       <header class="entete">
         <div>
@@ -63,25 +80,37 @@
           ${themeActuel() === "dark" ? ICONE_SOLEIL : ICONE_LUNE}
         </button>
       </header>
+      <div class="filtres" role="tablist" aria-label="Catégories">
+        ${CATEGORIES.map((c) => `<button class="puce ${c.id === filtre ? "oui" : ""}" data-filtre="${c.id}" aria-pressed="${c.id === filtre}">${c.titre}</button>`).join("")}
+      </div>
       <section class="liste">
-        ${R.map((r) => `
+        ${filtrer(filtre).map((r) => `
           <a class="carte" href="#/r/${r.id}">
             <div class="carte-photo">
               <img src="${r.photo}" alt="" loading="lazy">
-              ${deSaison(r) ? '<span class="pastille-saison">De saison</span>' : ""}
-              <span class="duree">${r.duree} min</span>
+              <span class="pastilles">
+                ${deSaison(r) ? '<span class="pastille-saison">De saison</span>' : ""}
+                ${r.vege && !estDessert(r) ? '<span class="pastille-vege">Végé</span>' : ""}
+              </span>
+              <span class="duree">${fmtDuree(r.duree)}${r.pour ? " · pour " + r.pour : ""}</span>
             </div>
             <div class="carte-texte">
               <h2>${esc(r.titre)}</h2>
               <ul class="trio">
+                ${estDessert(r) ? `<li class="plaisir">Dessert</li><li>${DIFFICULTE[r.difficulte]}</li>` : `
                 <li class="leg">${esc(r.legume)}</li>
                 <li>${esc(r.proteine)}</li>
-                <li>${esc(r.feculent)}</li>
+                <li>${esc(r.feculent)}</li>`}
               </ul>
             </div>
           </a>`).join("")}
       </section>
       <p class="credits">Photos : Wikimedia Commons · <a href="#/credits">crédits</a></p>`;
+    app.querySelectorAll("[data-filtre]").forEach((b) => (b.onclick = () => {
+      sessionStorage.setItem("filtre", b.dataset.filtre);
+      const y = Math.min(scrollY, document.querySelector(".filtres").offsetTop);
+      accueil(); scrollTo(0, y);
+    }));
     document.getElementById("theme").onclick = () => {
       localStorage.setItem("theme", themeActuel() === "dark" ? "light" : "dark");
       appliquerTheme();
@@ -91,7 +120,8 @@
 
   /* ---------- Écran 2 : Fiche recette ---------- */
   function fiche(r) {
-    let portions = getPortions();
+    const base = r.pour || 1;
+    let portions = r.pour || getPortions();
     const c = CREDITS[r.id];
 
     function dessiner() {
@@ -102,14 +132,17 @@
         </div>
         <article class="fiche">
           <h1>${esc(r.titre)}</h1>
-          <p class="infos">${r.duree} min · ${r.etapes.length} étapes</p>
+          <p class="infos">${fmtDuree(r.duree)} · ${r.etapes.length} étapes · ${DIFFICULTE[r.difficulte || 1]}${r.vege && !estDessert(r) ? " · Végé" : ""}</p>
 
+          ${estDessert(r) ? `
+          <div class="note-plaisir"><strong>Pour se faire plaisir</strong>${r.pourquoi ? esc(r.pourquoi) : ""}</div>` : `
           <div class="assiette" aria-hidden="true">
             <div class="p-leg">½ ${esc(r.legume)}</div>
             <div class="p-pro">¼ ${esc(r.proteine)}</div>
             <div class="p-fec">¼ ${esc(r.feculent)}</div>
           </div>
-          <p class="legende">Ton assiette : moitié légumes, un quart protéine, un quart féculent.</p>
+          <p class="legende">${r.pourquoi ? esc(r.pourquoi) : "Ton assiette : moitié légumes, un quart protéine, un quart féculent."}</p>`}
+          ${r.materiel ? `<p class="materiel"><strong>Matériel :</strong> ${esc(r.materiel)}</p>` : ""}
 
           <div class="portions">
             <h2>Ingrédients</h2>
@@ -122,7 +155,7 @@
           <ul class="ingredients">
             ${r.ingredients.map((i) => `
               <li class="${ingSaison(i) ? "saison" : ""}">
-                <span class="qte">${formatQte(i.q, i.u, portions)}</span>
+                <span class="qte">${formatQte(i.q, i.u, portions / base)}</span>
                 <span class="nom">${esc(i.nom)}</span>
               </li>`).join("")}
             <li><span class="qte">&nbsp;</span><span class="nom">sel, poivre</span></li>
@@ -145,10 +178,10 @@
 
       document.getElementById("ajout").onclick = () => { basculerSemaine(r.id); sauver(); };
       document.getElementById("moins").onclick = () => { if (portions > 1) { portions--; sauver(); } };
-      document.getElementById("plus").onclick = () => { if (portions < 6) { portions++; sauver(); } };
+      document.getElementById("plus").onclick = () => { if (portions < 12) { portions++; sauver(); } };
     }
     function sauver() {
-      setPortions(portions);
+      if (!r.pour) setPortions(portions);
       const y = scrollY; dessiner(); scrollTo(0, y);
     }
     dessiner();
@@ -266,7 +299,7 @@
         <div class="etape-texte" style="text-align:center">
           <p style="font-size:64px">🍽️</p>
           <p>Bon appétit !</p>
-          <p style="font-size:22px;color:var(--texte-doux)">Tu viens de cuisiner une assiette équilibrée.</p>
+          <p style="font-size:22px;color:var(--texte-doux)">${estDessert(r) ? "Profite bien, tu l'as bien mérité !" : "Tu viens de cuisiner une assiette équilibrée."}</p>
         </div>
         <a class="gros-bouton" href="#/">Retour aux idées</a>
       </section>`;
@@ -277,6 +310,7 @@
   const RAYONS = [
     { id: "legumes", titre: "Fruits et légumes" },
     { id: "frais", titre: "Rayon frais" },
+    { id: "surgeles", titre: "Surgelés" },
     { id: "epicerie", titre: "Épicerie" },
   ];
   const pluriel = (m) => (/[sx]$/.test(m) ? m : m + "s");
@@ -288,11 +322,11 @@
     semaine().forEach((id) => {
       const r = R.find((x) => x.id === id);
       r.ingredients.forEach((i) => {
-        if (i.rayon === "placard") { placard[i.nom] = true; return; }
+        if (i.rayon === "placard") { placard[i.achat || i.nom] = true; return; }
         const nom = i.achat || i.nom;
         const cle = nom + "|" + i.u;
         if (!lignes[cle]) lignes[cle] = { cle, nom, u: i.u, q: 0, rayon: i.rayon, saison: ingSaison(i) };
-        lignes[cle].q += i.q * p;
+        lignes[cle].q += i.q * (r.pour ? 1 : p);
       });
     });
     lire("fruits", []).forEach((f) => {
@@ -325,18 +359,23 @@
 
       <section class="bloc">
         <h2>1. Tes repas de la semaine</h2>
-        <ul class="choix-recettes">
-          ${R.map((r) => `
-            <li>
-              <button class="choix ${sel.includes(r.id) ? "oui" : ""}" data-id="${r.id}" aria-pressed="${sel.includes(r.id)}">
-                <img src="${r.photo}" alt="">
-                <span>${esc(r.titre)}</span>
-                <span class="rond" aria-hidden="true"></span>
-              </button>
-            </li>`).join("")}
-        </ul>
+        ${CATEGORIES.filter((c) => c.id !== "tout" && c.id !== "vege").map((c) => {
+          const liste = R.filter((r) => r.categorie === c.id || (c.id === "pourtous" && r.categorie === "plats"));
+          return liste.length ? `
+          <h3 class="rayon">${c.id === "pourtous" ? "Plats" : c.titre}</h3>
+          <ul class="choix-recettes">
+            ${liste.map((r) => `
+              <li>
+                <button class="choix ${sel.includes(r.id) ? "oui" : ""}" data-id="${r.id}" aria-pressed="${sel.includes(r.id)}">
+                  <img src="${r.photo}" alt="">
+                  <span>${esc(r.titre)}${r.pour ? `<small>pour ${r.pour}</small>` : ""}</span>
+                  <span class="rond" aria-hidden="true"></span>
+                </button>
+              </li>`).join("")}
+          </ul>` : "";
+        }).join("")}
         <div class="portions">
-          <h3>Pour combien ?</h3>
+          <h3>Pour combien ?<small>(recettes pour 1)</small></h3>
           <div class="compteur">
             <button id="moins" aria-label="Moins de portions">−</button>
             <span>${p} pers.</span>

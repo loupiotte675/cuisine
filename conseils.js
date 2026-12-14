@@ -22,6 +22,14 @@ window.CONSEILS = [
   { titre: "Une soupe, c'est des légumes", texte: "Une brique de soupe de légumes en entrée, et la moitié de ton assiette est faite." },
   { titre: "L'huile d'olive", texte: "Pour cuire et pour assaisonner, une cuillère d'huile d'olive ou de colza suffit. Pas besoin d'en faire couler beaucoup." },
   { titre: "Grignoter malin", texte: "Petit creux à 17 h ? Une pomme, un yaourt ou une poignée de noix, plutôt qu'un paquet de gâteaux." },
+  { titre: "La pâte à pizza toute prête", texte: "Une pâte en rouleau + ce que tu as dans le frigo = une pizza maison en 25 minutes. Moins grasse et moins salée qu'une pizza achetée." },
+  { titre: "Galette ou crêpe ?", texte: "La galette de sarrasin cale plus longtemps que la crêpe de froment. Parfait pour un repas salé." },
+  { titre: "Le dessert plaisir", texte: "Un gâteau ou une tarte, ce n'est pas interdit ! Garde-les pour le week-end ou les occasions, et prends une part raisonnable." },
+  { titre: "Les plats pour 4", texte: "Un gratin ou un chili pour 4, c'est 3 repas d'avance. Mets les parts dans des boîtes au frigo (3 jours) ou au congélateur." },
+  { titre: "Une fois par semaine, végé", texte: "Remplace la viande par des lentilles, des pois chiches ou des haricots rouges. C'est bon, pas cher, et ça cale." },
+  { titre: "La courge, c'est facile", texte: "La butternut s'épluche avec un économe, comme une carotte. Coupée en petits dés, elle cuit en 15 minutes." },
+  { titre: "Les fruits en dessert", texte: "Une compote maison sans sucre ajouté se garde 4 jours. Une cuillère après le repas, c'est un dessert tout prêt." },
+  { titre: "Les conserves, tes alliées", texte: "Pois chiches, haricots rouges, thon, tomates concassées : avec quelques boîtes dans le placard, un repas équilibré est toujours possible." },
 ];
 
 // Conseil du jour : change chaque jour, le même toute la journée.

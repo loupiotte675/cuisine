@@ -16,6 +16,9 @@ window.SAISON = {
     "tomate":      [6, 7, 8, 9],
     "haricots verts": [6, 7, 8, 9],
     "petits pois": [5, 6, 7],
+    "mâche":       [10, 11, 12, 1, 2, 3],
+    "panais":      [10, 11, 12, 1, 2, 3],
+    "pomme de terre": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   },
   fruits: {
     "pomme":       [8, 9, 10, 11, 12, 1, 2, 3, 4],
@@ -49,6 +52,6 @@ window.fruitsDuMois = function (mois) {
 window.legumesDuMois = function (mois) {
   mois = mois || new Date().getMonth() + 1;
   return Object.keys(SAISON.legumes).filter(
-    (l) => l !== "oignon" && SAISON.legumes[l].includes(mois)
+    (l) => l !== "oignon" && l !== "pomme de terre" && SAISON.legumes[l].includes(mois)
   );
 };

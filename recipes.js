@@ -8,6 +8,9 @@
 window.RECETTES = [
   {
     id: "pates-poulet-brocoli",
+    categorie: "pates",
+    difficulte: 1,
+    pourquoi: "Le brocoli remplit la moitié de l'assiette, le poulet apporte la protéine. Et tu gardes tes pâtes !",
     titre: "Pâtes au poulet, brocoli et parmesan",
     photo: "img/pates-poulet-brocoli.jpg",
     duree: 20,
@@ -33,6 +36,9 @@ window.RECETTES = [
   },
   {
     id: "pates-thon-poireaux",
+    categorie: "pates",
+    difficulte: 1,
+    pourquoi: "Le poireau fondant fait passer les légumes tout seuls, le thon en boîte est une protéine toujours prête.",
     titre: "Pâtes au thon et poireaux fondants",
     photo: "img/pates-thon-poireaux.jpg",
     duree: 25,
@@ -57,6 +63,10 @@ window.RECETTES = [
   },
   {
     id: "bolo-lentilles",
+    categorie: "pates",
+    difficulte: 1,
+    vege: true,
+    pourquoi: "Les lentilles remplacent la viande : protéines et fibres, pour pas cher. La carotte se cache dans la sauce.",
     titre: "Bolognaise de lentilles et carottes",
     photo: "img/bolo-lentilles.jpg",
     duree: 25,
@@ -82,6 +92,9 @@ window.RECETTES = [
   },
   {
     id: "gratin-chou-fleur",
+    categorie: "pates",
+    difficulte: 1,
+    pourquoi: "Le chou-fleur cuit avec les pâtes : autant de légumes que de pâtes, sans effort.",
     titre: "Gratin de pâtes, chou-fleur et jambon",
     photo: "img/gratin-chou-fleur.jpg",
     duree: 30,
@@ -107,6 +120,9 @@ window.RECETTES = [
   },
   {
     id: "croque-jambon-epinards",
+    categorie: "croques",
+    difficulte: 1,
+    pourquoi: "Pain complet, épinards dans le croque et carottes râpées à côté : ton croque devient un vrai repas.",
     titre: "Croque jambon-épinards et carottes râpées",
     photo: "img/croque-jambon-epinards.jpg",
     duree: 15,
@@ -134,6 +150,9 @@ window.RECETTES = [
   },
   {
     id: "croque-poulet-champignons",
+    categorie: "croques",
+    difficulte: 1,
+    pourquoi: "Le poulet est plus léger que le jambon, et la salade croquante apporte fraîcheur et légumes.",
     titre: "Croque poulet-champignons, salade endive-pomme",
     photo: "img/croque-poulet-champignons.jpg",
     duree: 20,

@@ -282,3 +282,27 @@ span.puce { cursor: default; min-height: 44px; }
 .case .texte { flex: 1; }
 .qte-droite { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .case.fait .qte-droite { opacity: .5; text-decoration: line-through; }
+
+/* ---------- Catégories, végé, desserts ---------- */
+.filtres {
+  display: flex; gap: 10px; overflow-x: auto; padding: 8px 20px 12px;
+  scrollbar-width: none; position: sticky; top: 0; z-index: 5; background: var(--fond);
+}
+.filtres::-webkit-scrollbar { display: none; }
+.filtres .puce { flex: none; }
+.pastilles { position: absolute; left: 16px; top: 16px; display: flex; gap: 8px; }
+.pastilles .pastille-saison { position: static; }
+.pastille-vege {
+  background: #fff; color: #2f8f46; font-size: 16px; font-weight: 700;
+  padding: 6px 14px; border-radius: 999px;
+}
+.trio li.plaisir { background: #fbe3ef; color: #a3245f; font-weight: 600; }
+:root[data-theme="dark"] .trio li.plaisir { background: #3d1a2a; color: #f3a6c8; }
+.note-plaisir {
+  background: #fbe3ef; color: #5c1436; border-radius: 16px; padding: 16px 18px; margin: 0 0 24px; font-size: 18px;
+}
+.note-plaisir strong { display: block; font-size: 20px; margin-bottom: 4px; }
+:root[data-theme="dark"] .note-plaisir { background: #3d1a2a; color: #f7d3e3; }
+.materiel { background: var(--surface); border-radius: 16px; padding: 14px 18px; font-size: 18px; margin: 0 0 24px; }
+.choix small, .portions h3 small { display: block; font-size: 15px; font-weight: 500; color: var(--texte-doux); }
+.bloc .choix-recettes { margin-top: 8px; }
