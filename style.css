@@ -1,0 +1,216 @@
+:root {
+  --tomate: #d93a2b;
+  --tomate-fonce: #b82d20;
+  --vert: #2f8f46;
+  --vert-clair: #e5f4e8;
+  --fond: #ffffff;
+  --surface: #f5f4f2;
+  --texte: #1c1b1a;
+  --texte-doux: #66625d;
+  --ligne: #e6e3df;
+  --ombre: 0 2px 10px rgba(0, 0, 0, .07);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --tomate: #ff6b5a;
+  --tomate-fonce: #ff8576;
+  --vert: #6fd08a;
+  --vert-clair: #1d3324;
+  --fond: #151515;
+  --surface: #222120;
+  --texte: #f3f1ee;
+  --texte-doux: #aaa59f;
+  --ligne: #33312f;
+  --ombre: none;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 20px;
+  line-height: 1.45;
+  background: var(--fond);
+  color: var(--texte);
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+
+/* ---------- En-tête ---------- */
+.entete {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 20px 8px;
+}
+.entete h1 { margin: 0; font-size: 34px; letter-spacing: -.5px; }
+.entete p { margin: 2px 0 0; color: var(--texte-doux); font-size: 18px; }
+.bouton-rond {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: 0; background: var(--surface);
+  display: grid; place-items: center; cursor: pointer; flex: none;
+}
+.bouton-rond svg { width: 28px; height: 28px; }
+
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Cartes de l'accueil ---------- */
+.liste { padding: 8px 0 24px; display: grid; gap: 28px; }
+.carte { text-decoration: none; display: block; }
+.carte-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface); }
+.carte-photo img { width: 100%; height: 100%; object-fit: cover; }
+.pastille-saison {
+  position: absolute; left: 16px; top: 16px;
+  background: var(--vert); color: #fff;
+  font-size: 16px; font-weight: 700;
+  padding: 6px 14px; border-radius: 999px;
+}
+:root[data-theme="dark"] .pastille-saison { color: #0f2a17; }
+.duree {
+  position: absolute; right: 16px; bottom: 16px;
+  background: rgba(0, 0, 0, .68); color: #fff;
+  font-size: 17px; font-weight: 600;
+  padding: 6px 12px; border-radius: 999px;
+}
+.carte-texte { padding: 14px 20px 0; }
+.carte-texte h2 { margin: 0 0 10px; font-size: 25px; line-height: 1.2; }
+.trio { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.trio li {
+  font-size: 16px; padding: 5px 12px; border-radius: 999px;
+  background: var(--surface); color: var(--texte-doux);
+}
+.trio li.leg { background: var(--vert-clair); color: var(--vert); font-weight: 600; }
+
+/* ---------- Fiche recette ---------- */
+.fiche-photo { position: relative; aspect-ratio: 4 / 3; background: var(--surface); }
+.fiche-photo img { width: 100%; height: 100%; object-fit: cover; }
+.fiche-photo .bouton-rond {
+  position: absolute; left: 16px; top: calc(16px + env(safe-area-inset-top));
+  background: rgba(255, 255, 255, .92); color: #1c1b1a; box-shadow: var(--ombre);
+}
+.fiche { padding: 20px; }
+.fiche h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.15; }
+.infos { color: var(--texte-doux); margin: 0 0 20px; }
+
+.assiette {
+  display: flex; height: 44px; border-radius: 12px; overflow: hidden;
+  font-size: 15px; font-weight: 700; margin-bottom: 6px;
+}
+.assiette div { display: grid; place-items: center; text-align: center; padding: 0 4px; line-height: 1.1; }
+.assiette .p-leg { flex: 2; background: var(--vert); color: #fff; }
+.assiette .p-pro { flex: 1; background: #e8a33d; color: #3b2600; }
+.assiette .p-fec { flex: 1; background: #e9dcc3; color: #4a3b1f; }
+:root[data-theme="dark"] .assiette .p-leg { color: #0f2a17; }
+.legende { font-size: 16px; color: var(--texte-doux); margin: 0 0 28px; }
+
+.portions {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0 0 8px;
+}
+.portions h2, .fiche h2 { font-size: 24px; margin: 0; }
+.compteur { display: flex; align-items: center; gap: 4px; background: var(--surface); border-radius: 999px; padding: 4px; }
+.compteur button {
+  width: 52px; height: 52px; border-radius: 50%; border: 0;
+  background: var(--fond); font-size: 28px; font-weight: 600; cursor: pointer;
+}
+.compteur span { min-width: 92px; text-align: center; font-weight: 700; font-size: 18px; }
+
+.ingredients { list-style: none; padding: 0; margin: 8px 0 32px; }
+.ingredients li {
+  display: flex; gap: 14px; align-items: baseline;
+  padding: 14px 0; border-bottom: 1px solid var(--ligne);
+}
+.ingredients .qte { min-width: 96px; flex: none; font-weight: 700; }
+.ingredients li.saison { color: var(--vert); }
+.ingredients li.saison .nom::after {
+  content: "de saison"; font-size: 14px; font-weight: 700;
+  margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+  background: var(--vert-clair); white-space: nowrap;
+}
+
+.etapes-apercu { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: e; }
+.etapes-apercu li {
+  counter-increment: e; position: relative;
+  padding: 0 0 18px 52px; color: var(--texte-doux);
+}
+.etapes-apercu li::before {
+  content: counter(e); position: absolute; left: 0; top: -2px;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--surface); color: var(--texte);
+  display: grid; place-items: center; font-weight: 700; font-size: 18px;
+}
+
+.gros-bouton {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 64px; border: 0; border-radius: 16px;
+  background: var(--tomate); color: #fff;
+  font-size: 22px; font-weight: 700; cursor: pointer; text-decoration: none;
+}
+:root[data-theme="dark"] .gros-bouton { color: #2a0b06; }
+.gros-bouton:active { background: var(--tomate-fonce); }
+.gros-bouton.secondaire,
+:root[data-theme="dark"] .gros-bouton.secondaire { background: var(--surface); color: var(--texte); }
+.gros-bouton svg { width: 32px; height: 32px; stroke-width: 2.5; }
+.barre-action {
+  position: sticky; bottom: calc(84px + env(safe-area-inset-bottom));
+  padding: 12px 20px; background: linear-gradient(transparent, var(--fond) 30%);
+}
+
+/* ---------- Mode pas à pas ---------- */
+body.mode-etape { padding-bottom: 0; }
+body.mode-etape .tabbar { display: none; }
+.etape {
+  min-height: 100dvh; display: flex; flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+}
+.etape-haut { display: flex; align-items: center; gap: 16px; }
+.etape-haut .num { font-weight: 700; font-size: 20px; }
+.progression { flex: 1; height: 8px; background: var(--surface); border-radius: 99px; overflow: hidden; }
+.progression div { height: 100%; background: var(--tomate); border-radius: 99px; }
+.etape-texte { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 32px; padding: 24px 0; }
+.etape-texte p { margin: 0; font-size: 30px; line-height: 1.35; font-weight: 500; }
+
+.minuteur {
+  border-radius: 20px; background: var(--surface); padding: 18px;
+  display: flex; align-items: center; gap: 16px;
+}
+.minuteur .temps { font-size: 48px; font-weight: 800; font-variant-numeric: tabular-nums; flex: 1; }
+.minuteur.fini { background: var(--tomate); color: #fff; animation: pulse 1s infinite; }
+.minuteur button {
+  min-width: 64px; height: 64px; border-radius: 16px; border: 0; cursor: pointer;
+  background: var(--tomate); color: #fff; font-size: 20px; font-weight: 700; padding: 0 16px;
+}
+.minuteur .plus { background: var(--fond); color: var(--texte); }
+.minuteur.fini button { background: #fff; color: var(--tomate); }
+@keyframes pulse { 50% { opacity: .75; } }
+
+.etape-bas { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+
+/* ---------- Pages à venir ---------- */
+.bientot { padding: 40px 24px; text-align: center; color: var(--texte-doux); }
+.bientot h1 { color: var(--texte); }
+
+/* ---------- Barre d'onglets ---------- */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  background: var(--fond); border-top: 1px solid var(--ligne);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; height: 76px; text-decoration: none;
+  color: var(--texte-doux); font-size: 16px; font-weight: 600;
+}
+.tabbar svg { width: 30px; height: 30px; }
+.tabbar a.actif { color: var(--tomate); }
+
+.credits { font-size: 13px; color: var(--texte-doux); padding: 0 20px 24px; }
+.credits a { color: var(--texte-doux); }
+
+@media (min-width: 700px) {
+  body { max-width: 640px; margin: 0 auto; }
+  .tabbar { max-width: 640px; margin: 0 auto; }
+}
