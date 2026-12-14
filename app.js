@@ -24,19 +24,41 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const LEGUMES_PRINCIPAUX = (r) => r.ingredients.filter((i) => i.produit && (r.categorie === "desserts" ? SAISON.fruits[i.produit] : SAISON.legumes[i.produit]) && i.produit !== "oignon" && i.produit !== "pomme de terre");
   const CATEGORIES = [
-    { id: "tout", titre: "Tout" },
-    { id: "pates", titre: "Pâtes" },
-    { id: "croques", titre: "Croques" },
-    { id: "crepes", titre: "Crêpes" },
-    { id: "pizzas", titre: "Pizzas" },
-    { id: "vege", titre: "Végé" },
-    { id: "pourtous", titre: "Pour tous" },
-    { id: "desserts", titre: "Desserts" },
+    { id: "quotidien", titre: "Repas du quotidien", court: "Quotidien", note: "" },
+    { id: "saison", titre: "Soupes et plats de saison", court: "Saison", note: "" },
+    { id: "desserts", titre: "Desserts et goûters", court: "Desserts", note: "Dessert" },
+    { id: "plaisir", titre: "Pour se faire plaisir", court: "Plaisir", note: "Gourmand, et c'est assumé" },
+    { id: "fetes", titre: "Fêtes", court: "Fêtes", note: "Pour les fêtes" },
+    { id: "apero", titre: "Apéro", court: "Apéro", note: "Pour l'apéro" },
+    { id: "boissons", titre: "Boissons", court: "Boissons", note: "Boisson" },
+  ];
+  const CAT = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+  const FILTRES = [
+    { id: "rapide", titre: "Rapide", test: (r) => r.duree <= 20 },
+    { id: "vege", titre: "Végé", test: (r) => !!r.vege },
+    { id: "pour4", titre: "Pour 4", test: (r) => (r.pour || 1) >= 4 },
+    { id: "leger", titre: "Léger", test: (r) => !!r.leger },
+    { id: "sansalcool", titre: "Sans alcool", test: (r) => !r.alcool, seulement: "boissons" },
+  ];
+  const FETES = [
+    { id: "noel", titre: "Noël", mois: [11, 12] },
+    { id: "nouvelan", titre: "Nouvel An", mois: [12, 1] },
+    { id: "chandeleur", titre: "Chandeleur", mois: [1, 2] },
+    { id: "paques", titre: "Pâques", mois: [3, 4] },
+    { id: "halloween", titre: "Halloween", mois: [10] },
+    { id: "anniversaire", titre: "Anniversaires", mois: [] },
   ];
   const DIFFICULTE = ["", "Facile", "Moyen", "Un peu technique"];
-  const estDessert = (r) => r.categorie === "desserts";
+  const equilibre = (r) => !!(r.legume && r.proteine && r.feculent);
+  const estDessert = (r) => !equilibre(r);
   const fmtDuree = (m) => (m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : ""));
-  const filtrer = (f) => R.filter((r) => f === "tout" || (f === "vege" ? r.vege && !estDessert(r) : r.categorie === f));
+  const filtresActifs = () => { try { return JSON.parse(sessionStorage.getItem("filtres")) || []; } catch (e) { return []; } };
+  const appliquerFiltres = (liste) => {
+    const fs = filtresActifs();
+    return liste.filter((r) => FILTRES.every((f) => !fs.includes(f.id) || (f.seulement && f.seulement !== r.categorie) || f.test(r)));
+  };
+  const etiquettes = (r) => FILTRES.filter((f) => !f.seulement && f.test(r)).map((f) => f.titre)
+    .concat(r.categorie === "boissons" ? [r.alcool ? "Avec alcool" : "Sans alcool"] : []);
   const deSaison = (r) => LEGUMES_PRINCIPAUX(r).some((i) => estDeSaison(i.produit));
   const ingSaison = (i) => i.produit && estDeSaison(i.produit);
   const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -65,11 +87,57 @@
     return u ? n + " " + u : n;
   }
 
-  /* ---------- Écran 1 : Accueil ---------- */
+  /* ---------- Écran 1 : Accueil (et pages de catégorie) ---------- */
+  function carteHTML(r) {
+    const et = etiquettes(r);
+    return `
+      <a class="carte" href="#/r/${r.id}">
+        <div class="carte-photo">
+          <img src="${r.photo}" alt="" loading="lazy">
+          <span class="pastilles">
+            ${deSaison(r) ? '<span class="pastille-saison">De saison</span>' : ""}
+            ${r.vege && r.categorie !== "boissons" ? '<span class="pastille-vege">Végé</span>' : ""}
+          </span>
+          <span class="duree">${fmtDuree(r.duree)}${r.pour ? " · pour " + r.pour : ""}</span>
+        </div>
+        <div class="carte-texte">
+          <h2>${esc(r.titre)}</h2>
+          <ul class="trio">
+            ${equilibre(r) ? `
+            <li class="leg">${esc(r.legume)}</li>
+            <li>${esc(r.proteine)}</li>
+            <li>${esc(r.feculent)}</li>` : `<li class="plaisir">${esc(CAT[r.categorie].court)}</li><li>${DIFFICULTE[r.difficulte || 1]}</li>`}
+          </ul>
+          ${et.length ? `<p class="etiquettes">${et.map(esc).join(" · ")}</p>` : ""}
+        </div>
+      </a>`;
+  }
+
+  function barreFiltres(cat) {
+    const fs = filtresActifs();
+    return `
+      <div class="filtres" aria-label="Filtres">
+        ${FILTRES.filter((f) => !f.seulement || f.seulement === cat).map((f) => `
+          <button class="puce ${fs.includes(f.id) ? "oui" : ""}" data-filtre="${f.id}" aria-pressed="${fs.includes(f.id)}">${fs.includes(f.id) ? "✓ " : ""}${f.titre}</button>`).join("")}
+      </div>`;
+  }
+
+  function brancherFiltres(redessiner) {
+    app.querySelectorAll("[data-filtre]").forEach((b) => (b.onclick = () => {
+      const fs = filtresActifs(), id = b.dataset.filtre;
+      sessionStorage.setItem("filtres", JSON.stringify(fs.includes(id) ? fs.filter((x) => x !== id) : fs.concat(id)));
+      const y = Math.min(scrollY, document.querySelector(".filtres").offsetTop);
+      redessiner(); scrollTo(0, y);
+    }));
+  }
+
+  const vide = `<p class="vide" style="margin:0 20px">Aucune recette avec ces filtres. Enlève-en un pour voir plus d'idées.</p>`;
+
   function accueil() {
     const heure = new Date().getHours();
     const moment = heure < 15 ? "ce midi" : "ce soir";
-    const filtre = sessionStorage.getItem("filtre") || "tout";
+    const autres = CATEGORIES.filter((c) => c.id !== "quotidien" && R.some((r) => r.categorie === c.id));
+    const liste = appliquerFiltres(R.filter((r) => r.categorie === "quotidien"));
     app.innerHTML = `
       <header class="entete">
         <div>
@@ -80,42 +148,51 @@
           ${themeActuel() === "dark" ? ICONE_SOLEIL : ICONE_LUNE}
         </button>
       </header>
-      <div class="filtres" role="tablist" aria-label="Catégories">
-        ${CATEGORIES.map((c) => `<button class="puce ${c.id === filtre ? "oui" : ""}" data-filtre="${c.id}" aria-pressed="${c.id === filtre}">${c.titre}</button>`).join("")}
-      </div>
-      <section class="liste">
-        ${filtrer(filtre).map((r) => `
-          <a class="carte" href="#/r/${r.id}">
-            <div class="carte-photo">
-              <img src="${r.photo}" alt="" loading="lazy">
-              <span class="pastilles">
-                ${deSaison(r) ? '<span class="pastille-saison">De saison</span>' : ""}
-                ${r.vege && !estDessert(r) ? '<span class="pastille-vege">Végé</span>' : ""}
-              </span>
-              <span class="duree">${fmtDuree(r.duree)}${r.pour ? " · pour " + r.pour : ""}</span>
-            </div>
-            <div class="carte-texte">
-              <h2>${esc(r.titre)}</h2>
-              <ul class="trio">
-                ${estDessert(r) ? `<li class="plaisir">Dessert</li><li>${DIFFICULTE[r.difficulte]}</li>` : `
-                <li class="leg">${esc(r.legume)}</li>
-                <li>${esc(r.proteine)}</li>
-                <li>${esc(r.feculent)}</li>`}
-              </ul>
-            </div>
-          </a>`).join("")}
-      </section>
-      <p class="credits">Photos : Wikimedia Commons · <a href="#/credits">crédits</a></p>`;
-    app.querySelectorAll("[data-filtre]").forEach((b) => (b.onclick = () => {
-      sessionStorage.setItem("filtre", b.dataset.filtre);
-      const y = Math.min(scrollY, document.querySelector(".filtres").offsetTop);
-      accueil(); scrollTo(0, y);
-    }));
+      <nav class="vignettes" aria-label="Autres catégories">
+        ${autres.map((c) => {
+          const r0 = R.find((r) => r.categorie === c.id);
+          return `<a class="vignette" href="#/c/${c.id}"><img src="${r0.photo}" alt="" loading="lazy"><span>${c.titre}</span></a>`;
+        }).join("")}
+      </nav>
+      ${barreFiltres("quotidien")}
+      <section class="liste">${liste.length ? liste.map(carteHTML).join("") : vide}</section>
+      <p class="credits">Photos libres de droits · <a href="#/credits">crédits</a></p>`;
+    brancherFiltres(accueil);
     document.getElementById("theme").onclick = () => {
       localStorage.setItem("theme", themeActuel() === "dark" ? "light" : "dark");
       appliquerTheme();
       accueil();
     };
+  }
+
+  function prochaineFete() {
+    const m = new Date().getMonth() + 1;
+    const f = FETES.find((x) => x.mois.includes(m) && R.some((r) => r.fete === x.id));
+    return f ? f.id : null;
+  }
+
+  function categorie(c) {
+    const liste = appliquerFiltres(R.filter((r) => r.categorie === c.id));
+    let corps;
+    if (c.id === "fetes") {
+      const p = prochaineFete();
+      const ordre = FETES.slice().sort((a, b) => (b.id === p) - (a.id === p));
+      corps = ordre.map((f) => {
+        const l = liste.filter((r) => r.fete === f.id);
+        return l.length ? `<h2 class="sous-titre">${f.titre}${f.id === p ? ' <span class="bientot-fete">C\'est bientôt !</span>' : ""}</h2><section class="liste">${l.map(carteHTML).join("")}</section>` : "";
+      }).join("") || vide;
+    } else {
+      corps = liste.length ? `<section class="liste">${liste.map(carteHTML).join("")}</section>` : vide;
+    }
+    app.innerHTML = `
+      <header class="entete">
+        <a class="bouton-rond" href="#/" aria-label="Retour">${ICONE_RETOUR}</a>
+        <div style="flex:1;margin-left:14px"><h1 class="h1-cat">${c.titre}</h1></div>
+      </header>
+      ${barreFiltres(c.id)}
+      ${corps}
+      ${c.id === "boissons" ? '<p class="credits">L\'abus d\'alcool est dangereux pour la santé. À consommer avec modération.</p>' : ""}`;
+    brancherFiltres(() => categorie(c));
   }
 
   /* ---------- Écran 2 : Fiche recette ---------- */
@@ -128,14 +205,15 @@
       app.innerHTML = `
         <div class="fiche-photo">
           <img src="${r.photo}" alt="">
-          <a class="bouton-rond" href="#/" aria-label="Retour">${ICONE_RETOUR}</a>
+          <a class="bouton-rond" href="${r.categorie === "quotidien" ? "#/" : "#/c/" + r.categorie}" aria-label="Retour">${ICONE_RETOUR}</a>
         </div>
         <article class="fiche">
           <h1>${esc(r.titre)}</h1>
-          <p class="infos">${fmtDuree(r.duree)} · ${r.etapes.length} étapes · ${DIFFICULTE[r.difficulte || 1]}${r.vege && !estDessert(r) ? " · Végé" : ""}</p>
+          <p class="infos">${fmtDuree(r.duree)} · ${r.etapes.length} étapes · ${DIFFICULTE[r.difficulte || 1]}${etiquettes(r).length ? " · " + etiquettes(r).join(" · ") : ""}</p>
+          ${r.alcool ? '<p class="materiel">Contient de l\'alcool. À consommer avec modération.</p>' : ""}
 
           ${estDessert(r) ? `
-          <div class="note-plaisir"><strong>Pour se faire plaisir</strong>${r.pourquoi ? esc(r.pourquoi) : ""}</div>` : `
+          <div class="note-plaisir"><strong>${esc(CAT[r.categorie].note)}</strong>${r.pourquoi ? esc(r.pourquoi) : ""}</div>` : `
           <div class="assiette" aria-hidden="true">
             <div class="p-leg">½ ${esc(r.legume)}</div>
             <div class="p-pro">¼ ${esc(r.proteine)}</div>
@@ -359,10 +437,10 @@
 
       <section class="bloc">
         <h2>1. Tes repas de la semaine</h2>
-        ${CATEGORIES.filter((c) => c.id !== "tout" && c.id !== "vege").map((c) => {
-          const liste = R.filter((r) => r.categorie === c.id || (c.id === "pourtous" && r.categorie === "plats"));
+        ${CATEGORIES.map((c) => {
+          const liste = R.filter((r) => r.categorie === c.id);
           return liste.length ? `
-          <h3 class="rayon">${c.id === "pourtous" ? "Plats" : c.titre}</h3>
+          <h3 class="rayon">${c.titre}</h3>
           <ul class="choix-recettes">
             ${liste.map((r) => `
               <li>
@@ -467,11 +545,44 @@
         <h3 class="rayon">Fruits</h3>
         <div class="puces">${fruitsDuMois(mois).map((f) => `<span class="puce oui">${f}</span>`).join("")}</div>
       </section>
+      <section class="bloc">
+        <h2>Hors ligne</h2>
+        <div class="telechargement">
+          <p id="etat-photos" style="margin:0">Photos gardées : …</p>
+          <button class="gros-bouton secondaire" id="tout-telecharger" style="width:auto;padding:0 20px">Tout télécharger</button>
+        </div>
+      </section>
       <p class="credits"><a href="#/credits">Crédits photos</a> · Sans pub, sans compte. Tout reste dans ton téléphone.</p>`;
+    majPhotos();
+    document.getElementById("tout-telecharger").onclick = toutTelecharger;
     document.getElementById("autre").onclick = () => {
       conseilIndex = (conseilIndex + 1) % CONSEILS.length;
       conseil();
     };
+  }
+
+  /* ---------- Photos hors ligne ---------- */
+  async function photosGardees() {
+    if (!("caches" in window)) return 0;
+    const c = await caches.open("cuisine-photos");
+    const cles = (await c.keys()).map((k) => new URL(k.url).pathname);
+    return R.filter((r) => cles.some((p) => p.endsWith("/" + r.photo))).length;
+  }
+  async function majPhotos() {
+    const el = document.getElementById("etat-photos");
+    if (el) el.textContent = `Photos gardées : ${await photosGardees()} sur ${R.length}`;
+  }
+  async function toutTelecharger() {
+    const b = document.getElementById("tout-telecharger");
+    if (!("caches" in window)) return;
+    b.disabled = true; b.textContent = "Téléchargement…";
+    const c = await caches.open("cuisine-photos");
+    for (const r of R) {
+      try { if (!(await c.match(r.photo))) { const rep = await fetch(r.photo); if (rep.ok) await c.put(r.photo, rep); } } catch (e) {}
+      majPhotos();
+    }
+    b.disabled = false; b.textContent = "Tout télécharger";
+    majPhotos();
   }
 
   /* ---------- Crédits photos ---------- */
@@ -504,6 +615,10 @@
       if (h[2] === "fin") bravo(r);
       else if (h[2]) etape(r, Math.min(Math.max(1, Number(h[2]) || 1), r.etapes.length));
       else { libererEcran(); fiche(r); }
+    } else if (h[0] === "c" && CAT[h[1]]) {
+      libererEcran();
+      categorie(CAT[h[1]]);
+      scrollTo(0, 0);
     } else if (h[0] === "courses") {
       onglet = "courses";
       courses();

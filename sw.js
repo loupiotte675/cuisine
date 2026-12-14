@@ -1,6 +1,8 @@
-// Hors ligne : tout est mis en cache à l'installation.
+// Hors ligne : le code et les icônes sont mis en cache à l'installation ;
+// les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v1";
+const VERSION = "cuisine-v2";
+const PHOTOS = "cuisine-photos"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
   "index.html",
@@ -10,17 +12,12 @@ const FICHIERS = [
   "saison.js",
   "conseils.js",
   "credits.js",
+  "recettes-plus.js",
   "manifest.webmanifest",
   "icones/icone-180.png",
   "icones/icone-192.png",
   "icones/icone-512.png",
   "icones/icone-maskable-512.png",
-  "img/bolo-lentilles.jpg",
-  "img/croque-jambon-epinards.jpg",
-  "img/croque-poulet-champignons.jpg",
-  "img/gratin-chou-fleur.jpg",
-  "img/pates-poulet-brocoli.jpg",
-  "img/pates-thon-poireaux.jpg",
 ];
 
 self.addEventListener("install", (e) => {
@@ -30,7 +27,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((cles) => Promise.all(cles.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((cles) => Promise.all(cles.filter((k) => k !== VERSION && k !== PHOTOS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -40,9 +37,10 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request).then((rep) => {
-      if (rep.ok && new URL(e.request.url).origin === location.origin) {
+      const url = new URL(e.request.url);
+      if (rep.ok && url.origin === location.origin) {
         const copie = rep.clone();
-        caches.open(VERSION).then((c) => c.put(e.request, copie));
+        caches.open(url.pathname.includes("/img/") ? PHOTOS : VERSION).then((c) => c.put(e.request, copie));
       }
       return rep;
     }))

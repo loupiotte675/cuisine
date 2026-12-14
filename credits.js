@@ -1,4 +1,4 @@
-// Crédits des photos (Wikimedia Commons). Obligatoire pour les licences CC BY / CC BY-SA.
+// Crédits des photos (Wikimedia Commons, Flickr via Openverse). Obligatoire pour les licences CC.
 window.CREDITS = {
   "pates-poulet-brocoli": {
     "auteur": "AnticoMu90",
@@ -35,5 +35,113 @@ window.CREDITS = {
     "licence": "CC BY-SA 2.5",
     "page": "https://commons.wikimedia.org/wiki/File:Croque_monsieur.jpg",
     "fichier": "Croque monsieur.jpg"
+  },
+  "galette-complete": {
+    "auteur": "avlxyz",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://www.flickr.com/photos/10559879@N00/4367127177",
+    "fichier": "La Complete - Le Triskel AUD9.50"
+  },
+  "galette-poireaux-chevre": {
+    "auteur": "Food Thinkers",
+    "licence": "CC BY-NC-SA 2.0",
+    "page": "https://www.flickr.com/photos/43351991@N04/4207728279",
+    "fichier": "Ham & Cheese Galettes 4of4"
+  },
+  "crepes-epinards-jambon": {
+    "auteur": "oonhs",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/51903019@N05/14998189130",
+    "fichier": "Savory Spinach Ricotta Crepes"
+  },
+  "pizza-jambon-champignons": {
+    "auteur": "naotoj",
+    "licence": "CC BY-NC-SA 2.0",
+    "page": "https://www.flickr.com/photos/19452106@N00/15790641264",
+    "fichier": "Pizza Prosciutto e Funghi"
+  },
+  "pizza-tortilla": {
+    "auteur": "mac morrison",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/57453523@N00/7267004834",
+    "fichier": "tortilla pizza"
+  },
+  "pizza-courge-chevre": {
+    "auteur": "Stacy Spensley",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/21001756@N06/4407473569",
+    "fichier": "butternut squash pizza"
+  },
+  "curry-pois-chiches": {
+    "auteur": "RobotSkirts",
+    "licence": "CC BY-NC 2.0",
+    "page": "https://www.flickr.com/photos/42252366@N00/4546851549",
+    "fichier": "Chickpea and Spinach Curry"
+  },
+  "omelette-pdt-poireaux": {
+    "auteur": "formalfallacy @ Dublin (Victor)",
+    "licence": "CC BY-NC-SA 2.0",
+    "page": "https://www.flickr.com/photos/10856846@N07/2342052637",
+    "fichier": "Tortilla Española. Spanish Omelette"
+  },
+  "chili-sin-carne": {
+    "auteur": "Paul Robinson",
+    "licence": "CC BY-NC 2.0",
+    "page": "https://www.flickr.com/photos/36443341@N00/673971258",
+    "fichier": "Chili sin carne"
+  },
+  "hachis-parmentier": {
+    "auteur": "elPadawan",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://www.flickr.com/photos/7776449@N06/2353970574",
+    "fichier": "Hachis Parmentier"
+  },
+  "lasagnes-legumes": {
+    "auteur": "paul goyette",
+    "licence": "CC BY-NC-SA 2.0",
+    "page": "https://www.flickr.com/photos/65414509@N00/6236175062",
+    "fichier": "vegetable lasagna"
+  },
+  "poulet-roti-legumes": {
+    "auteur": "Salim Virji",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://www.flickr.com/photos/44124427152@N01/4286067709",
+    "fichier": "Roast chicken, vegetables, green beans"
+  },
+  "soupe-complete": {
+    "auteur": "fd",
+    "licence": "CC BY-NC 2.0",
+    "page": "https://www.flickr.com/photos/44124473190@N01/3179871219",
+    "fichier": "Ham, bean, and vegetable soup"
+  },
+  "tarte-citron-meringuee": {
+    "auteur": "kaue.lima",
+    "licence": "CC BY-NC 2.0",
+    "page": "https://www.flickr.com/photos/30950825@N08/35787176450",
+    "fichier": "Lemon Meringue Pie"
+  },
+  "crepes-sucrees": {
+    "auteur": "fred_v",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/8514720@N04/8192106303",
+    "fichier": "Des crêpes ! 2012-11-16"
+  },
+  "crumble-pomme-poire": {
+    "auteur": "Burger Baroness",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://www.flickr.com/photos/66787975@N00/2948627658",
+    "fichier": "Apple crumble a la mode"
+  },
+  "compote-pommes": {
+    "auteur": "bcinfrance",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/61362347@N00/3090012298",
+    "fichier": "Compote de pommes"
+  },
+  "gratin-courge-lentilles": {
+    "auteur": "Fimb",
+    "licence": "CC BY 2.0",
+    "page": "https://www.flickr.com/photos/48573253@N00/3285953896",
+    "fichier": "Roasted butternut squash risotto 1"
   }
 };
