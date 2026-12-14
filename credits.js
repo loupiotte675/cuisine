@@ -143,5 +143,65 @@ window.CREDITS = {
     "licence": "CC BY 2.0",
     "page": "https://www.flickr.com/photos/48573253@N00/3285953896",
     "fichier": "Roasted butternut squash risotto 1"
+  },
+  "porridge-pomme": {
+    "auteur": "Shisma",
+    "licence": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Apple_cinnamon_oatmeal_3.jpg",
+    "fichier": "Apple cinnamon oatmeal 3.jpg"
+  },
+  "oeufs-brouilles": {
+    "auteur": "Kgbo",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Breakfast_with_Scrambled_eggs_with_sausage_in_Brisbane,_2024.jpg",
+    "fichier": "Breakfast with Scrambled eggs with sausage in Brisbane, 2024.jpg"
+  },
+  "granola-maison": {
+    "auteur": "JIP",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Yoghurt_with_m%C3%BCsli_as_an_evening_snack_at_home.jpg",
+    "fichier": "Yoghurt with müsli as an evening snack at home.jpg"
+  },
+  "pancakes-banane": {
+    "auteur": "Andy Li",
+    "licence": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nutella_Banana_Pancakes_-_Laughing_Dog_2026-08-25.jpg",
+    "fichier": "Nutella Banana Pancakes - Laughing Dog 2026-08-25.jpg"
+  },
+  "pain-perdu-pommes": {
+    "auteur": "Ocdp",
+    "licence": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:French_toast_001.jpg",
+    "fichier": "French toast 001.jpg"
+  },
+  "tartine-saumon": {
+    "auteur": "Missvain",
+    "licence": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Loveski_Deli_-_April_2022_-_Sarah_Stierch_04.jpg",
+    "fichier": "Loveski Deli - April 2022 - Sarah Stierch 04.jpg"
+  },
+  "poulet-marrons": {
+    "auteur": "User:DJMCLAGER",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:It_is_a_cooked_chicken_for_Christmas_2014-01-02_15-46.jpg",
+    "fichier": "It is a cooked chicken for Christmas 2014-01-02 15-46.jpg"
+  },
+  "gratin-dauphinois": {
+    "auteur": "Dreamyshade",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Potato_gratin_on_stove.jpg",
+    "fichier": "Potato gratin on stove.jpg"
+  },
+  "buche-chocolat": {
+    "auteur": "Mitantig",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Buche_de_Noel_(Yule_Log).jpg",
+    "fichier": "Buche de Noel (Yule Log).jpg"
+  },
+  "truffes-chocolat": {
+    "auteur": "David Leggett",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Truffles_with_nuts_and_chocolate_dusting_in_detail.jpg",
+    "fichier": "Truffles with nuts and chocolate dusting in detail.jpg"
   }
 };
