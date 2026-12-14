@@ -16,8 +16,6 @@
   mq.addEventListener("change", appliquerTheme);
   appliquerTheme();
 
-  const ICONE_LUNE = '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-  const ICONE_SOLEIL = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
   const ICONE_RETOUR = '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>';
   const ICONE_FERMER = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
@@ -98,7 +96,7 @@
             ${deSaison(r) ? '<span class="pastille-saison">De saison</span>' : ""}
             ${r.vege && r.categorie !== "boissons" ? '<span class="pastille-vege">Végé</span>' : ""}
           </span>
-          <span class="duree">${fmtDuree(r.duree)}${r.pour ? " · pour " + r.pour : ""}</span>
+          <span class="duree">${fmtDuree(r.duree)} · ${DIFFICULTE[r.difficulte || 1]}${r.pour ? " · pour " + r.pour : ""}</span>
         </div>
         <div class="carte-texte">
           <h2>${esc(r.titre)}</h2>
@@ -106,7 +104,7 @@
             ${equilibre(r) ? `
             <li class="leg">${esc(r.legume)}</li>
             <li>${esc(r.proteine)}</li>
-            <li>${esc(r.feculent)}</li>` : `<li class="plaisir">${esc(CAT[r.categorie].court)}</li><li>${DIFFICULTE[r.difficulte || 1]}</li>`}
+            <li>${esc(r.feculent)}</li>` : `<li class="plaisir">${esc(CAT[r.categorie].court)}</li>`}
           </ul>
           ${et.length ? `<p class="etiquettes">${et.map(esc).join(" · ")}</p>` : ""}
         </div>
@@ -141,12 +139,9 @@
     app.innerHTML = `
       <header class="entete">
         <div>
-          <h1>Cuisine</h1>
+          <h1>Recettes</h1>
           <p>Qu'est-ce qu'on mange ${moment} ?</p>
         </div>
-        <button class="bouton-rond" id="theme" aria-label="Changer de thème">
-          ${themeActuel() === "dark" ? ICONE_SOLEIL : ICONE_LUNE}
-        </button>
       </header>
       <nav class="vignettes" aria-label="Autres catégories">
         ${autres.map((c) => {
@@ -158,11 +153,6 @@
       <section class="liste">${liste.length ? liste.map(carteHTML).join("") : vide}</section>
       <p class="credits">Photos libres de droits · <a href="#/credits">crédits</a></p>`;
     brancherFiltres(accueil);
-    document.getElementById("theme").onclick = () => {
-      localStorage.setItem("theme", themeActuel() === "dark" ? "light" : "dark");
-      appliquerTheme();
-      accueil();
-    };
   }
 
   function prochaineFete() {
@@ -234,7 +224,7 @@
             ${r.ingredients.map((i) => `
               <li class="${ingSaison(i) ? "saison" : ""}">
                 <span class="qte">${formatQte(i.q, i.u, portions / base)}</span>
-                <span class="nom">${esc(i.nom)}</span>
+                <span class="nom">${esc(i.nom)}${ingSaison(i) ? ' <span class="badge-saison">de saison</span>' : ""}</span>
               </li>`).join("")}
             <li><span class="qte">&nbsp;</span><span class="nom">sel, poivre</span></li>
           </ul>
@@ -427,7 +417,7 @@
         <label class="case ${coches[l.cle] ? "fait" : ""} ${l.saison ? "saison" : ""}">
           <input type="checkbox" data-cle="${esc(l.cle)}" ${coches[l.cle] ? "checked" : ""}>
           <span class="coche" aria-hidden="true"></span>
-          <span class="texte">${esc(l.nom.charAt(0).toUpperCase() + l.nom.slice(1))}</span>
+          <span class="texte">${esc(l.nom.charAt(0).toUpperCase() + l.nom.slice(1))}${l.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
           ${l.q ? `<span class="qte-droite">${formatQte(l.q, l.u, 1)}</span>` : ""}
         </label>
       </li>`;
@@ -482,7 +472,6 @@
           ${placard.length ? `
             <h3 class="rayon">À vérifier dans le placard</h3>
             <ul class="liste-courses">${placard.map((n) => ligneHTML({ cle: "placard|" + n, nom: n, q: 0 })).join("")}</ul>` : ""}
-          <p class="legende-saison"><span></span> en vert : de saison en ${MOIS[mois - 1]}</p>
           <button class="gros-bouton secondaire" id="nouvelle">Nouvelle semaine</button>
         `}
       </section>`;
@@ -529,8 +518,9 @@
     const c = CONSEILS[conseilIndex];
     const mois = new Date().getMonth() + 1;
     app.innerHTML = `
-      <header class="entete"><div><h1>Conseil</h1><p>Un petit pas à la fois.</p></div></header>
+      <header class="entete"><div><h1>Plus</h1><p>Conseil, saison et réglages.</p></div></header>
       <section class="bloc">
+        <h2>Le conseil du jour</h2>
         <div class="carte-conseil">
           ${ASSIETTE_SVG}
           <h2>${esc(c.titre)}</h2>
@@ -546,6 +536,12 @@
         <div class="puces">${fruitsDuMois(mois).map((f) => `<span class="puce oui">${f}</span>`).join("")}</div>
       </section>
       <section class="bloc">
+        <h2>Affichage</h2>
+        <div class="segment" role="group" aria-label="Thème">
+          ${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([v, t]) => `<button data-theme-choix="${v}" class="${(localStorage.getItem("theme") || "auto") === v ? "oui" : ""}">${t}</button>`).join("")}
+        </div>
+      </section>
+      <section class="bloc">
         <h2>Hors ligne</h2>
         <div class="telechargement">
           <p id="etat-photos" style="margin:0">Photos gardées : …</p>
@@ -555,10 +551,27 @@
       <p class="credits"><a href="#/credits">Crédits photos</a> · Sans pub, sans compte. Tout reste dans ton téléphone.</p>`;
     majPhotos();
     document.getElementById("tout-telecharger").onclick = toutTelecharger;
+    app.querySelectorAll("[data-theme-choix]").forEach((b) => (b.onclick = () => {
+      if (b.dataset.themeChoix === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", b.dataset.themeChoix);
+      appliquerTheme(); garderPosition(conseil);
+    }));
     document.getElementById("autre").onclick = () => {
       conseilIndex = (conseilIndex + 1) % CONSEILS.length;
       conseil();
     };
+  }
+
+  /* ---------- Ma semaine (arrive à l'étape 3) ---------- */
+  function semainePage() {
+    app.innerHTML = `
+      <header class="entete"><div><h1>Ma semaine</h1><p>Ton planning de 7 jours.</p></div></header>
+      <section class="bloc">
+        <div class="carte-conseil">
+          <h2>Bientôt ici</h2>
+          <p>Ton planning de la semaine (petit-déjeuner, midi et soir) arrive à l'étape 3. En attendant, choisis tes recettes dans l'onglet Recettes.</p>
+        </div>
+        <a class="gros-bouton" href="#/">Voir les recettes</a>
+      </section>`;
   }
 
   /* ---------- Photos hors ligne ---------- */
@@ -589,7 +602,7 @@
   function credits() {
     app.innerHTML = `
       <header class="entete">
-        <div><h1>Crédits photos</h1><p>Photos libres de Wikimedia Commons, réduites pour l'appli.</p></div>
+        <div><h1>Crédits photos</h1><p>Photos libres de droits (Wikimedia Commons, Flickr), réduites pour l'appli.</p></div>
       </header>
       <section class="bloc">
         <ul class="liste-credits">
@@ -598,7 +611,7 @@
             return c ? `<li><strong>${esc(r.titre)}</strong><br>${esc(c.auteur)} · <a href="${c.page}" target="_blank" rel="noopener">${esc(c.licence)}</a></li>` : "";
           }).join("")}
         </ul>
-        <a class="gros-bouton secondaire" href="#/conseil">Retour</a>
+        <a class="gros-bouton secondaire" href="#/plus">Retour</a>
       </section>`;
     scrollTo(0, 0);
   }
@@ -608,7 +621,7 @@
     const h = location.hash.replace(/^#\/?/, "").split("/");
     document.body.classList.remove("mode-etape");
     arreterMinuteur();
-    let onglet = "idees";
+    let onglet = "recettes";
 
     if (h[0] === "r" && R.find((x) => x.id === h[1])) {
       const r = R.find((x) => x.id === h[1]);
@@ -623,12 +636,16 @@
       onglet = "courses";
       courses();
       scrollTo(0, 0);
-    } else if (h[0] === "conseil") {
-      onglet = "conseil";
+    } else if (h[0] === "semaine") {
+      onglet = "semaine";
+      semainePage();
+      scrollTo(0, 0);
+    } else if (h[0] === "plus" || h[0] === "conseil") {
+      onglet = "plus";
       conseil();
       scrollTo(0, 0);
     } else if (h[0] === "credits") {
-      onglet = "conseil";
+      onglet = "plus";
       credits();
     } else {
       libererEcran();
