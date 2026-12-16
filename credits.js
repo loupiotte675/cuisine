@@ -761,5 +761,467 @@ window.CREDITS = {
   "licence": "CC BY-SA 2.0",
   "page": "https://www.flickr.com/photos/18295242@N00/2868089574",
   "fichier": "Avocado Zucchini Soup"
+ },
+ "madeleines": {
+  "auteur": "Bibi",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/44124372821@N01/5438732602",
+  "fichier": "Vanilla Bean Madeleines"
+ },
+ "gaufres": {
+  "auteur": "TheCulinaryGeek",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/72949902@N00/5076305577",
+  "fichier": "Waffles"
+ },
+ "quatre-quarts": {
+  "auteur": "HeatherW",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/53942725@N00/6604055039",
+  "fichier": "Vanilla-Yogurt Pound Cake"
+ },
+ "sables-beurre": {
+  "auteur": "takc",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/77488012@N00/2413696402",
+  "fichier": "'Taste Delight Brand' Maple Leaf syrup Butter Shortbread Cookies"
+ },
+ "roses-des-sables": {
+  "auteur": "foilman",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/24484507@N00/5685054570",
+  "fichier": "Chocolate Cornflake Cakes With Eggs"
+ },
+ "banana-bread": {
+  "auteur": "Kalboz",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/17726320@N03/50309525897",
+  "fichier": "Banana Bread Loaf!"
+ },
+ "gateau-carottes": {
+  "auteur": "US Army Africa",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/36281822@N08/4457242974",
+  "fichier": "100305-A-5449R-224"
+ },
+ "popcorn-maison": {
+  "auteur": "theglobalpanorama",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/121483302@N02/14369594251",
+  "fichier": "Popcorn bowl"
+ },
+ "clafoutis-cerises": {
+  "auteur": "papyraceous",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/46467788@N04/5846376955",
+  "fichier": "Black Cherry 'Clafoutis'"
+ },
+ "tiramisu": {
+  "auteur": "floluong",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/45449692@N00/5427325680",
+  "fichier": "Tiramisu close-up"
+ },
+ "flan-patissier": {
+  "auteur": "onenjen",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/14176283@N00/2223886030",
+  "fichier": "Dutch baby sliced"
+ },
+ "salade-fruits-hiver": {
+  "auteur": "jeffreyw",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/7927684@N03/20220475958",
+  "fichier": "Mmm... fruit salad"
+ },
+ "cremes-chocolat": {
+  "auteur": "qmnonic",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/58575431@N00/4626655616",
+  "fichier": "chocolate mousse"
+ },
+ "tarte-fine-pommes": {
+  "auteur": "Campobello Island",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/8350055@N07/6359876457",
+  "fichier": "Tarte aux Pommes Mapie"
+ },
+ "cheesecake-speculoos": {
+  "auteur": "zingyyellow...!",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/28576278@N03/3375309464",
+  "fichier": "Baked Cheesecake"
+ },
+ "fraises-menthe": {
+  "auteur": "T.Tseng",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/68147320@N02/19007844120",
+  "fichier": "Mcgrath strawberries, mint granita, aloe vera"
+ },
+ "crumble-poire-chocolat": {
+  "auteur": "Rain Rabbit",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/37996583811@N01/3802248354",
+  "fichier": "Rhubarb & pear crumble & soy ice creeeme"
+ },
+ "tarte-tatin": {
+  "auteur": "avlxyz",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/564786837",
+  "fichier": "Tarte Tatin - Laurent, Chadstone"
+ },
+ "oeuf-coque-mouillettes": {
+  "auteur": "Craig Hatfield",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/83684294@N00/3439299299",
+  "fichier": "Soft boiled egg with asparagus soldiers"
+ },
+ "bircher-muesli": {
+  "auteur": "avlxyz",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/19945285390",
+  "fichier": "Swiss Bircher muesli with yoghurt - Sokyo, Sydney"
+ },
+ "smoothie-bowl": {
+  "auteur": "czdifabio",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/99131705@N04/15531204853",
+  "fichier": "smoothie bowl"
+ },
+ "tartine-ricotta-poire": {
+  "auteur": "Dana McMahan",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/21161002@N00/2534438601",
+  "fichier": "Grilled pears with honey ricotta and toasted hazelnuts"
+ },
+ "porridge-chocolat-banane": {
+  "auteur": "phillip-b",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/49960472@N02/14112829642",
+  "fichier": "English porridge?"
+ },
+ "muffin-oeuf-jambon": {
+  "auteur": "ultrakml",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/34948727@N00/7154476321",
+  "fichier": "Eggs Benedict at Found Off Chapel"
+ },
+ "spritz": {
+  "auteur": "sarahstierch",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/7633518@N08/28191677218",
+  "fichier": "Aperol Spritz"
+ },
+ "cosmopolitan": {
+  "auteur": "ralph and jenny",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/92269745@N00/5434949056",
+  "fichier": "Cosmopolitan"
+ },
+ "gin-concombre": {
+  "auteur": "Danielle Scott",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/80901997@N00/5995121247",
+  "fichier": "gin and tonic"
+ },
+ "blue-lagoon": {
+  "auteur": "James_Seattle",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/55370236@N07/5624827388",
+  "fichier": "Apr 16 2011 [Day 166] 'Song Lyric Saturday'"
+ },
+ "limonade-maison": {
+  "auteur": "Waldo Jaquith",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/72362970@N00/89054355",
+  "fichier": "Water and Lemonade Pitchers"
+ },
+ "chocolat-chaud": {
+  "auteur": "orangeacid",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/71753457@N00/2258166649",
+  "fichier": "Fuel for brides"
+ },
+ "chili-con-carne": {
+  "auteur": "time_anchor",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/58990192@N03/6799332486",
+  "fichier": "recipe_food_meals_mexican_chili_black_bean_2"
+ },
+ "poulet-curry-coco": {
+  "auteur": "rovingI",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/70522326@N00/2203956526",
+  "fichier": "Goan prawn curry"
+ },
+ "poulet-four-legumes": {
+  "auteur": "gtrwndr87",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/11440689@N03/5525292098",
+  "fichier": "roasted chicken leg quarters, fingerling potatoes, dutch carrots"
+ },
+ "saucisses-lentilles": {
+  "auteur": "Great British Chefs",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/64754510@N05/6144119758",
+  "fichier": "Sausage & Lentil Casserole"
+ },
+ "tajine-poulet-carottes": {
+  "auteur": "avlxyz",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/6799506328",
+  "fichier": "Julia's Chicken Tagine with Ning's apricot sauce and prunes"
+ },
+ "cabillaud-poireaux": {
+  "auteur": "thebittenword.com",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/22198928@N00/3523324839",
+  "fichier": "Cod Baked in Foil with Leeks and Carrots"
+ },
+ "spaghetti-carbonara": {
+  "auteur": "jeffreyw",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/7927684@N03/13726596053",
+  "fichier": "Mmm... spaghetti carbonara"
+ },
+ "croque-monsieur-salade": {
+  "auteur": "avlxyz",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/4074100141",
+  "fichier": "Croque Monsieur - Noisette"
+ },
+ "pates-courgettes-ricotta": {
+  "auteur": "Stijn Debrouwere",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/50289700@N04/5879979251",
+  "fichier": "Pasta with zucchini, broccoli and bell peppers"
+ },
+ "poke-bowl-saumon": {
+  "auteur": "photoskate",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/44447572@N06/5442182933",
+  "fichier": "Mixed Poke Bowl"
+ },
+ "salade-cesar": {
+  "auteur": "avlxyz",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/521246021",
+  "fichier": "Smoked Chicken Caesar Salad - Attitudes"
+ },
+ "boeuf-carottes": {
+  "auteur": "jeffreyw",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/7927684@N03/13073820024",
+  "fichier": "Mmm... beef stew"
+ },
+ "minestrone": {
+  "auteur": "avlxyz",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/4948147278",
+  "fichier": "Cannellini, Mushroom, Leek, Celery, Carrot, Zucchini, Pasta Minestrone Soup"
+ },
+ "tortilla-espagnole": {
+  "auteur": "E Vön Zita",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/12052457@N06/2911815396",
+  "fichier": "Spanish Tortilla"
+ },
+ "pizza-maison-legumes": {
+  "auteur": "Sistak",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/94801434@N00/4865505222",
+  "fichier": "Movie Night - Deep dish pizza"
+ },
+ "endives-jambon": {
+  "auteur": "jlastras",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/22662305@N04/3177950262",
+  "fichier": "Ponemos las Endivias sobre el Queso y el Jamón para Enrollarlas"
+ },
+ "salade-betterave-feta": {
+  "auteur": "KLGreenNYC",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/19479358@N00/5978772819",
+  "fichier": "Green Truck's heirloom beet salad"
+ },
+ "veloute-brocoli": {
+  "auteur": "avlxyz",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/726057913",
+  "fichier": "Cream of Broccoli Soup"
+ },
+ "poireaux-vinaigrette": {
+  "auteur": "yevgene",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/21287661@N00/5134575973",
+  "fichier": "Leeks Vinaigrette With Grilled Green Onions."
+ },
+ "taboule": {
+  "auteur": "cyclonebill",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/23178876@N03/2548028515",
+  "fichier": "Tabbouleh"
+ },
+ "gaspacho": {
+  "auteur": "tomatoes and friends",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/49845772@N03/4812761687",
+  "fichier": "Gazpacho"
+ },
+ "salade-chevre-chaud": {
+  "auteur": "G. J. Charlet III",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/57293055@N00/4230746566",
+  "fichier": "Warm Goat Cheese Salad with Prosciutto and local citrus"
+ },
+ "celeri-remoulade": {
+  "auteur": "ballparkjebusites",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/98745265@N00/6305510847",
+  "fichier": "Celeri Remoulade"
+ },
+ "soupe-oignon": {
+  "auteur": "jeffreyw",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/7927684@N03/4669587391",
+  "fichier": "Mmm... French onion soup"
+ },
+ "pates-thon-tomate": {
+  "auteur": "Kai Hendry",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/16105436@N00/3629848377",
+  "fichier": "Pasta dish"
+ },
+ "ramen-express": {
+  "auteur": "cherrylet",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/85508296@N00/20590956729",
+  "fichier": "Ramen Takeya"
+ },
+ "croque-thon-crudites": {
+  "auteur": "Kalboz",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/17726320@N03/50462174978",
+  "fichier": "Tuna Melt Sandwich"
+ },
+ "ratatouille-oeufs": {
+  "auteur": "Kake .",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/67669458@N00/21630080078",
+  "fichier": "Ratatouille with polenta and fried egg"
+ },
+ "vin-chaud": {
+  "auteur": "jamesonf",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/24314126@N05/11467829083",
+  "fichier": "mulled wine"
+ },
+ "puree-carotte-poulet": {
+  "auteur": "Vegan Feast Catering",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/25128194@N02/4129540261",
+  "fichier": "Cream of Carrot Soup"
+ },
+ "riz-oeuf-epinards": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "mandarines-citrouilles": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "puree-haricots-verts": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "puree-petits-pois": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "puree-epinards-poisson": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "gateau-marbre": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "energy-balls": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "tartine-chocolat-banane": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "milkshake-fraise-banane": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "poire-belle-helene": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "semoule-au-lait": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "yaourt-compote-noix": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "tartine-fromage-frais-radis": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "parmentier-patate-douce": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "salade-lentilles-thon": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "semoule-pois-chiches": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
+ },
+ "leg-petits-pois": {
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
  }
 };

@@ -246,8 +246,9 @@
     else pool = R.filter((r) => r.categorie === "plat" && !r.fete);
     pool = pool.filter((r) => !exclue(r) && !horsFete(r));
     const jour = new Date().getDay(), semaineDeTravail = jour >= 1 && jour <= 5;
-    if (m.cat === "plat" && semaineDeTravail) pool.sort((a, b) => (a.duree > 30) - (b.duree > 30));
-    return melangeDuJour(pool, m.id).slice(0, 6);
+    const liste = melangeDuJour(pool, m.id);
+    if (m.cat === "plat" && semaineDeTravail) liste.sort((a, b) => (a.duree > 30 || !!a.plaisir) - (b.duree > 30 || !!b.plaisir));
+    return liste.slice(0, 6);
   }
 
   function accueil() {
@@ -538,7 +539,7 @@
         <div class="barre-action">
           <a class="gros-bouton" href="#/r/${r.id}/1">👩‍🍳 Je cuisine</a>
         </div>
-        ${c ? `<p class="credits">Photo : ${esc(c.auteur)}, <a href="${c.page}" target="_blank" rel="noopener">${esc(c.licence)}</a></p>` : ""}`;
+        ${c ? `<p class="credits">${c.fichier === "Illustration" ? "Illustration" : "Photo"} : ${esc(c.auteur)}, <a href="${c.page}" target="_blank" rel="noopener">${esc(c.licence)}</a></p>` : ""}`;
 
       document.getElementById("moins").onclick = () => { if (portions > 1) { portions--; sauver(); } };
       document.getElementById("plus").onclick = () => { if (portions < 20) { portions++; sauver(); } };
@@ -566,12 +567,11 @@
   }
 
   /* ================= Mode « Je cuisine » ================= */
-  let minuteur = null;
   let verrouEcran = null;
   async function garderEcranAllume() { try { if ("wakeLock" in navigator && !verrouEcran) verrouEcran = await navigator.wakeLock.request("screen"); } catch (e) {} }
   function libererEcran() { if (verrouEcran) { verrouEcran.release(); verrouEcran = null; } }
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && document.body.classList.contains("mode-etape")) { verrouEcran = null; garderEcranAllume(); }
+    if (document.visibilityState === "visible" && (document.body.classList.contains("mode-etape") || document.body.classList.contains("mode-magasin"))) { verrouEcran = null; garderEcranAllume(); }
   });
   function sonnerie() {
     try {
@@ -587,10 +587,8 @@
     } catch (e) {}
     if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
   }
-  function arreterMinuteur() { if (minuteur) clearInterval(minuteur.intervalle); minuteur = null; }
 
   function etape(r, n) {
-    arreterMinuteur();
     document.body.classList.add("mode-etape");
     garderEcranAllume();
     const e = r.etapes[n - 1], total = r.etapes.length, derniere = n === total;
@@ -615,28 +613,90 @@
           <a class="gros-bouton" href="${derniere ? "#/r/" + r.id + "/fin" : "#/r/" + r.id + "/" + (n + 1)}">${derniere ? "Terminé !" : "Suivant"}</a>
         </div>
       </section>`;
-    if (e.minutes) brancherMinuteur(e.minutes * 60);
+    if (e.minutes) brancherMinuteur(r, n, e.minutes * 60); else etapeAffichee = null;
   }
-  function brancherMinuteur(secondes) {
-    const boite = document.getElementById("minuteur"), temps = document.getElementById("temps");
-    const lancer = document.getElementById("lancer"), plus1 = document.getElementById("plus1");
-    let reste = secondes, fin = 0, enCours = false, intervalle = null;
-    const afficher = () => { const s = Math.max(0, Math.ceil(reste)); temps.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
-    const tic = () => {
-      reste = (fin - Date.now()) / 1000;
-      if (reste <= 0) { reste = 0; clearInterval(intervalle); enCours = false; boite.classList.add("fini"); temps.textContent = "C'est l'heure !"; lancer.textContent = "OK"; sonnerie(); }
-      else afficher();
+  // Minuteur qui continue même si on change d'écran : il est gardé dans le téléphone.
+  // { id, n, titre, fin (heure de fin), pause (secondes restantes si en pause), sonne }
+  const minLire = () => lire("minuteur", null);
+  const minEcrire = (m) => (m ? ecrire("minuteur", m) : localStorage.removeItem("minuteur"));
+  const restant = (m) => (m.pause != null ? m.pause : (m.fin - Date.now()) / 1000);
+  const mmss = (x) => { const s = Math.max(0, Math.ceil(x)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+  let etapeAffichee = null; // { id, n, secondes } de l'étape à l'écran
+  function brancherMinuteur(r, n, secondes) {
+    etapeAffichee = { id: r.id, n, secondes };
+    let local = secondes; // avant de lancer
+    const boite = document.getElementById("minuteur");
+    const aMoi = () => { const m = minLire(); return m && m.id === r.id && m.n === n ? m : null; };
+    document.getElementById("lancer").onclick = () => {
+      const m = aMoi();
+      if (m && m.sonne) { minEcrire(null); local = secondes; }
+      else if (m && m.pause != null) { m.fin = Date.now() + m.pause * 1000; m.pause = null; minEcrire(m); }
+      else if (m) { m.pause = restant(m); minEcrire(m); }
+      else {
+        const autre = minLire();
+        if (autre && !autre.sonne) toast("L'ancien minuteur est remplacé");
+        minEcrire({ id: r.id, n, titre: r.titre, fin: Date.now() + local * 1000, pause: null, sonne: false });
+        demanderNotifications();
+      }
+      majMinuteur();
     };
-    lancer.onclick = () => {
-      if (boite.classList.contains("fini")) { boite.classList.remove("fini"); reste = secondes; afficher(); lancer.textContent = "Lancer"; return; }
-      if (enCours) { clearInterval(intervalle); enCours = false; lancer.textContent = "Reprendre"; }
-      else { fin = Date.now() + reste * 1000; enCours = true; lancer.textContent = "Pause"; intervalle = setInterval(tic, 250); }
-      minuteur = { intervalle };
+    document.getElementById("plus1").onclick = () => {
+      const m = aMoi();
+      if (m && m.sonne) minEcrire({ ...m, fin: Date.now() + 60000, pause: null, sonne: false });
+      else if (m && m.pause != null) minEcrire({ ...m, pause: m.pause + 60 });
+      else if (m) minEcrire({ ...m, fin: m.fin + 60000 });
+      else local += 60;
+      majMinuteur();
     };
-    plus1.onclick = () => {
-      if (boite.classList.contains("fini")) { boite.classList.remove("fini"); reste = 0; lancer.textContent = "Lancer"; }
-      reste += 60; if (enCours) fin += 60000; afficher();
-    };
+    boite.dataset.local = "1";
+    boite.majLocal = () => local;
+    majMinuteur();
+  }
+  // Affichage : dans l'étape si on y est, sinon une pastille en bas de l'écran.
+  function majMinuteur() {
+    const m = minLire();
+    const boite = document.getElementById("minuteur");
+    const ici = boite && etapeAffichee && document.body.classList.contains("mode-etape");
+    if (ici) {
+      const temps = document.getElementById("temps"), lancer = document.getElementById("lancer");
+      const mien = m && m.id === etapeAffichee.id && m.n === etapeAffichee.n ? m : null;
+      boite.classList.toggle("fini", !!(mien && mien.sonne));
+      if (!mien) { temps.textContent = mmss(boite.majLocal ? boite.majLocal() : etapeAffichee.secondes); lancer.textContent = "Lancer"; }
+      else if (mien.sonne) { temps.textContent = "C'est l'heure !"; lancer.textContent = "OK"; }
+      else { temps.textContent = mmss(restant(mien)); lancer.textContent = mien.pause != null ? "Reprendre" : "Pause"; }
+    }
+    let p = document.getElementById("pastille-minuteur");
+    const montrer = m && !(ici && m.id === etapeAffichee.id && m.n === etapeAffichee.n);
+    if (!montrer) { if (p) p.remove(); return; }
+    if (!p) { p = document.createElement("a"); p.id = "pastille-minuteur"; document.body.appendChild(p); }
+    p.href = `#/r/${m.id}/${m.n}`;
+    p.classList.toggle("sonne", !!m.sonne);
+    p.innerHTML = m.sonne ? `⏰ <b>C'est l'heure !</b><span>${esc(m.titre)} · étape ${m.n}</span>`
+      : `⏱ <b>${mmss(restant(m))}</b><span>${m.pause != null ? "En pause · " : ""}${esc(m.titre)}</span>`;
+  }
+  let derniereSonnerie = 0;
+  function verifierMinuteur() {
+    const m = minLire();
+    if (m && !m.sonne && m.pause == null && restant(m) <= 0) {
+      m.sonne = true; minEcrire(m); derniereSonnerie = Date.now(); sonnerie(); notifier(m);
+    } else if (m && m.sonne && Date.now() - derniereSonnerie > 20000 && Date.now() - m.fin < 3 * 60000) {
+      derniereSonnerie = Date.now(); sonnerie(); // on rappelle pendant 3 minutes
+    }
+    majMinuteur();
+  }
+  setInterval(verifierMinuteur, 500);
+  document.addEventListener("visibilitychange", verifierMinuteur);
+  function demanderNotifications() {
+    try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
+  }
+  function notifier(m) {
+    try {
+      if (!("Notification" in window) || Notification.permission !== "granted" || !navigator.serviceWorker) return;
+      navigator.serviceWorker.ready.then((reg) => reg.showNotification("⏰ C'est l'heure !", {
+        body: `${m.titre} · étape ${m.n}`, tag: "minuteur", renotify: true, requireInteraction: true,
+        vibrate: [400, 200, 400, 200, 400], icon: "icones/icone-192.png", data: { url: `#/r/${m.id}/${m.n}` },
+      }));
+    } catch (e) {}
   }
   function bravo(r) {
     document.body.classList.add("mode-etape");
@@ -987,6 +1047,7 @@
       </section>` : `
       <section class="bloc">
         <h2 class="titre-section">À acheter</h2>
+        ${nb - faits ? `<a class="gros-bouton" href="#/courses/magasin" style="margin-bottom:8px">🛒 Je suis au magasin</a>` : ""}
         ${RAYONS.map((ry) => {
           const l = lignes.filter((x) => x.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom));
           return l.length ? `<h3 class="rayon">${ry.titre}</h3><ul class="liste-courses">${l.map(ligneHTML).join("")}</ul>` : "";
@@ -1032,6 +1093,71 @@
         ecrire("coches", {}); ecrire("ajouts", []); ecrire("extras", []); courses(); scrollTo(0, 0); toast("Liste vidée");
       }
     };
+  }
+
+  // Mode « en magasin » : écran allumé, très gros, seulement ce qui reste à prendre.
+  function magasin() {
+    document.body.classList.add("mode-magasin");
+    garderEcranAllume();
+    const coches = lire("coches", {});
+    const lignes = calculerListe();
+    const reste = lignes.filter((l) => !coches[l.cle]), pris = lignes.filter((l) => coches[l.cle]);
+    app.innerHTML = `
+      <section class="magasin">
+        <div class="magasin-haut">
+          <a class="bouton-rond" href="#/courses" aria-label="Quitter le mode magasin">${ICONE_FERMER}</a>
+          <div><strong>${reste.length ? `Encore ${reste.length} article${reste.length > 1 ? "s" : ""}` : "C'est tout bon !"}</strong>
+          <div class="progression"><div style="width:${lignes.length ? (pris.length / lignes.length) * 100 : 100}%"></div></div></div>
+        </div>
+        ${reste.length ? RAYONS.map((ry) => {
+          const l = reste.filter((x) => x.rayon === ry.id).sort((a, b) => a.nom.localeCompare(b.nom));
+          return l.length ? `<h3 class="rayon">${ry.titre}</h3>${l.map((x) => `
+            <button class="article" data-cle="${esc(x.cle)}"><span class="coche" aria-hidden="true"></span>
+              <span class="nom">${esc(maj(x.nom))}${x.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
+              ${x.q ? `<span class="qte">${formatQte(x.q, x.u, 1)}</span>` : ""}</button>`).join("")}` : "";
+        }).join("") : `<div class="magasin-fini"><p>🎉</p><p>Tout est dans le panier.</p><a class="gros-bouton" href="#/courses">Retour à ma liste</a></div>`}
+        ${pris.length ? `<details class="deja-pris"><summary>Déjà dans le panier (${pris.length})</summary>
+          ${pris.map((x) => `<button class="article pris" data-cle="${esc(x.cle)}"><span class="coche" aria-hidden="true"></span><span class="nom">${esc(maj(x.nom))}</span></button>`).join("")}
+        </details>` : ""}
+      </section>`;
+    app.querySelectorAll(".article").forEach((b) => (b.onclick = () => {
+      const co = lire("coches", {}), cle = b.dataset.cle;
+      if (co[cle]) delete co[cle]; else co[cle] = true;
+      ecrire("coches", co);
+      if (navigator.vibrate) navigator.vibrate(30);
+      b.classList.add("part");
+      setTimeout(() => garderPosition(magasin), 220);
+    }));
+  }
+
+  /* ================= Sauvegarde ================= */
+  const CLES_SAUVEGARDE = ["profil", "planning", "avis", "favoris", "coches", "extras", "ajouts", "portionsRecette", "alcool", "questionsIgnorees", "theme"];
+  async function sauvegarder() {
+    const donnees = { appli: "cuisine", version: 1, date: new Date().toISOString(), donnees: {} };
+    CLES_SAUVEGARDE.forEach((k) => { const v = localStorage.getItem(k); if (v != null) donnees.donnees[k] = v; });
+    const nom = `cuisine-sauvegarde-${aujourdhui()}.json`;
+    const blob = new Blob([JSON.stringify(donnees, null, 1)], { type: "application/json" });
+    const fichier = new File([blob], nom, { type: "application/json" });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [fichier] })) { await navigator.share({ files: [fichier], title: "Sauvegarde Cuisine" }); toast("Sauvegarde prête ✓"); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("Sauvegarde téléchargée ✓");
+  }
+  function restaurer(fichier) {
+    const lecteur = new FileReader();
+    lecteur.onload = () => {
+      try {
+        const d = JSON.parse(lecteur.result);
+        if (d.appli !== "cuisine" || !d.donnees) throw new Error("pas une sauvegarde");
+        const date = d.date ? new Date(d.date).toLocaleDateString("fr-FR") : "?";
+        if (!confirm(`Remplacer tes données actuelles par la sauvegarde du ${date} ?`)) return;
+        CLES_SAUVEGARDE.forEach((k) => { if (k in d.donnees) localStorage.setItem(k, d.donnees[k]); else localStorage.removeItem(k); });
+        appliquerTheme(); toast("Données récupérées ✓"); garderPosition(plus);
+      } catch (e) { alert("Ce fichier n'est pas une sauvegarde de l'appli Cuisine."); }
+    };
+    lecteur.readAsText(fichier);
   }
 
   function coursesAjouter(type) {
@@ -1148,7 +1274,15 @@
           <button class="gros-bouton secondaire" id="tout-telecharger" style="width:auto;padding:0 20px">Tout télécharger</button>
         </div>
       </section>
+      <section class="bloc">
+        <h2>Sauvegarde</h2>
+        <p class="aide">Tes goûts, ta semaine, tes favoris et ta liste. Garde le fichier (dans Drive, tes mails…) pour tout récupérer sur un nouveau téléphone.</p>
+        <button class="gros-bouton" id="sauver">💾 Sauvegarder mes données</button>
+        <label class="gros-bouton secondaire" style="margin-top:12px">📂 Récupérer une sauvegarde<input type="file" id="fichier-sauvegarde" accept="application/json,.json" hidden></label>
+      </section>
       <p class="credits"><a href="#/credits">Crédits photos</a> · Sans pub, sans compte. Tout reste dans ton téléphone.</p>`;
+    document.getElementById("sauver").onclick = sauvegarder;
+    document.getElementById("fichier-sauvegarde").onchange = (e) => { const f = e.target.files[0]; if (f) restaurer(f); e.target.value = ""; };
     majPhotos();
     document.getElementById("tout-telecharger").onclick = toutTelecharger;
     app.querySelectorAll("[data-theme-choix]").forEach((b) => (b.onclick = () => {
@@ -1195,8 +1329,8 @@
   function router() {
     const brut = location.hash.replace(/^#\/?/, "");
     const h = brut.split("/");
-    document.body.classList.remove("mode-etape");
-    arreterMinuteur();
+    document.body.classList.remove("mode-etape", "mode-magasin");
+    etapeAffichee = null;
     let onglet = "accueil";
     const page = (f, o) => { libererEcran(); if (o) onglet = o; f(); scrollTo(0, 0); sessionStorage.setItem("retour", "#/" + brut); };
 
@@ -1210,6 +1344,7 @@
     else if (h[0] === "recherche") page(recherche);
     else if (h[0] === "frigo") page(frigo);
     else if (h[0] === "favoris") page(pageFavoris, "plus");
+    else if (h[0] === "courses" && h[1] === "magasin") page(magasin, "courses");
     else if (h[0] === "courses" && h[1]) page(() => coursesAjouter(h[1]), "courses");
     else if (h[0] === "courses") page(courses, "courses");
     else if (h[0] === "semaine") page(semainePage, "semaine");
@@ -1224,6 +1359,7 @@
   }
   addEventListener("hashchange", () => { document.querySelectorAll(".toast").forEach((t) => t.remove()); router(); });
   router();
+  verifierMinuteur();
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

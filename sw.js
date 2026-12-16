@@ -1,7 +1,7 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v7";
+const VERSION = "cuisine-v8";
 const PHOTOS = "cuisine-photos"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
@@ -22,6 +22,8 @@ const FICHIERS = [
   "recettes-fetes2.js",
   "recettes-cocktails.js",
   "recettes-bebe.js",
+  "recettes-sucre2.js",
+  "recettes-sale2.js",
   "credits.js",
   "app.js",
   "manifest.webmanifest",
@@ -56,4 +58,15 @@ self.addEventListener("fetch", (e) => {
       return rep;
     }))
   );
+});
+
+// Toucher la notification du minuteur rouvre l'appli sur la bonne étape.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((liste) => {
+    const c = liste.find((x) => x.url.startsWith(self.registration.scope));
+    if (c) { c.navigate(url).catch(() => {}); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

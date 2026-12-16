@@ -569,3 +569,38 @@ span.puce.oui { background: var(--vert); border-color: var(--vert); color: #fff;
 .carte-action.bienvenue strong { color: var(--tomate-fonce, #b8321f); }
 :root[data-theme="dark"] .carte-action.bienvenue { background: #3a2622; }
 :root[data-theme="dark"] .carte-action.bienvenue strong { color: var(--tomate); }
+
+/* ---------- Mode en magasin ---------- */
+body.mode-magasin { padding-bottom: 0; }
+body.mode-magasin .tabbar { display: none; }
+.magasin { padding: 12px 16px 40px; }
+.magasin-haut { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 10px 0 14px; background: var(--fond); }
+.magasin-haut > div { flex: 1; }
+.magasin-haut strong { display: block; font-size: 24px; margin-bottom: 8px; }
+.magasin .rayon { font-size: 18px; margin: 22px 4px 8px; }
+.article { width: 100%; display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 12px 14px; margin: 0 0 10px; border: 0; border-radius: 18px;
+  background: var(--surface); color: var(--texte); font: inherit; text-align: left; cursor: pointer; transition: opacity .2s, transform .2s; }
+.article .coche { width: 40px; height: 40px; border-radius: 12px; border: 3px solid var(--ligne); background: var(--fond); flex: none; display: grid; place-items: center; }
+.article .nom { flex: 1; font-size: 26px; font-weight: 700; line-height: 1.2; }
+.article .qte { font-size: 22px; font-weight: 700; color: var(--texte-doux); white-space: nowrap; }
+.article.part { opacity: 0; transform: translateX(40px); }
+.article.pris { min-height: 56px; opacity: .6; }
+.article.pris .nom { font-size: 20px; text-decoration: line-through; }
+.article.pris .coche { background: var(--texte-doux); border-color: var(--texte-doux); }
+.article.pris .coche::after { content: ""; width: 9px; height: 16px; border: solid var(--fond); border-width: 0 4px 4px 0; transform: translateY(-2px) rotate(45deg); }
+.deja-pris { margin-top: 28px; }
+.deja-pris summary { font-size: 18px; font-weight: 700; padding: 12px 4px; color: var(--texte-doux); cursor: pointer; }
+.magasin-fini { text-align: center; padding: 40px 10px; }
+.magasin-fini p:first-child { font-size: 72px; margin: 0; }
+.magasin-fini p { font-size: 26px; font-weight: 700; }
+
+/* ---------- Minuteur qui continue ---------- */
+#pastille-minuteur { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 55;
+  display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 999px;
+  background: var(--texte); color: var(--fond); text-decoration: none; font-size: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+#pastille-minuteur b { font-variant-numeric: tabular-nums; font-size: 20px; }
+#pastille-minuteur span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; opacity: .85; }
+#pastille-minuteur.sonne { background: var(--tomate); color: #fff; animation: pulse 1s infinite; }
+body.mode-etape #pastille-minuteur, body.mode-magasin #pastille-minuteur { bottom: calc(110px + env(safe-area-inset-bottom)); }
+label.gros-bouton { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+body:has(#pastille-minuteur) .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }

@@ -23,6 +23,13 @@ window.SAISON = {
     "aubergine":   [7, 8, 9],
     "concombre":   [5, 6, 7, 8, 9],
     "laitue":      [4, 5, 6, 7, 8, 9, 10],
+    "radis":       [4, 5, 6, 7],
+    "asperge":     [4, 5, 6],
+    "betterave":   [9, 10, 11, 12, 1, 2, 3],
+    "navet":       [10, 11, 12, 1, 2, 3],
+    "fenouil":     [6, 7, 8, 9, 10, 11],
+    "chou de Bruxelles": [10, 11, 12, 1, 2],
+    "céleri":      [9, 10, 11, 12, 1, 2, 3],
   },
   fruits: {
     "pomme":       [8, 9, 10, 11, 12, 1, 2, 3, 4],
@@ -38,6 +45,12 @@ window.SAISON = {
     "prune":       [7, 8, 9],
     "raisin":      [8, 9, 10],
     "framboise":   [6, 7, 8, 9],
+    "melon":       [6, 7, 8, 9],
+    "cerise":      [5, 6, 7],
+    "myrtille":    [7, 8, 9],
+    "rhubarbe":    [4, 5, 6],
+    "figue":       [8, 9, 10],
+    "mandarine":   [11, 12, 1, 2],
   },
 };
 
