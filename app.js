@@ -270,7 +270,7 @@
         </div>
       </header>
       <a class="recherche-barre" href="#/recherche">${ICONE_LOUPE}<span>Une recette, un ingrédient…</span></a>
-      ${profil() ? "" : `<a class="carte-action bienvenue" href="#/gouts"><span class="carte-action-emoji" aria-hidden="true">👋</span><span><strong>Faisons connaissance</strong>6 petites questions sur tes goûts pour préparer ta semaine.</span>${ICONE_CHEVRON}</a>`}
+      ${profil() ? "" : `<a class="carte-action bienvenue" href="#/gouts"><span class="carte-action-emoji" aria-hidden="true">👋</span><span><strong>Faisons connaissance</strong>5 petites questions sur tes goûts pour préparer ta semaine.</span>${ICONE_CHEVRON}</a>`}
 
       <section class="moment">
         <h2 class="titre-section">${m.titre}</h2>
@@ -848,31 +848,31 @@
     const premiere = !profil();
     const choixUnique = (cle, options) => `<div class="segment n${options.length}" role="group">${options.map(([v, t]) => `<button data-cle="${cle}" data-val="${v}" class="${String(p[cle]) === String(v) ? "oui" : ""}">${t}</button>`).join("")}</div>`;
     app.innerHTML = `
-      ${entete(premiere ? "Faisons connaissance" : "Mes goûts", premiere ? "6 petites questions pour préparer ta semaine. Tu pourras tout changer plus tard." : "Modifie quand tu veux.", premiere ? "" : "#/plus")}
+      ${entete(premiere ? "Faisons connaissance" : "Mes goûts", premiere ? "5 petites questions pour préparer ta semaine. Tu pourras tout changer plus tard." : "Modifie quand tu veux.", premiere ? "" : "#/plus")}
       <section class="bloc question">
         <h2>1. Tes enfants mangent parfois avec toi ?</h2>
         <p class="aide">Combien d'enfants ? Tu cocheras dans la semaine les repas où ils sont là.</p>
         ${choixUnique("enfants", [[0, "Aucun"], [1, "1"], [2, "2"], [3, "3"], [4, "4+"]])}
       </section>
+      ${p.nAimePas.length ? `<section class="bloc question">
+        <h2>Aliments que tu as demandé d'éviter</h2>
+        <p class="aide">Touche un aliment pour qu'il revienne dans tes repas.</p>
+        <div class="puces">${p.nAimePas.map((id) => { const g = DEGOUTS.find((x) => x.id === id); return g ? `<button class="puce non" data-degout="${g.id}">✕ ${maj(g.titre.replace(/^(le |la |les |l')/, ""))}</button>` : ""; }).join("")}</div>
+      </section>` : ""}
       <section class="bloc question">
-        <h2>2. Ce que tu n'aimes pas</h2>
-        <p class="aide">Ces aliments ne seront jamais proposés dans ta semaine.</p>
-        <div class="puces">${DEGOUTS.map((g) => `<button class="puce ${p.nAimePas.includes(g.id) ? "non" : ""}" data-degout="${g.id}">${p.nAimePas.includes(g.id) ? "✕ " : ""}${maj(g.titre.replace(/^(le |la |les |l')/, ""))}</button>`).join("")}</div>
-      </section>
-      <section class="bloc question">
-        <h2>3. Des repas végétariens ?</h2>
+        <h2>2. Des repas végétariens ?</h2>
         ${choixUnique("vege", [["rarement", "Rarement"], ["parfois", "1-2 par semaine"], ["souvent", "Souvent"]])}
       </section>
       <section class="bloc question">
-        <h2>4. En semaine, tu as le temps ?</h2>
+        <h2>3. En semaine, tu as le temps ?</h2>
         ${choixUnique("rapide", [[true, "Vite fait"], [false, "J'ai le temps"]])}
       </section>
       <section class="bloc question">
-        <h2>5. Au petit-déjeuner</h2>
+        <h2>4. Au petit-déjeuner</h2>
         ${choixUnique("petitdej", [["sucre", "Sucré"], ["sale", "Salé"], ["les2", "Les deux"]])}
       </section>
       <section class="bloc question">
-        <h2>6. Repas plaisir par semaine</h2>
+        <h2>5. Repas plaisir par semaine</h2>
         <p class="aide">Gourmands, assumés, sans culpabiliser. Plutôt le week-end.</p>
         ${choixUnique("plaisir", [[1, "1"], [2, "2"]])}
       </section>
@@ -882,9 +882,7 @@
       app.querySelectorAll(`[data-cle="${b.dataset.cle}"]`).forEach((x) => x.classList.toggle("oui", x === b));
     }));
     app.querySelectorAll("[data-degout]").forEach((b) => (b.onclick = () => {
-      const id = b.dataset.degout; p.nAimePas = p.nAimePas.includes(id) ? p.nAimePas.filter((x) => x !== id) : p.nAimePas.concat(id);
-      const on = p.nAimePas.includes(id); b.classList.toggle("non", on);
-      b.textContent = (on ? "✕ " : "") + maj(DEGOUTS.find((g) => g.id === id).titre.replace(/^(le |la |les |l')/, ""));
+      p.nAimePas = p.nAimePas.filter((x) => x !== b.dataset.degout); b.remove();
     }));
     document.getElementById("ok").onclick = () => {
       ecrire("profil", p);
