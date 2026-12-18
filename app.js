@@ -1583,5 +1583,20 @@
   router();
   verifierMinuteur();
 
-  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  // Mise à jour automatique : à chaque ouverture, on regarde s'il y a une nouvelle version ;
+  // si oui, elle s'installe et l'appli se recharge toute seule.
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    const dejaControle = !!navigator.serviceWorker.controller;
+    let recharge = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!dejaControle || recharge || document.body.classList.contains("mode-etape") || document.body.classList.contains("mode-magasin")) return;
+      recharge = true; location.reload();
+    });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+      const verifier = () => reg.update().catch(() => {});
+      verifier();
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifier(); });
+      setInterval(verifier, 30 * 60000);
+    }).catch(() => {});
+  }
 })();
