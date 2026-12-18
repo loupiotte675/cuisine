@@ -1115,7 +1115,7 @@
     function dessiner() {
       const e = ecartes(), ec = Object.keys(e).filter((id) => parId(id));
       app.innerHTML = `
-        ${entete(premiere ? "Bienvenue 👋" : "Réglages", premiere ? "4 réglages, une seule fois. Ensuite je m'occupe de tout." : "Modifie quand tu veux.", premiere ? "" : "#/explorer")}
+        ${entete(premiere ? "Bienvenue 👋" : "Réglages", premiere ? "3 réglages, une seule fois. Ensuite je m'occupe de tout." : "Modifie quand tu veux.", premiere ? "" : "#/explorer")}
         <section class="bloc question">
           <h2>1. Cette semaine, tu es…</h2>
           <p class="aide">Ensuite j'alterne tout seul chaque lundi : une semaine chez toi, une semaine chez ta copine.</p>
@@ -1130,16 +1130,7 @@
           <div class="compteur grand-compteur"><button id="moinsWE" aria-label="Moins">−</button><span>${g.pourWE} pers.</span><button id="plusWE" aria-label="Plus">+</button></div>
         </section>
         <section class="bloc question">
-          <h2>3. Ce que tu n'aimes pas</h2>
-          <p class="aide">Je ne te le proposerai jamais, nulle part.</p>
-          <div class="puces">
-            ${DEGOUTS.map((dg) => { const o = g.nAimePas.includes(dg.id); return `<button class="puce ${o ? "non" : ""}" data-degout="${dg.id}" aria-pressed="${o}">${o ? "✕ " : ""}${maj(dg.titre.replace(/^(le |la |les |l')/, ""))}</button>`; }).join("")}
-            ${g.autres.map((w) => `<button class="puce non" data-autre="${esc(w)}">✕ ${esc(maj(w))}</button>`).join("")}
-          </div>
-          <form class="ajout-manuel" id="ajout-degout" style="margin-top:12px"><input id="degout-libre" placeholder="Autre chose (ex. : betterave)" autocomplete="off" enterkeyhint="done"><button class="gros-bouton" aria-label="Ajouter">+</button></form>
-        </section>
-        <section class="bloc question">
-          <h2>4. Ton ventre</h2>
+          <h2>3. Ton ventre</h2>
           <p class="aide">Objectif : manger mieux. Si ton ventre est fragile, j'évite le gras, le piquant, les choux et le très fromager.</p>
           <div class="segment deux" role="group">
             <button data-ventre="1" class="${g.ventre ? "oui" : ""}">Fragile : plats doux</button>
@@ -1148,6 +1139,12 @@
         </section>
         <div class="bloc"><button class="gros-bouton" id="ok" ${ici ? "" : "disabled"}>${premiere ? "C'est parti !" : "Enregistrer"}</button>${ici ? "" : '<p class="aide" style="text-align:center">Choisis d\'abord où tu es cette semaine.</p>'}</div>
         ${premiere ? "" : `
+        ${g.nAimePas.length + g.autres.length ? `<section class="bloc">
+          <h2>Aliments évités</h2>
+          <p class="aide">Touche ✕ pour qu'un aliment revienne.</p>
+          ${g.nAimePas.map((id) => { const dg = DEGOUTS.find((x) => x.id === id); return dg ? `<div class="ecarte"><span><strong>${maj(dg.titre.replace(/^(le |la |les |l')/, ""))}</strong></span><button data-degout="${dg.id}" aria-label="Rétablir">✕</button></div>` : ""; }).join("")}
+          ${g.autres.map((w) => `<div class="ecarte"><span><strong>${esc(maj(w))}</strong></span><button data-autre="${esc(w)}" aria-label="Rétablir">✕</button></div>`).join("")}
+        </section>` : ""}
         <section class="bloc">
           <h2>Repas écartés</h2>
           ${ec.length ? `<p class="aide">Touche ✕ pour qu'un repas puisse revenir.</p>${ec.map((id) => `<div class="ecarte"><span><strong>${esc(parId(id).titre)}</strong><small>${e[id] === "pasReussi" ? "😣 Ne m'a pas réussi" : "👎 Je n'aime pas"}</small></span><button data-retablir="${id}" aria-label="Rétablir">✕</button></div>`).join("")}` : `<p class="aide">Aucun pour l'instant. Utilise « Ça m'a pas réussi » ou « J'aime pas » sous un repas.</p>`}
@@ -1172,9 +1169,9 @@
       app.querySelectorAll("[data-ici]").forEach((b) => (b.onclick = () => { ici = b.dataset.ici; garderPosition(dessiner); }));
       document.getElementById("moinsWE").onclick = () => { if (g.pourWE > 1) { g.pourWE--; garderPosition(dessiner); } };
       document.getElementById("plusWE").onclick = () => { if (g.pourWE < 8) { g.pourWE++; garderPosition(dessiner); } };
-      app.querySelectorAll("[data-degout]").forEach((b) => (b.onclick = () => { const id = b.dataset.degout; g.nAimePas = g.nAimePas.includes(id) ? g.nAimePas.filter((x) => x !== id) : g.nAimePas.concat(id); garderPosition(dessiner); }));
-      app.querySelectorAll("[data-autre]").forEach((b) => (b.onclick = () => { g.autres = g.autres.filter((x) => x !== b.dataset.autre); garderPosition(dessiner); }));
-      document.getElementById("ajout-degout").onsubmit = (ev) => { ev.preventDefault(); const v = document.getElementById("degout-libre").value.trim().toLowerCase(); if (v && !g.autres.includes(v)) g.autres.push(v); garderPosition(dessiner); };
+      const enregistrerDegouts = () => { const r = reglages(); if (r) { r.nAimePas = g.nAimePas; r.autres = g.autres; ecrire("reglages", r); } toast("Il pourra revenir ✓"); garderPosition(dessiner); };
+      app.querySelectorAll("[data-degout]").forEach((b) => (b.onclick = () => { g.nAimePas = g.nAimePas.filter((x) => x !== b.dataset.degout); enregistrerDegouts(); }));
+      app.querySelectorAll("[data-autre]").forEach((b) => (b.onclick = () => { g.autres = g.autres.filter((x) => x !== b.dataset.autre); enregistrerDegouts(); }));
       app.querySelectorAll("[data-ventre]").forEach((b) => (b.onclick = () => { g.ventre = b.dataset.ventre === "1"; garderPosition(dessiner); }));
       document.getElementById("ok").onclick = () => {
         if (!ici) return;
