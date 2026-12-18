@@ -604,3 +604,102 @@ body.mode-magasin .tabbar { display: none; }
 body.mode-etape #pastille-minuteur, body.mode-magasin #pastille-minuteur { bottom: calc(110px + env(safe-area-inset-bottom)); }
 label.gros-bouton { display: flex; align-items: center; justify-content: center; cursor: pointer; }
 body:has(#pastille-minuteur) .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
+
+/* ===== Coach : accueil ===== */
+body.sans-onglets .tabbar { display: none; }
+body.sans-onglets { padding-bottom: 20px; }
+.badge-semaine { display: inline-block; margin-top: 8px; padding: 6px 14px; border-radius: 999px; background: var(--vert-clair); color: var(--vert); font-weight: 800; font-size: 17px; }
+.badge-semaine.copine { background: #fdecef; color: #b4234a; }
+:root[data-theme="dark"] .badge-semaine.copine { background: #3a1a24; color: #ff8fab; }
+.bloc-jour { padding: 4px 20px 8px; }
+.bloc-jour .titre-section { margin-left: 0; margin-right: 0; }
+.repas-jour { margin: 0 0 14px; }
+.repas-jour.grand { border-radius: 22px; overflow: hidden; background: var(--surface); }
+.rj-photo { position: relative; display: block; aspect-ratio: 16 / 10; background: var(--surface); }
+.rj-photo img { width: 100%; height: 100%; object-fit: cover; }
+.rj-slot { position: absolute; left: 14px; top: 14px; background: var(--tomate); color: #fff; font-weight: 800; font-size: 17px; padding: 6px 14px; border-radius: 999px; }
+.rj-texte { display: block; text-decoration: none; padding: 14px 16px 4px; }
+.rj-texte strong { display: block; font-size: 25px; line-height: 1.2; }
+.rj-texte small, .rj-ligne small { display: block; color: var(--texte-doux); font-size: 17px; margin-top: 4px; }
+.repas-jour.grand .avis-repas { padding: 6px 16px 16px; }
+.rj-ligne { display: flex; align-items: center; gap: 14px; text-decoration: none; padding: 10px; border-radius: 18px; background: var(--surface); }
+.rj-ligne img { width: 88px; height: 88px; border-radius: 14px; object-fit: cover; flex: none; }
+.rj-ligne > span { flex: 1; min-width: 0; }
+.rj-ligne em { display: block; font-style: normal; font-size: 16px; font-weight: 800; color: var(--tomate); }
+.rj-ligne strong { display: block; font-size: 20px; line-height: 1.2; }
+.rj-ligne svg { width: 24px; height: 24px; flex: none; color: var(--texte-doux); }
+.rj-ligne.sans-photo::before { width: 88px; height: 88px; }
+.avis-repas { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.avis-repas button { flex: 1; min-height: 48px; border-radius: 999px; border: 2px solid var(--ligne); background: var(--fond); font-size: 16px; font-weight: 700; cursor: pointer; padding: 0 10px; }
+.avis-repas button.actif { border-color: var(--tomate); background: #fde6e3; color: var(--tomate-fonce); }
+:root[data-theme="dark"] .avis-repas button.actif { background: #3d1a16; color: var(--tomate); }
+.encart-copine { background: #fdecef; border-radius: 18px; padding: 16px; font-size: 18px; margin: 4px 0 8px; }
+.encart-copine strong { display: block; margin-bottom: 4px; }
+:root[data-theme="dark"] .encart-copine { background: #3a1a24; }
+.carte-liste { display: flex; align-items: center; gap: 14px; text-decoration: none; background: var(--surface); border-radius: 20px; padding: 16px; }
+.carte-liste .cl-emoji { font-size: 40px; }
+.carte-liste > span:nth-child(2) { flex: 1; font-size: 18px; color: var(--texte-doux); }
+.carte-liste strong { display: block; font-size: 23px; color: var(--texte); }
+.carte-liste .progression { display: block; height: 10px; border-radius: 99px; background: var(--ligne); margin-top: 8px; overflow: hidden; }
+.carte-liste .progression span { display: block; height: 100%; background: var(--vert); border-radius: 99px; }
+.carte-liste svg { width: 26px; height: 26px; flex: none; }
+.raccourcis-accueil { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 8px 20px 4px; }
+.raccourcis-accueil a { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; background: var(--surface); border-radius: 18px; padding: 12px 4px; font-size: 15px; font-weight: 700; text-align: center; }
+.raccourcis-accueil span { font-size: 30px; }
+
+/* ===== Coach : semaine ===== */
+.bloc-sem { padding: 6px 20px 0; }
+.bandeau-type { display: flex; align-items: center; gap: 12px; margin: 14px 20px 4px; padding: 14px 16px; border-radius: 18px; background: var(--vert-clair); }
+.bandeau-type.copine { background: #fdecef; }
+:root[data-theme="dark"] .bandeau-type.copine { background: #3a1a24; }
+.bandeau-type > span { flex: 1; font-size: 20px; font-weight: 800; }
+.bandeau-type small { display: block; font-size: 16px; font-weight: 500; color: var(--texte-doux); }
+.bandeau-type button { min-height: 52px; padding: 0 16px; border-radius: 999px; border: 2px solid currentColor; background: var(--fond); font-weight: 800; font-size: 17px; cursor: pointer; }
+.jour .repas-jour { margin: 0 0 6px; }
+.lien-changer { background: none; border: 0; color: var(--tomate); font-weight: 700; font-size: 17px; min-height: 44px; padding: 0 6px; margin: 0 0 10px; cursor: pointer; }
+.cdm { margin: 0 0 12px; padding-left: 22px; font-size: 19px; }
+.cdm li { margin: 6px 0; }
+
+/* ===== Réglages ===== */
+.grand-compteur { justify-content: flex-start; }
+.ecarte { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); margin-bottom: 8px; }
+.ecarte > span { flex: 1; }
+.ecarte strong { display: block; font-size: 18px; }
+.ecarte small { color: var(--texte-doux); font-size: 15px; }
+.ecarte button { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--fond); font-size: 20px; cursor: pointer; flex: none; }
+.gros-bouton[disabled] { opacity: .45; }
+
+/* ===== Courses : glisser pour remplacer ===== */
+.astuce { font-size: 16px; color: var(--texte-doux); margin: 12px 0 0; }
+.article-ligne { position: relative; overflow: hidden; border-radius: 14px; list-style: none; transition: opacity .2s; }
+.article-ligne.part { opacity: 0; }
+.fond-glisse { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 20px; background: #c9782a; color: #fff; font-weight: 800; font-size: 18px; }
+.article-ligne.pret .fond-glisse { background: var(--tomate); }
+.glisse { position: relative; display: flex; align-items: center; background: var(--fond); transition: transform .2s; touch-action: pan-y; }
+.glisse .case { flex: 1; min-width: 0; }
+.remplacer { width: 48px; height: 48px; flex: none; border: 0; background: none; color: var(--texte-doux); font-size: 22px; cursor: pointer; border-radius: 50%; }
+.bonus .champ-bonus { width: 100%; min-height: 60px; border-radius: 16px; border: 2px solid var(--ligne); background: var(--fond); color: var(--texte); padding: 0 16px; font: inherit; margin-bottom: 10px; }
+.placard summary { font-size: 20px; font-weight: 800; min-height: 52px; display: flex; align-items: center; cursor: pointer; }
+
+/* ===== Mode magasin GPS ===== */
+.gps-points { flex: 1; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.gps-points span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: var(--surface); opacity: .55; }
+.gps-points span.fait { background: var(--vert-clair); opacity: 1; }
+.gps-points span.ici { background: var(--tomate); opacity: 1; transform: scale(1.15); }
+.gps-rayon { text-align: center; padding: 8px 0 18px; }
+.gps-etape { margin: 0; font-size: 18px; font-weight: 700; color: var(--texte-doux); }
+.gps-rayon h1 { margin: 4px 0; font-size: 36px; line-height: 1.15; }
+.gps-reste { margin: 0; font-size: 20px; font-weight: 700; color: var(--vert); }
+.gps-bas { display: grid; grid-template-columns: 76px 1fr; gap: 12px; margin-top: 20px; }
+.gps-bas .gros-bouton { font-size: 19px; }
+.article.pris .coche { background: var(--vert); border-color: var(--vert); }
+
+/* ===== Explorer ===== */
+.grille-emoji { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 4px 20px 12px; }
+.tuile-emoji { display: flex; flex-direction: column; gap: 2px; text-decoration: none; background: var(--surface); border-radius: 20px; padding: 16px; min-height: 130px; }
+.tuile-emoji.fort { background: #fde6e3; }
+:root[data-theme="dark"] .tuile-emoji.fort { background: #3d1a16; }
+.te-emoji { font-size: 38px; line-height: 1.1; margin-bottom: 4px; }
+.tuile-emoji strong { font-size: 19px; line-height: 1.2; }
+.tuile-emoji small { font-size: 15px; color: var(--texte-doux); }
+.jours-passes { margin: 14px 20px 0; color: var(--texte-doux); font-size: 17px; }

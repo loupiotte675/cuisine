@@ -119,8 +119,12 @@
     { id: "crevettes", titre: "les crevettes", re: /crevette/ },
   ];
   const profil = () => lire("profil", null);
-  const nAimePas = (r) => { const p = profil(); if (!p) return false; const t = texteRecette(r); return (p.nAimePas || []).some((d) => { const g = DEGOUTS.find((x) => x.id === d); return g && g.re.test(t); }); };
-  const exclue = (r) => nAimePas(r) || avisDe(r.id).down >= 2;
+  const nAimePas = (r) => {
+    const g = lire("reglages", null) || profil(); if (!g) return false; const t = texteRecette(r);
+    return (g.nAimePas || []).some((d) => { const x = DEGOUTS.find((y) => y.id === d); return x && x.re.test(t); })
+      || (g.autres || []).some((w) => w && t.includes(norm(w).replace(/s$/, "")));
+  };
+  const exclue = (r) => nAimePas(r) || !!lire("ecartes", {})[r.id] || avisDe(r.id).down >= 2;
 
   /* ================= Quantités ================= */
   function formatQte(q, u, facteur) {
@@ -136,8 +140,10 @@
     else if (v % 1 === 0.25) n = Math.floor(v) + " ¼";
     else if (v % 1 === 0.75) n = Math.floor(v) + " ¾";
     else n = String(Math.round(v * 10) / 10).replace(".", ",");
+    if (u && v > 1 && /^(boîte|boite|poignée|tranche|gousse|sachet|pot|brique|feuille|botte|pincée|verre|tasse|bocal|barquette)$/.test(u)) u += "s";
     return u ? n + " " + u : n;
   }
+  const qteLigne = (l) => (l.parts ? l.parts.map((x) => formatQte(x.q, x.u, 1)).join(" + ") : l.q ? formatQte(l.q, l.u, 1) : "");
   const ingredientsDe = (r, avecAlcool) => r.ingredients.filter((i) => !i.seulement || (i.seulement === "alcool") === !!avecAlcool);
   const legumeDe = (i) => { const t = norm(i.nom + " " + (i.achat || "")); return LEGUMES.find((l) => l.mots.some((m) => t.includes(norm(m)))); };
 
@@ -239,82 +245,6 @@
     const alea = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     return liste.map((r) => ({ r, k: alea() - (deSaison(r) ? 0.5 : 0) - avisDe(r.id).up * 0.2 })).sort((a, b) => a.k - b.k).map((x) => x.r);
   }
-  function suggestions(m) {
-    let pool;
-    if (m.id === "gouter") pool = R.filter((r) => r.categorie === "gouter" || (r.categorie === "cocktail" && !r.alcool));
-    else if (m.cat === "petitdej") pool = R.filter((r) => r.categorie === "petitdej");
-    else pool = R.filter((r) => r.categorie === "plat" && !r.fete);
-    pool = pool.filter((r) => !exclue(r) && !horsFete(r));
-    const jour = new Date().getDay(), semaineDeTravail = jour >= 1 && jour <= 5;
-    const liste = melangeDuJour(pool, m.id);
-    if (m.cat === "plat" && semaineDeTravail) liste.sort((a, b) => (a.duree > 30 || !!a.plaisir) - (b.duree > 30 || !!b.plaisir));
-    return liste.slice(0, 6);
-  }
-
-  function accueil() {
-    const m = momentDuJour();
-    const d = new Date();
-    const prevu = m.slot ? repasPrevu(aujourdhui(), m.slot) : null;
-    const sugg = suggestions(m).filter((r) => !prevu || r.id !== prevu.id);
-    const mois = moisActuel();
-    const deSaisonListe = melangeDuJour(R.filter((r) => deSaison(r) && r.categorie !== "bebe" && !exclue(r) && !horsFete(r)), "saison").slice(0, 8);
-    const legs = legumesDuMois(mois), fruits = fruitsDuMois(mois);
-    const legFiche = (nom) => LEGUMES.find((l) => l.produit === nom);
-    const conseil = CONSEILS[conseilDuJour()];
-
-    app.innerHTML = `
-      <header class="entete accueil-entete">
-        <div>
-          <p class="date-du-jour">${maj(JOURS[d.getDay()])} ${d.getDate()} ${MOIS[d.getMonth()]}</p>
-          <h1>${salutation()} !</h1>
-          <p>${m.question}</p>
-        </div>
-      </header>
-      <a class="recherche-barre" href="#/recherche">${ICONE_LOUPE}<span>Une recette, un ingrédient…</span></a>
-      ${profil() ? "" : `<a class="carte-action bienvenue" href="#/gouts"><span class="carte-action-emoji" aria-hidden="true">👋</span><span><strong>Faisons connaissance</strong>5 petites questions sur tes goûts pour préparer ta semaine.</span>${ICONE_CHEVRON}</a>`}
-
-      <section class="moment">
-        <h2 class="titre-section">${m.titre}</h2>
-        ${prevu ? `<p class="sous-section">Prévu dans ta semaine</p>${carteHTML(prevu)}` : ""}
-        ${prevu ? `<h3 class="titre-section petit">Ou plutôt…</h3>` : ""}
-        <div class="defile">${sugg.map((r) => miniCarte(r)).join("")}</div>
-      </section>
-
-      ${banniereFete()}
-
-      <a class="carte-action" href="#/frigo">
-        <span class="carte-action-emoji" aria-hidden="true">🧊</span>
-        <span><strong>Avec ce que j'ai dans le frigo</strong>Coche tes ingrédients, je te dis quoi cuisiner.</span>
-        ${ICONE_CHEVRON}
-      </a>
-
-      <section>
-        <h2 class="titre-section">De saison en ${MOIS[mois - 1]}</h2>
-        <div class="puces defile-puces">
-          ${legs.map((l) => legFiche(l) ? `<a class="puce saison-puce" href="#/legumes/${legFiche(l).id}">${maj(l)}</a>` : `<span class="puce saison-puce">${maj(l)}</span>`).join("")}
-          ${fruits.map((f) => `<span class="puce saison-puce fruit">${maj(f)}</span>`).join("")}
-        </div>
-        <div class="defile">${deSaisonListe.map((r) => miniCarte(r)).join("")}</div>
-      </section>
-
-      <section>
-        <h2 class="titre-section">Toutes les recettes</h2>
-        <nav class="grille-coll" aria-label="Catégories">
-          ${COLLECTIONS.map((c) => {
-            const n = R.filter(c.test).length;
-            return `<a class="tuile" href="#/c/${c.id}"><img src="${photoDe(c.photo) || (R.find(c.test) || {}).photo}" alt="" onerror="pasDePhoto(this)" loading="lazy"><span>${c.titre}<small>${n} recettes</small></span></a>`;
-          }).join("")}
-        </nav>
-      </section>
-
-      <section class="bloc">
-        <div class="conseil-mini">
-          <strong>💡 ${esc(conseil.titre)}</strong>
-          <p>${esc(conseil.texte)}</p>
-        </div>
-      </section>
-      <p class="credits">Photos libres de droits · <a href="#/credits">crédits</a> · Sans pub</p>`;
-  }
 
   /* ================= Pages de catégorie ================= */
   function categorie(c) {
@@ -342,7 +272,7 @@
       corps = liste.length ? `<section class="liste">${liste.map(carteHTML).join("")}</section>` : vide();
     }
     app.innerHTML = `
-      ${entete(c.titre, "", "#/")}
+      ${entete(c.titre, "", "#/explorer")}
       ${intro}
       ${c.id === "bebe" ? "" : barreFiltres()}
       ${corps}
@@ -387,7 +317,7 @@
         ${l.length ? l.map((r) => ligneRecette(r)).join("") : vide("Rien trouvé. Essaie un autre mot, ou enlève un filtre.")}`;
     }
     app.innerHTML = `
-      ${entete("Rechercher", "", "#/")}
+      ${entete("Rechercher", "", "#/explorer")}
       <div class="champ-recherche">${ICONE_LOUPE}<input id="q" type="search" placeholder="Pâtes, poulet, chocolat…" value="${esc(etat.q)}" autocomplete="off" enterkeyhint="search"></div>
       <div class="filtres colls">
         ${COLLECTIONS.map((c) => `<button class="puce ${etat.coll === c.id ? "oui" : ""}" data-coll="${c.id}">${etat.coll === c.id ? "✓ " : ""}${c.titre}</button>`).join("")}
@@ -409,7 +339,7 @@
   function pageFavoris() {
     const l = favoris().map(parId).filter(Boolean);
     app.innerHTML = `
-      ${entete("Mes favoris", "Touche le cœur sur une recette pour la garder ici.", "#/plus")}
+      ${entete("Mes favoris", "Touche le cœur sur une recette pour la garder ici.", "#/explorer")}
       <section class="resultats">${l.length ? l.map((r) => ligneRecette(r)).join("") : vide("Pas encore de favori.")}</section>`;
   }
 
@@ -446,7 +376,7 @@
       }).filter((x) => x.ok > 0).sort((a, b) => (a.manque.length + (sucree(a.r) ? 1.5 : 0)) - (b.manque.length + (sucree(b.r) ? 1.5 : 0)) || b.ok - a.ok).slice(0, 20);
     }
     app.innerHTML = `
-      ${entete("Dans mon frigo", "Coche ce que tu as, je te propose des recettes.", "#/")}
+      ${entete("Dans mon frigo", "Coche ce que tu as, je te propose des recettes.", "#/explorer")}
       ${FRIGO.map((g) => `<section class="bloc"><h3 class="rayon">${g.g}</h3><div class="puces">
         ${g.items.map(([n]) => `<button class="puce ${choisis.includes(n) ? "oui" : ""}" data-ing="${esc(n)}" aria-pressed="${choisis.includes(n)}">${choisis.includes(n) ? "✓ " : ""}${maj(n)}</button>`).join("")}
       </div></section>`).join("")}
@@ -463,10 +393,10 @@
   }
 
   /* ================= Fiche recette ================= */
-  function fiche(r) {
+  function fiche(r, nPlan) {
     const base = r.pour || 1;
     const prefPortions = lire("portionsRecette", {});
-    let portions = prefPortions[r.id] || base;
+    let portions = nPlan || prefPortions[r.id] || base;
     let avecAlcool = r.alcool ? lire("alcool", false) : false;
     const c = CREDITS[r.id];
     const retour = sessionStorage.getItem("retour") || "#/";
@@ -531,9 +461,10 @@
           <ol class="etapes-apercu">
             ${r.etapes.map((e) => `<li>${esc(e.texte)}${e.minutes ? ` <strong>(${e.minutes} min)</strong>` : ""}</li>`).join("")}
           </ol>
+          ${["plat", "petitdej", "dessert", "entree"].includes(r.categorie) ? `<h2>Ton avis</h2>${boutonsAvis(r.id)}` : ""}
         </article>
         <div class="fiche actions-fiche" style="padding-top:0">
-          ${auPlanning ? `<button class="gros-bouton secondaire" id="planifier">📅 Ajouter à ma semaine</button>` : ""}
+          ${auPlanning && reglages() ? `<button class="gros-bouton secondaire" id="planifier">📅 Mettre dans ma semaine</button>` : ""}
           <button class="gros-bouton secondaire" id="courses">${dansCourses(r.id) ? "✓ Ingrédients dans mes courses" : "🛒 Ajouter les ingrédients à mes courses"}</button>
         </div>
         <div class="barre-action">
@@ -546,10 +477,13 @@
       document.getElementById("coeur").onclick = () => { basculerFavori(r.id); garderPosition(dessiner); };
       app.querySelectorAll("[data-alcool]").forEach((b) => (b.onclick = () => { avecAlcool = b.dataset.alcool === "1"; ecrire("alcool", avecAlcool); garderPosition(dessiner); }));
       app.querySelectorAll("[data-fsb]").forEach((b) => (b.onclick = () => { const k = Number(b.dataset.fsb); ouvert = ouvert === k ? null : k; garderPosition(dessiner); }));
+      brancherAvis(dessiner);
       const pl = document.getElementById("planifier"); if (pl) pl.onclick = () => feuillePlanifier(r, () => garderPosition(dessiner));
       document.getElementById("courses").onclick = () => {
-        const ex = lire("extras", []), deja = dansCourses(r.id);
-        ecrire("extras", deja ? ex.filter((x) => x.id !== r.id) : ex.concat({ id: r.id, portions, alcool: avecAlcool }));
+        if (!reglages()) { location.hash = "#/reglages"; return; }
+        const lk = lundiCourses(), p = planDe(lk), deja = dansCourses(r.id);
+        p.extras = deja ? p.extras.filter((x) => x.id !== r.id) : (p.extras || []).concat({ id: r.id, portions, alcool: avecAlcool });
+        sauverPlan(lk, p);
         toast(deja ? "Retiré de tes courses" : "Ajouté à tes courses ✓");
         garderPosition(dessiner);
       };
@@ -558,7 +492,33 @@
     dessiner();
     scrollTo(0, 0);
   }
-  const dansCourses = (id) => lire("extras", []).some((x) => x.id === id);
+  const dansCourses = (id) => { if (!reglages()) return false; const p = planDe(lundiCourses()); return (p.extras || []).some((x) => x.id === id); };
+  // Mettre une recette dans un repas de la semaine (cette semaine ou la suivante).
+  function feuillePlanifier(r, apres) {
+    const slots = r.categorie === "petitdej" ? [SLOTS[0]] : SLOTS.slice(1);
+    const choix = [];
+    [lundiCette(), lundiProchaine()].forEach((lk) => { const p = planDe(lk); p.jours.forEach((j) => slots.forEach((s) => { if (j.repas[s.id] && !slotPasse(j.date, s.id)) choix.push({ lk, date: j.date, slot: s }); })); });
+    const fond = document.createElement("div");
+    fond.className = "feuille-fond";
+    fond.innerHTML = `<div class="feuille" role="dialog" aria-label="Mettre dans ma semaine">
+      <h2>Quel repas ?</h2>
+      ${choix.length ? `<div class="grille-jours">${choix.slice(0, 14).map((c, k) => { const d = depuisCle(c.date); return `<button data-mettre="${k}">${c.date === aujourdhui() ? "Aujourd'hui" : maj(JOURS[d.getDay()]) + " " + d.getDate()}<small>${c.slot.titre}</small></button>`; }).join("")}</div>` : `<p class="aide">Pas de repas libre : la semaine chez ta copine, c'est elle qui cuisine midi et soir.</p>`}
+      <button class="gros-bouton secondaire" id="annuler">Annuler</button>
+    </div>`;
+    document.body.appendChild(fond);
+    const fermer = () => fond.remove();
+    fond.onclick = (e) => { if (e.target === fond) fermer(); };
+    fond.querySelector("#annuler").onclick = fermer;
+    fond.querySelectorAll("[data-mettre]").forEach((b) => (b.onclick = () => {
+      const c = choix[Number(b.dataset.mettre)], pl = plans()[c.lk];
+      const i = pl.jours.findIndex((x) => x.date === c.date), m = pl.jours[i].repas[c.slot.id];
+      const demain = pl.jours[i + 1];
+      if (c.slot.id === "soir" && demain && demain.repas.midi && demain.repas.midi.reste) { if (resteOk(r)) demain.repas.midi.id = r.id; else { demain.repas.midi = { id: choisirRepas("midi", demain.date, new Set(idsDuPlan(pl)), new Set(), pl), n: 1 }; m.n = Math.max(1, m.n - 1); } }
+      if (m.reste) { delete m.reste; const hier = pl.jours[i - 1]; if (hier && hier.repas.soir) hier.repas.soir.n = Math.max(1, hier.repas.soir.n - 1); }
+      m.id = r.id;
+      sauverPlan(c.lk, pl); fermer(); toast("Dans ta semaine et dans ta liste ✓"); apres && apres();
+    }));
+  }
 
   function adaptationHTML(l) {
     const ligne = (t, x) => x.temps === "—" ? "" : `<li><b>${t}</b> ${esc(x.prep)} ${esc(x.cuisson)} : <b>${esc(x.temps)}</b>.</li>`;
@@ -712,251 +672,721 @@
     libererEcran();
   }
 
-  /* ================= Ma semaine ================= */
-  const SLOTS = [{ id: "matin", titre: "Petit-déj" }, { id: "midi", titre: "Midi" }, { id: "soir", titre: "Soir" }];
-  const planning = () => lire("planning", null);
-  const sauverPlanning = (p) => ecrire("planning", p);
-  function repasPrevu(jour, slot) {
-    const p = planning(); if (!p) return null;
-    const j = p.jours.find((x) => x.date === jour); const m = j && j.repas[slot];
-    return m && m.id ? parId(m.id) : null;
+  /* ================= Coach : réglages ================= */
+  // { refMoi: lundi d'une semaine « chez moi », pourWE, nAimePas: [ids], autres: [mots], ventre: true }
+  const reglages = () => lire("reglages", null);
+  const ecartes = () => lire("ecartes", {}); // id -> "pasReussi" | "jaimePas"
+  function lundiDe(d) { const x = new Date(d || new Date()); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+  const cleLundi = (d) => cleJour(lundiDe(d));
+  function plusJours(k, n) { const d = depuisCle(k); d.setHours(12); d.setDate(d.getDate() + n); return cleJour(d); }
+  function typeSemaine(lk) {
+    const g = reglages(); if (!g) return "moi";
+    const diff = Math.round((depuisCle(lk) - depuisCle(g.refMoi)) / (7 * 864e5));
+    return ((diff % 2) + 2) % 2 === 0 ? "moi" : "copine";
   }
-  const estSale = (r) => /oeuf|jambon|saumon|avocat|omelette/.test(texteRecette(r));
-  function candidats(slot, plaisir) {
-    if (slot === "matin") return R.filter((r) => r.categorie === "petitdej");
-    return R.filter((r) => r.categorie === "plat" && !r.fete && (plaisir ? r.plaisir : !r.plaisir));
+  const lundiCette = () => cleLundi();
+  const lundiProchaine = () => plusJours(cleLundi(), 7);
+  const estWE = (date) => [0, 6].includes(depuisCle(date).getDay());
+  const heureSlot = { matin: 10, midi: 14, soir: 21 };
+  const slotPasse = (date, slot) => date < aujourdhui() || (date === aujourdhui() && new Date().getHours() >= heureSlot[slot]);
+
+  /* ================= Coach : choix des repas ================= */
+  // Ventre fragile : on évite le gras, le très fromager, le piquant et les choux.
+  const LOURD = /lardon|reblochon|raclette|creme fraiche(?! legere)|chorizo|saucisse|merguez|piment|chili|\bchou\b|chou-fleur|chou de bruxelles|pate brisee|pate feuilletee|friture|corn flakes|cheddar|mayonnaise|gigot|cornichon/;
+  const lourd = (r) => !!r.plaisir || LOURD.test(texteRecette(r));
+  // Petits-déj qui calent jusqu'à midi et restent doux : pas de gras ni de très sucré.
+  const PD_EXCLUS = ["muffins-banane", "pain-perdu-pommes", "granola-maison"];
+  const cale = (r) => /oeuf|yaourt|fromage blanc|flocons|ricotta|fromage frais|jambon|saumon|muesli/.test(texteRecette(r));
+  const horsSaison = (r) => principaux(r).length > 0 && !deSaison(r);
+  const resteOk = (r) => r && !r.flemme && r.duree >= 20 && !/omelette|au plat|croque|galette|wrap|burger|salade|crepe|bagel|poke|tortilla de ble/.test(norm(r.titre));
+  const BANALS = ["huile", "huile d'olive", "beurre", "sel", "poivre", "oignon", "oignons", "gousse d'ail", "citron", "lait", "farine", "sucre"];
+  const cleIng = (i) => i.produit ? norm(i.produit) : norm(i.achat || i.nom).replace(/\(.*?\)/g, "").replace(/^(petite |grosse |grande )?(boite|sachet|tranches?|filets?|pave|dos|blancs?|feuilles?|cube|pot|gourde) d[e']\s?(la )?/, "").trim().split(/\s+/).slice(0, 2).join(" ").replace(/s$/, "");
+  const ingsCles = (r) => [...new Set(ingredientsDe(r, false).filter((i) => i.rayon !== "placard").map(cleIng))].filter((n) => n && !BANALS.includes(n));
+  function penaliteSimilaire(r) {
+    const e = ecartes(), mes = new Set(ingsCles(r)); let p = 0;
+    Object.keys(e).forEach((id) => { if (e[id] !== "pasReussi" || id === r.id) return; const x = parId(id); if (x) p += ingsCles(x).filter((n) => mes.has(n)).length; });
+    return Math.min(p, 4);
   }
-  function choisir(slot, date, deja, plaisir) {
-    const p = profil() || {};
-    const d = depuisCle(date), jourOuvre = d.getDay() >= 1 && d.getDay() <= 5;
-    let pool = candidats(slot, plaisir).filter((r) => !exclue(r) && !deja.has(r.id));
-    if (!pool.length) pool = candidats(slot, plaisir).filter((r) => !exclue(r));
-    if (!pool.length) pool = candidats(slot, false).filter((r) => !deja.has(r.id));
+  const contientRefus = (r, plan) => { const ref = (plan && plan.refus) || []; return ref.length > 0 && ingsCles(r).concat(ingredientsDe(r, false).map((i) => norm(i.achat || i.nom).replace(/s$/, ""))).some((n) => ref.includes(n)); };
+
+  function poolPetitDej() { return R.filter((r) => r.categorie === "petitdej" && !PD_EXCLUS.includes(r.id) && !exclue(r)); }
+  function poolPlats() {
+    const g = reglages() || {};
+    let l = R.filter((r) => r.categorie === "plat" && !r.fete && !horsFete(r) && !exclue(r));
+    if (g.ventre !== false) { const doux = l.filter((r) => !lourd(r)); if (doux.length > 10) l = doux; }
+    else l = l.filter((r) => !r.plaisir);
+    return l;
+  }
+  function choisirRepas(slot, date, utilises, dejaVu, plan) {
+    const we = estWE(date);
+    let pool = slot === "matin" ? poolPetitDej() : poolPlats();
+    let p2 = pool.filter((r) => !utilises.has(r.id) && !contientRefus(r, plan));
+    if (!p2.length) p2 = pool.filter((r) => !utilises.has(r.id));
+    if (!p2.length) p2 = pool;
     const score = (r) => {
       const a = avisDe(r.id);
-      let s = Math.random() * 3 + (deSaison(r) ? 1 : 0) + a.up * 1.5 - a.down * 2;
-      if (slot !== "matin") {
-        if (p.vege === "souvent" && r.vege) s += 1.5;
-        if (p.vege === "parfois" && r.vege) s += 0.5;
-        if (p.rapide && jourOuvre) s += r.duree <= 25 || r.flemme ? 1.5 : r.duree > 40 ? -2 : 0;
-      } else {
-        if (p.petitdej === "sale") s += estSale(r) ? 2 : 0;
-        if (p.petitdej === "sucre") s += estSale(r) ? -2 : 0;
-        if (jourOuvre && r.duree > 15) s -= 1;
+      let s = Math.random() * 2.5 + (deSaison(r) ? 1 : 0) - (horsSaison(r) ? 1.5 : 0) + a.up * 1.5 - penaliteSimilaire(r) - (dejaVu.has(r.id) ? 2 : 0);
+      if (slot === "matin") s += (cale(r) ? 1.5 : 0) + (r.leger ? 0.5 : 0) + (we && r.duree >= 10 ? 0.5 : 0);
+      else {
+        s += (r.leger ? 0.8 : 0) + (equilibre(r) ? 0.8 : 0);
+        if (!we) s += r.duree <= 30 ? 1.5 : r.duree > 45 ? -3 : 0;
+        else s += r.duree > 100 ? -1 : 0;
+        if (slot === "midi" && !we) s += r.flemme ? 0.8 : 0;
       }
       return s;
     };
-    pool.sort((a, b) => score(b) - score(a));
-    return pool[0] ? pool[0].id : null;
+    // Varier : pas deux plats qui se ressemblent le même jour ou deux jours de suite.
+    const voisins = new Set();
+    if (plan && plan.jours && slot !== "matin") {
+      const i = plan.jours.findIndex((j) => j.date === date);
+      [i - 1, i, i + 1].forEach((k) => { const j = plan.jours[k]; if (!j) return; ["midi", "soir"].forEach((sl) => { const m = j.repas[sl]; if (m && m.id && !(k === i && sl === slot)) ingsCles(parId(m.id) || { ingredients: [] }).forEach((n) => voisins.add(n)); }); });
+    }
+    const sc = new Map(p2.map((r) => [r.id, score(r) - ingsCles(r).filter((n) => voisins.has(n)).length * 2.5 - (voisins.size && /curry|dhal/.test(norm(r.titre)) && [...voisins].some((n) => /lait de coco/.test(n)) ? 2 : 0)]));
+    p2.sort((a, b) => sc.get(b.id) - sc.get(a.id));
+    return p2[0] ? p2[0].id : null;
   }
-  function genererSemaine() {
-    const p = profil() || { plaisir: 1 };
-    const jours = [];
-    const d0 = new Date(); d0.setHours(12, 0, 0, 0);
-    for (let i = 0; i < 7; i++) { const d = new Date(d0); d.setDate(d0.getDate() + i); jours.push({ date: cleJour(d), repas: {} }); }
-    // Repas plaisir : de préférence le samedi soir, puis le vendredi soir, puis le dimanche midi.
-    const prefs = [[6, "soir"], [5, "soir"], [0, "midi"], [0, "soir"]];
-    const plaisirs = [];
-    prefs.forEach(([jd, s]) => { const j = jours.find((x) => depuisCle(x.date).getDay() === jd); if (j && plaisirs.length < (p.plaisir || 1)) plaisirs.push(j.date + s); });
-    const deja = new Set();
-    jours.forEach((j, i) => {
-      j.repas.matin = { id: choisir("matin", j.date, deja, false) };
-      const hier = i > 0 ? jours[i - 1].repas.soir : null;
-      const rHier = hier && hier.id && !hier.reste ? parId(hier.id) : null;
-      if (rHier && (rHier.pour || 1) >= 2 && !plaisirs.includes(j.date + "midi")) j.repas.midi = { id: rHier.id, reste: true };
-      else { const id = choisir("midi", j.date, deja, plaisirs.includes(j.date + "midi")); deja.add(id); j.repas.midi = { id }; }
-      const id = choisir("soir", j.date, deja, plaisirs.includes(j.date + "soir")); deja.add(id); j.repas.soir = { id };
+
+  /* ================= Coach : coup de main (semaine chez ta copine) ================= */
+  const pluriel = (f) => (/[sx]$/.test(f) ? f : f + "s");
+  const PRODUITS_COUP_DE_MAIN = ["pain complet", "yaourts nature", "un bon fromage", "compotes sans sucre ajouté", "eau pétillante", "chocolat noir", "salade verte", "jus d'orange pressé"];
+  function poolCoupDeMain() {
+    const m = moisActuel();
+    const fr = fruitsDuMois(m).filter((f) => f !== "citron").map((f) => ({ nom: pluriel(f) + " (1 kg)", rayon: "legumes", saison: true }));
+    const lg = legumesDuMois(m).filter((l) => !["oignon", "pomme de terre", "champignons"].includes(l)).map((l) => ({ nom: l, rayon: "legumes", saison: true }));
+    return { fruits: fr, legumes: lg, produits: PRODUITS_COUP_DE_MAIN.map((n) => ({ nom: n, rayon: /pain|chocolat|eau|compote|jus/.test(n) ? "epicerie" : "frais" })) };
+  }
+  const melange = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  function choisirDessert(plan, sauf) {
+    const g = reglages() || {};
+    let l = R.filter((r) => r.categorie === "dessert" && !r.fete && !horsFete(r) && !exclue(r) && r.duree <= 45 && r.id !== sauf && !contientRefus(r, plan));
+    if (g.ventre !== false) { const d = l.filter((r) => !LOURD.test(texteRecette(r)) && !/chocolat|cheesecake|tiramisu/.test(norm(r.titre))); if (d.length) l = d; }
+    l = melange(l).sort((a, b) => deSaison(b) - deSaison(a));
+    return l[0] ? l[0].id : null;
+  }
+  function genererCoupDeMain(plan) {
+    const p = poolCoupDeMain();
+    const dejaPetitDej = plan.jours.flatMap((j) => (j.repas.matin && parId(j.repas.matin.id) ? ingsCles(parId(j.repas.matin.id)) : []));
+    const fruits = p.fruits.filter((f) => !dejaPetitDej.some((n) => norm(f.nom).startsWith(n)));
+    const items = melange(fruits.length >= 2 ? fruits : p.fruits).slice(0, 2).concat(melange(p.legumes).slice(0, 1), melange(p.produits).slice(0, 3));
+    return { items, dessert: choisirDessert(plan) };
+  }
+
+  /* ================= Coach : plans de la semaine ================= */
+  const SLOTS = [{ id: "matin", titre: "Petit-déj", emoji: "☀️" }, { id: "midi", titre: "Midi", emoji: "🍽️" }, { id: "soir", titre: "Soir", emoji: "🌙" }];
+  const plans = () => lire("plans", {});
+  function sauverPlan(lk, plan) {
+    const p = plans(); p[lk] = plan;
+    const limite = plusJours(cleLundi(), -21); Object.keys(p).forEach((k) => { if (k < limite) delete p[k]; });
+    ecrire("plans", p);
+  }
+  const idsDuPlan = (plan) => plan.jours.flatMap((j) => SLOTS.map((s) => j.repas[s.id] && j.repas[s.id].id)).filter(Boolean);
+  function genererPlan(lk, ancien) {
+    const g = reglages() || { pourWE: 1 };
+    const type = typeSemaine(lk), auj = aujourdhui();
+    const prec = plans()[plusJours(lk, -7)];
+    const dejaVu = new Set(prec ? idsDuPlan(prec) : []);
+    const plan = { type, cree: auj, jours: [], coches: {}, ajouts: [], extras: [], bonus: ["", ""], refus: [] };
+    if (ancien) ["coches", "ajouts", "extras", "bonus", "refus"].forEach((k) => { if (ancien[k]) plan[k] = ancien[k]; });
+    const utilises = new Set();
+    const prendre = (slot, date) => { const id = choisirRepas(slot, date, utilises, dejaVu, plan); if (id) utilises.add(id); return id; };
+    for (let i = 0; i < 7; i++) {
+      const date = plusJours(lk, i), we = estWE(date), n = we ? g.pourWE || 1 : 1;
+      if (date < auj) { plan.jours.push({ date, passe: true, repas: {} }); continue; }
+      const j = { date, repas: {} };
+      plan.jours.push(j);
+      j.repas.matin = { id: prendre("matin", date), n };
+      if (type === "moi") {
+        const hier = plan.jours[i - 1];
+        const rh = hier && !hier.passe && !estWE(hier.date) && hier.repas.soir ? parId(hier.repas.soir.id) : null;
+        if (!we && resteOk(rh)) { j.repas.midi = { id: rh.id, n: 1, reste: true }; hier.repas.soir.n += 1; }
+        else j.repas.midi = { id: prendre("midi", date), n };
+        j.repas.soir = { id: prendre("soir", date), n };
+      }
+    }
+    if (type === "copine") plan.coupDeMain = ancien && ancien.coupDeMain && ancien.type === "copine" ? ancien.coupDeMain : genererCoupDeMain(plan);
+    sauverPlan(lk, plan);
+    return plan;
+  }
+  // Le plan existe toujours : on le crée la première fois qu'on en a besoin.
+  function planDe(lk) {
+    if (!reglages()) return null;
+    const p = plans()[lk];
+    if (p && p.type === typeSemaine(lk)) return p;
+    return genererPlan(lk, p);
+  }
+  function repasDuJour(date) {
+    const p = planDe(cleLundi(depuisCle(date))); if (!p) return null;
+    return { plan: p, jour: p.jours.find((j) => j.date === date) };
+  }
+  // Remplace partout (à venir) les repas qui ne conviennent plus (goûts, écartés).
+  function remplacerExclus() {
+    let n = 0;
+    [lundiCette(), lundiProchaine()].forEach((lk) => {
+      const pl = plans()[lk]; if (!pl) return;
+      const utilises = new Set(idsDuPlan(pl));
+      pl.jours.forEach((j, i) => SLOTS.forEach((s) => {
+        const m = j.repas[s.id]; const r = m && parId(m.id);
+        if (!r || m.reste || slotPasse(j.date, s.id) || !exclue(r)) return;
+        m.id = choisirRepas(s.id, j.date, utilises, new Set(), pl); utilises.add(m.id); n++;
+        const demain = pl.jours[i + 1];
+        if (s.id === "soir" && demain && demain.repas.midi && demain.repas.midi.reste) {
+          if (resteOk(parId(m.id))) demain.repas.midi.id = m.id;
+          else { demain.repas.midi = { id: choisirRepas("midi", demain.date, utilises, new Set(), pl), n: 1 }; m.n = Math.max(1, m.n - 1); }
+        }
+      }));
+      if (pl.coupDeMain && pl.coupDeMain.dessert && parId(pl.coupDeMain.dessert) && exclue(parId(pl.coupDeMain.dessert))) { pl.coupDeMain.dessert = choisirDessert(pl); n++; }
+      sauverPlan(lk, pl);
     });
-    sauverPlanning({ cree: aujourdhui(), jours });
-    ecrire("coches", {});
+    return n;
   }
-  const planningPerime = (p) => !p || p.jours[p.jours.length - 1].date < aujourdhui();
-
-  function questionAvis() {
-    const p = profil(); if (!p) return null;
-    const ign = lire("questionsIgnorees", []), avis = lire("avis", {});
-    const n = (g) => R.filter((r) => avis[r.id] && avis[r.id].down > 0 && g.re.test(texteRecette(r))).length;
-    return DEGOUTS.find((g) => !(p.nAimePas || []).includes(g.id) && !ign.includes(g.id) && n(g) >= 3) || null;
+  function changerRepas(lk, date, slot) {
+    const pl = plans()[lk]; const i = pl.jours.findIndex((j) => j.date === date); const j = pl.jours[i], m = j.repas[slot];
+    const utilises = new Set(idsDuPlan(pl));
+    const ancien = m.id;
+    m.id = choisirRepas(slot, date, utilises, new Set([ancien]), pl);
+    if (m.reste) { delete m.reste; const hier = pl.jours[i - 1]; if (hier && hier.repas.soir) hier.repas.soir.n = Math.max(1, hier.repas.soir.n - 1); }
+    const demain = pl.jours[i + 1];
+    if (slot === "soir" && demain && demain.repas.midi && demain.repas.midi.reste) {
+      if (resteOk(parId(m.id))) demain.repas.midi.id = m.id;
+      else { demain.repas.midi = { id: choisirRepas("midi", demain.date, utilises, new Set(), pl), n: 1 }; m.n = Math.max(1, m.n - 1); }
+    }
+    sauverPlan(lk, pl);
+    return parId(m.id);
+  }
+  // « Ça m'a pas réussi » / « J'aime pas » : on ne le repropose plus, les plans suivants s'adaptent.
+  function ecarter(id, raison) {
+    const e = ecartes();
+    if (e[id] === raison) { delete e[id]; ecrire("ecartes", e); toast("C'est annulé, il pourra revenir"); return; }
+    e[id] = raison; ecrire("ecartes", e);
+    const n = remplacerExclus();
+    toast((raison === "pasReussi" ? "Noté. J'évite aussi les plats qui y ressemblent" : "Noté, je ne te le propose plus") + (n ? ` · ${n} repas remplacé${n > 1 ? "s" : ""}` : "") + " ✓");
   }
 
-  function semainePage() {
-    if (!profil()) { location.replace("#/gouts"); return; }
-    const p = planning();
-    const enf = profil().enfants || 0;
-    const q = questionAvis();
-    const auj = aujourdhui();
-    const heure = new Date().getHours();
-    const passe = (date, slot) => date < auj || (date === auj && heure >= { matin: 9, midi: 13, soir: 20 }[slot]);
+  /* ================= Coach : liste de courses ================= */
+  const RAYONS = [
+    { id: "legumes", titre: "Fruits et légumes", emoji: "🥕" }, { id: "epicerie", titre: "Épicerie", emoji: "🥫" }, { id: "frais", titre: "Frais", emoji: "🧀" },
+    { id: "bonus", titre: "Mon petit plaisir", emoji: "🎁" }, { id: "divers", titre: "Ajoutés par toi", emoji: "✏️" }, { id: "surgeles", titre: "Surgelés", emoji: "❄️" },
+    { id: "placard", titre: "À vérifier chez toi", emoji: "🏠" },
+  ];
+  const RAYON = Object.fromEntries(RAYONS.map((r) => [r.id, r]));
+  // La semaine dont on fait les courses : le dimanche, on prépare déjà la suivante.
+  const lundiCourses = () => lireS("semaineCourses", new Date().getDay() === 0 ? "prochaine" : "cette") === "prochaine" ? lundiProchaine() : lundiCette();
+  function listeDuPlan(plan) {
+    const lignes = {};
+    const ajouter = (r, facteur, avecAlcool, src) => ingredientsDe(r, avecAlcool).forEach((i) => {
+      let cle, l;
+      if (i.rayon === "placard") { cle = "placard|" + norm(i.achat || i.nom); l = lignes[cle] = lignes[cle] || { cle, nom: i.achat || i.nom, q: 0, u: "", rayon: "placard", sources: [] }; }
+      else {
+        const nom = i.achat || i.nom, u = i.u || ""; cle = norm(nom).replace(/s$/, "") + "|" + u.replace(/s$/, "");
+        if (!lignes[cle]) lignes[cle] = { cle, nom, u, q: 0, rayon: i.rayon, saison: ingSaison(i), sources: [] };
+        else if (/s$/.test(u) && u.length > 2) lignes[cle].u = u;
+        l = lignes[cle]; l.q += i.q * facteur;
+      }
+      if (!l.sources.some((s) => JSON.stringify(s) === JSON.stringify(src))) l.sources.push(src);
+    });
+    plan.jours.forEach((j) => SLOTS.forEach((s) => {
+      const m = j.repas[s.id]; const r = m && m.id && parId(m.id);
+      if (r && !m.reste) ajouter(r, (m.n || 1) / (r.pour || 1), false, { date: j.date, slot: s.id });
+    }));
+    if (plan.coupDeMain) {
+      plan.coupDeMain.items.forEach((it) => { const cle = "cdm|" + it.nom; lignes[cle] = { cle, nom: it.nom, q: 0, u: "", rayon: it.rayon, saison: !!it.saison, cdm: true, sources: [] }; });
+      const d = parId(plan.coupDeMain.dessert); if (d) ajouter(d, 1, false, { dessert: true });
+    }
+    (plan.extras || []).forEach((x) => { const r = parId(x.id); if (r) ajouter(r, x.portions / (r.pour || 1), x.alcool, { extra: x.id }); });
+    (plan.ajouts || []).forEach((a) => { const cle = "ajout|" + a.nom; if (!Object.values(lignes).some((l) => norm(l.nom) === norm(a.nom))) lignes[cle] = { cle, nom: a.nom, q: 0, u: "", rayon: a.rayon || "divers", saison: estDeSaison(a.nom.replace(/s$/, "")), ajout: true, sources: [] }; });
+    (plan.bonus || []).forEach((b, k) => { if (b) lignes["bonus|" + k] = { cle: "bonus|" + k, nom: b, q: 0, u: "", rayon: "bonus", bonus: k, sources: [] }; });
+    // Même produit compté en pièces et en grammes : on regroupe en grammes.
+    const POIDS = { carottes: 100, "pommes de terre": 150, oignons: 100, oignon: 100, courgettes: 200, courgette: 200, tomates: 120, poireaux: 200, poireau: 200, poivrons: 150, pommes: 150, poires: 150, bananes: 120 };
+    Object.values(lignes).forEach((l) => {
+      if (l.u !== "" || l.rayon === "placard" || l.cdm || l.ajout || l.bonus != null || !POIDS[l.nom]) return;
+      const g = lignes[norm(l.nom).replace(/s$/, "") + "|g"]; if (!g) return;
+      g.q += l.q * POIDS[l.nom]; l.sources.forEach((s) => g.sources.push(s)); delete lignes[l.cle];
+    });
+    // Même produit avec deux unités (ex. 1 poignée + 40 g) : une seule ligne.
+    const parNom = {};
+    Object.values(lignes).forEach((l) => {
+      if (l.rayon === "placard" || l.cdm || l.ajout || l.bonus != null) return;
+      const k = norm(l.nom).replace(/\s*\(.*\)$/, "").replace(/s$/, "");
+      const premier = parNom[k];
+      if (!premier) { parNom[k] = l; return; }
+      premier.parts = premier.parts || [{ q: premier.q, u: premier.u }];
+      const meme = premier.parts.find((x) => x.u.replace(/s$/, "") === l.u.replace(/s$/, ""));
+      if (meme) meme.q += l.q; else premier.parts.push({ q: l.q, u: l.u });
+      if (premier.parts.length === 1) { premier.q = premier.parts[0].q; delete premier.parts; }
+      l.sources.forEach((s) => premier.sources.push(s));
+      delete lignes[l.cle];
+    });
+    return Object.values(lignes);
+  }
+  const jourCourt = (date) => maj(JOURS[depuisCle(date).getDay()]).slice(0, 3) + ".";
+  // Glisser un article : il est remplacé, et le repas qui l'utilisait aussi.
+  function remplacerArticle(lk, cle) {
+    const pl = plans()[lk]; if (!pl) return "";
+    const l = listeDuPlan(pl).find((x) => x.cle === cle); if (!l) return "";
+    const nomN = norm(l.nom).replace(/s$/, "");
+    pl.refus = pl.refus || []; if (!pl.refus.includes(nomN)) pl.refus.push(nomN);
+    let msg = "";
+    if (l.cdm) {
+      const pool = poolCoupDeMain(), groupe = /\(1 kg\)/.test(l.nom) ? pool.fruits : l.rayon === "legumes" ? pool.legumes : pool.produits;
+      const deja = pl.coupDeMain.items.map((x) => x.nom);
+      const autre = melange(groupe).find((x) => !deja.includes(x.nom) && !pl.refus.includes(norm(x.nom).replace(/s$/, "")));
+      const k = pl.coupDeMain.items.findIndex((x) => x.nom === l.nom);
+      if (autre) { pl.coupDeMain.items[k] = autre; msg = `${maj(l.nom)} → ${autre.nom}`; } else { pl.coupDeMain.items.splice(k, 1); msg = `${maj(l.nom)} retiré`; }
+    } else if (l.bonus != null) { pl.bonus[l.bonus] = ""; msg = "Bonus retiré"; }
+    else if (l.ajout) { pl.ajouts = pl.ajouts.filter((a) => a.nom !== l.nom); msg = `${maj(l.nom)} retiré`; }
+    else if (l.rayon === "placard" && !l.sources.length) msg = "";
+    else {
+      const changes = [];
+      l.sources.forEach((s) => {
+        if (s.dessert) { pl.coupDeMain.dessert = choisirDessert(pl, pl.coupDeMain.dessert); const d = parId(pl.coupDeMain.dessert); changes.push("dessert : " + (d ? d.titre : "aucun")); }
+        else if (s.extra) { pl.extras = pl.extras.filter((x) => x.id !== s.extra); changes.push("recette en plus retirée"); }
+        else {
+          const i = pl.jours.findIndex((j) => j.date === s.date), m = pl.jours[i].repas[s.slot];
+          const utilises = new Set(idsDuPlan(pl));
+          m.id = choisirRepas(s.slot, s.date, utilises, new Set(), pl);
+          const demain = pl.jours[i + 1];
+          if (s.slot === "soir" && demain && demain.repas.midi && demain.repas.midi.reste) {
+            if (resteOk(parId(m.id))) demain.repas.midi.id = m.id;
+            else { demain.repas.midi = { id: choisirRepas("midi", demain.date, utilises, new Set(), pl), n: 1 }; m.n = Math.max(1, m.n - 1); }
+          }
+          changes.push(`${jourCourt(s.date)} ${SLOTS.find((x) => x.id === s.slot).titre.toLowerCase()} : ${parId(m.id).titre}`);
+        }
+      });
+      msg = `Sans ${l.nom.replace(/\s*\(.*\)$/, "")} → ${changes[0] || ""}${changes.length > 1 ? ` (+${changes.length - 1})` : ""}`;
+    }
+    delete pl.coches[cle];
+    sauverPlan(lk, pl);
+    return msg;
+  }
+  function toast(t, ms) {
+    document.querySelectorAll(".toast").forEach((x) => x.remove());
+    const el = document.createElement("div"); el.className = "toast"; el.textContent = t;
+    document.body.appendChild(el); setTimeout(() => el.remove(), ms || 2600);
+  }
+
+  /* ================= Accueil : mon plan du jour + ma liste ================= */
+  const badgeSemaine = (type) => type === "copine" ? `<span class="badge-semaine copine">💛 Semaine chez ta copine</span>` : `<span class="badge-semaine">🏠 Semaine chez toi</span>`;
+  function boutonsAvis(id) {
+    const e = ecartes()[id];
+    return `<div class="avis-repas">
+      <button class="${e === "pasReussi" ? "actif" : ""}" data-ecarter="${id}|pasReussi" aria-pressed="${e === "pasReussi"}">😣 Ça m'a pas réussi</button>
+      <button class="${e === "jaimePas" ? "actif" : ""}" data-ecarter="${id}|jaimePas" aria-pressed="${e === "jaimePas"}">👎 J'aime pas</button>
+    </div>`;
+  }
+  function brancherAvis(redessiner) {
+    app.querySelectorAll("[data-ecarter]").forEach((b) => (b.onclick = (ev) => {
+      ev.preventDefault(); const [id, raison] = b.dataset.ecarter.split("|"); ecarter(id, raison); garderPosition(redessiner);
+    }));
+  }
+  function repasCarte(j, s, grand, avecAvis) {
+    const m = j.repas[s.id]; const r = m && m.id && parId(m.id); if (!r) return "";
+    const sous = m.reste ? "Le reste d'hier soir, à réchauffer" : `${fmtDuree(r.duree)}${m.n > 1 ? ` · pour ${m.n}` : ""}${s.id === "soir" && m.n > 1 && !estWE(j.date) ? " (1 part pour demain midi)" : ""}`;
+    const lien = `#/r/${r.id}${m.n > 1 && !m.reste ? "?n=" + m.n : ""}`;
+    if (grand) return `<div class="repas-jour grand">
+        <a href="${lien}" class="rj-photo"><img src="${r.photo}" alt="" onerror="pasDePhoto(this)"><span class="rj-slot">${s.emoji} ${s.titre}</span></a>
+        <a href="${lien}" class="rj-texte"><strong>${esc(r.titre)}</strong><small>${sous}</small></a>
+        ${avecAvis ? boutonsAvis(r.id) : ""}
+      </div>`;
+    return `<div class="repas-jour">
+        <a href="${lien}" class="rj-ligne"><img src="${r.photo}" alt="" onerror="pasDePhoto(this)" loading="lazy"><span><em>${s.emoji} ${s.titre}${m.reste ? ' · <b class="mini-badge">Restes</b>' : ""}</em><strong>${esc(r.titre)}</strong><small>${sous}</small></span>${ICONE_CHEVRON}</a>
+        ${avecAvis ? boutonsAvis(r.id) : ""}
+      </div>`;
+  }
+  function accueil() {
+    if (!reglages()) { location.replace("#/reglages"); return; }
+    const d = new Date(), auj = aujourdhui(), h = d.getHours();
+    const { plan, jour } = repasDuJour(auj);
+    const slotsDuJour = SLOTS.filter((s) => jour && jour.repas[s.id]);
+    const actuel = slotsDuJour.find((s) => !slotPasse(auj, s.id));
+    const demain = plusJours(auj, 1), rd = h >= 20 ? repasDuJour(demain) : null;
+    const lk = lundiCourses(), pc = planDe(lk), lignes = listeDuPlan(pc).filter((l) => l.rayon !== "placard");
+    const reste = lignes.filter((l) => !pc.coches[l.cle]).length;
+    const fe = feteEnCours();
     app.innerHTML = `
-      ${entete("Ma semaine", "Petit-déj, midi et soir, pour 7 jours.")}
-      ${q ? `<div class="question-gout bloc"><div class="encart">
-        <strong>Tu n'aimes pas ${esc(q.titre)} ?</strong>
-        <p>Tu as mis 👎 à plusieurs recettes qui en contiennent. Je ne déduis rien sans te demander.</p>
-        <div class="deux-boutons"><button class="gros-bouton" data-q="oui">Oui, évite-les</button><button class="gros-bouton secondaire" data-q="non">Non, c'est autre chose</button></div>
-      </div></div>` : ""}
-      ${planningPerime(p) ? `
-        <section class="bloc">
-          <div class="carte-conseil"><p style="font-size:56px;margin:0">📅</p><h2>Ta semaine en un geste</h2><p>Je prépare 7 jours de repas d'après tes goûts, avec 1 ou 2 repas plaisir et les restes réutilisés.</p></div>
-          <button class="gros-bouton" id="generer">Préparer ma semaine</button>
-        </section>` : `
-        <div class="bloc deux-boutons">
-          <a class="gros-bouton" href="#/courses">🛒 Mes courses</a>
-          <button class="gros-bouton secondaire" id="generer">🔄 Refaire</button>
+      <header class="entete accueil-entete">
+        <div>
+          <p class="date-du-jour">${maj(JOURS[d.getDay()])} ${d.getDate()} ${MOIS[d.getMonth()]}</p>
+          <h1>${salutation()} !</h1>
+          ${badgeSemaine(plan.type)}
         </div>
-        ${p.jours.map((j) => {
-          const d = depuisCle(j.date);
-          return `<section class="jour ${j.date === auj ? "aujourdhui" : ""} ${j.date < auj ? "fini" : ""}">
-            <h2>${j.date === auj ? "Aujourd'hui" : maj(JOURS[d.getDay()])} <small>${d.getDate()} ${MOIS[d.getMonth()]}</small></h2>
-            ${SLOTS.map((s) => {
-              const m = j.repas[s.id] || {}, r = m.id ? parId(m.id) : null;
-              if (!r) return `<div class="repas vide-repas"><span class="slot">${s.titre}</span><button class="lien" data-changer="${j.date}|${s.id}">+ Proposer un repas</button></div>`;
-              return `<div class="repas">
-                <span class="slot">${s.titre}${r.plaisir ? ' <span class="mini-badge plaisir">Plaisir</span>' : ""}${m.reste ? ' <span class="mini-badge">Restes</span>' : ""}</span>
-                <a class="repas-lien" href="#/r/${r.id}"><img src="${r.photo}" alt="" onerror="pasDePhoto(this)"><span>${esc(r.titre)}${m.reste ? "<small>Reste d'hier soir, à réchauffer</small>" : `<small>${fmtDuree(r.duree)}${m.enfants && enf ? ` · pour ${1 + enf}` : ""}</small>`}</span></a>
-                <div class="repas-actions">
-                  <button data-changer="${j.date}|${s.id}" aria-label="Changer ce repas">🔄 Changer</button>
-                  ${enf && !m.reste ? `<button class="${m.enfants ? "oui" : ""}" data-enfants="${j.date}|${s.id}" aria-pressed="${!!m.enfants}">👧 ${m.enfants ? "Avec les enfants" : "Enfants ?"}</button>` : ""}
-                  ${m.horsCourses && !m.reste && j.date >= aujourdhui() ? `<button data-remettre="${j.date}|${s.id}">🛒 Remettre dans mes courses</button>` : ""}
-                  ${passe(j.date, s.id) ? `<button class="${m.avis === "up" ? "oui" : ""}" data-avis="${j.date}|${s.id}|up" aria-label="J'ai aimé">👍</button><button class="${m.avis === "down" ? "non" : ""}" data-avis="${j.date}|${s.id}|down" aria-label="Pas aimé">👎</button>` : ""}
-                </div>
-              </div>`;
-            }).join("")}
-          </section>`;
-        }).join("")}`}
-      <p class="credits"><a href="#/gouts">Modifier mes goûts</a> · Les 👍 et 👎 m'aident à mieux choisir. Une seule remarque ne change presque rien.</p>`;
+      </header>
+      <section class="bloc-jour">
+        <h2 class="titre-section">Aujourd'hui je mange</h2>
+        ${slotsDuJour.map((s) => repasCarte(jour, s, actuel && s.id === actuel.id, true)).join("")}
+        ${plan.type === "copine" ? `<div class="encart-copine"><strong>💛 Midi et soir, c'est ta copine qui cuisine.</strong>Ton coup de main de la semaine (fruits, dessert, quelques produits) est dans ta liste.</div>` : ""}
+        ${rd && rd.jour && rd.jour.repas.matin ? `<h2 class="titre-section petit">Demain matin</h2>${repasCarte(rd.jour, SLOTS[0], false, false)}` : ""}
+      </section>
+      <section class="bloc">
+        <a class="carte-liste" href="#/courses">
+          <span class="cl-emoji">🛒</span>
+          <span><strong>Ma liste${lk !== lundiCette() ? " (semaine prochaine)" : ""}</strong>${lignes.length ? (reste ? `${reste} article${reste > 1 ? "s" : ""} à prendre` : "Tout est dans le panier ✓") : "Rien à acheter"}
+          <span class="progression"><span style="width:${lignes.length ? ((lignes.length - reste) / lignes.length) * 100 : 100}%"></span></span></span>
+          ${ICONE_CHEVRON}
+        </a>
+        ${reste ? `<a class="gros-bouton" href="#/courses/magasin" style="margin-top:12px">🛒 Je suis au magasin</a>` : ""}
+      </section>
+      <nav class="raccourcis-accueil" aria-label="Raccourcis">
+        <a href="#/c/flemme"><span>😴</span>Flemme</a>
+        <a href="#/frigo"><span>🧊</span>Mon frigo</a>
+        <a href="#/c/fetes"><span>${fe ? fe.emoji : "🎉"}</span>${fe ? fe.titre : "Fêtes"}</a>
+        <a href="#/explorer"><span>📚</span>Tout voir</a>
+      </nav>
+      <p class="credits">Sans pub · <a href="#/reglages">Réglages</a></p>`;
+    brancherAvis(accueil);
+  }
 
-    const gen = document.getElementById("generer");
-    if (gen) gen.onclick = () => { if (planningPerime(p) || confirm("Refaire toute la semaine ? Les repas actuels seront remplacés.")) { genererSemaine(); semainePage(); scrollTo(0, 0); } };
-    const trouver = (v) => { const [date, slot] = v.split("|"); const pl = planning(); const j = pl.jours.find((x) => x.date === date); return { pl, j, slot }; };
+  /* ================= Ma semaine ================= */
+  function questionAvis() {
+    const g = reglages(); if (!g) return null;
+    const ign = lire("questionsIgnorees", []), e = ecartes();
+    const n = (d) => Object.keys(e).filter((id) => parId(id) && d.re.test(texteRecette(parId(id)))).length;
+    return DEGOUTS.find((d) => !(g.nAimePas || []).includes(d.id) && !ign.includes(d.id) && n(d) >= 2) || null;
+  }
+  function segmentSemaine(cle, valeur) {
+    return `<div class="segment deux" role="group" aria-label="Semaine">
+      <button data-sem="cette" class="${valeur === "cette" ? "oui" : ""}">Cette semaine</button>
+      <button data-sem="prochaine" class="${valeur === "prochaine" ? "oui" : ""}">Semaine prochaine</button>
+    </div>`;
+  }
+  function inverser() {
+    const g = reglages(); g.refMoi = plusJours(g.refMoi, 7); ecrire("reglages", g);
+    [lundiCette(), lundiProchaine()].forEach((lk) => genererPlan(lk, plans()[lk]));
+  }
+  function semainePage() {
+    if (!reglages()) { location.replace("#/reglages"); return; }
+    const quand = lireS("semaineVue", "cette");
+    const lk = quand === "prochaine" ? lundiProchaine() : lundiCette();
+    const pl = planDe(lk), q = questionAvis();
+    const fin = depuisCle(plusJours(lk, 6)), deb = depuisCle(lk);
+    const d = pl.coupDeMain && parId(pl.coupDeMain.dessert);
+    app.innerHTML = `
+      ${entete("Ma semaine", `Du ${deb.getDate()} ${deb.getMonth() !== fin.getMonth() ? MOIS[deb.getMonth()] + " " : ""}au ${fin.getDate()} ${MOIS[fin.getMonth()]}`)}
+      <div class="bloc-sem">${segmentSemaine("semaineVue", quand)}</div>
+      <div class="bandeau-type ${pl.type}">
+        <span>${pl.type === "copine" ? "💛 Chez ta copine" : "🏠 Chez toi"}<small>${pl.type === "copine" ? "Tes petits-déj + un coup de main" : `Tout est prévu, week-end pour ${reglages().pourWE || 1}`}</small></span>
+        <button id="inverser">⇄ Inverser</button>
+      </div>
+      ${q ? `<div class="bloc"><div class="encart">
+        <strong>Tu n'aimes pas ${esc(q.titre)} ?</strong>
+        <p>Tu as écarté plusieurs repas qui en contiennent. Je ne déduis rien sans te demander.</p>
+        <div class="deux-boutons"><button class="gros-bouton" data-q="oui">Oui, évite-les</button><button class="gros-bouton secondaire" data-q="non">Non</button></div>
+      </div></div>` : ""}
+      ${pl.jours.some((j) => j.passe) ? `<p class="jours-passes">${pl.jours.filter((j) => j.passe).map((j) => maj(JOURS[depuisCle(j.date).getDay()])).join(", ")} : déjà passé${pl.jours.filter((j) => j.passe).length > 1 ? "s" : ""}</p>` : ""}
+      ${pl.jours.filter((j) => !j.passe).map((j) => {
+        const dj = depuisCle(j.date), auj = j.date === aujourdhui();
+        return `<section class="jour ${auj ? "aujourdhui" : ""} ${j.date < aujourdhui() ? "fini" : ""}">
+          <h2>${auj ? "Aujourd'hui" : maj(JOURS[dj.getDay()])} <small>${dj.getDate()} ${MOIS[dj.getMonth()]}${estWE(j.date) && pl.type === "moi" && (reglages().pourWE || 1) > 1 ? " · avec les enfants" : ""}</small></h2>
+          ${j.passe ? `<p class="aide">Déjà passé</p>` : SLOTS.filter((s) => j.repas[s.id]).map((s) => `
+            ${repasCarte(j, s, false, slotPasse(j.date, s.id))}
+            ${!slotPasse(j.date, s.id) ? `<button class="lien-changer" data-changer="${j.date}|${s.id}">🔄 Changer</button>` : ""}`).join("")}
+        </section>`;
+      }).join("")}
+      ${pl.coupDeMain ? `<section class="bloc">
+        <h2>💛 Ton coup de main</h2>
+        <p class="aide">À apporter chez ta copine. Tout est déjà dans ta liste.</p>
+        <ul class="cdm">${pl.coupDeMain.items.map((it) => `<li>${esc(maj(it.nom))}${it.saison ? ' <span class="badge-saison">de saison</span>' : ""}</li>`).join("")}</ul>
+        ${d ? `<p class="sous-section">Le dessert à faire ensemble</p>${ligneRecette(d)}` : ""}
+      </section>` : ""}
+      <div class="bloc"><button class="gros-bouton secondaire" id="refaire">🔄 Refaire toute la semaine</button></div>
+      <p class="credits">« Ça m'a pas réussi » et « J'aime pas » : je ne le repropose plus. <a href="#/reglages">Réglages</a></p>`;
+    app.querySelectorAll("[data-sem]").forEach((b) => (b.onclick = () => { ecrireS("semaineVue", b.dataset.sem); semainePage(); }));
+    document.getElementById("inverser").onclick = () => {
+      if (!confirm(pl.type === "copine" ? "Cette semaine, tu es finalement chez toi ?" : "Cette semaine, tu es finalement chez ta copine ?")) return;
+      inverser(); toast("C'est inversé, la suite alterne toute seule ✓"); garderPosition(semainePage);
+    };
+    document.getElementById("refaire").onclick = () => { if (confirm("Refaire toute la semaine ?")) { genererPlan(lk, pl); garderPosition(semainePage); toast("Nouvelle semaine prête ✓"); } };
     app.querySelectorAll("[data-changer]").forEach((b) => (b.onclick = () => {
-      const { pl, j, slot } = trouver(b.dataset.changer);
-      const deja = new Set(pl.jours.flatMap((x) => SLOTS.map((s) => x.repas[s.id] && x.repas[s.id].id)).filter(Boolean));
-      const ancien = j.repas[slot] || {};
-      const plaisir = ancien.id && parId(ancien.id) && parId(ancien.id).plaisir;
-      j.repas[slot] = { id: choisir(slot, j.date, deja, !!plaisir), enfants: ancien.enfants };
-      sauverPlanning(pl); garderPosition(semainePage);
-    }));
-    app.querySelectorAll("[data-remettre]").forEach((b) => (b.onclick = () => {
-      const { pl, j, slot } = trouver(b.dataset.remettre); delete j.repas[slot].horsCourses;
-      sauverPlanning(pl); toast("Ajouté à tes courses ✓"); garderPosition(semainePage);
-    }));
-    app.querySelectorAll("[data-enfants]").forEach((b) => (b.onclick = () => {
-      const { pl, j, slot } = trouver(b.dataset.enfants);
-      j.repas[slot].enfants = !j.repas[slot].enfants; sauverPlanning(pl); garderPosition(semainePage);
-    }));
-    app.querySelectorAll("[data-avis]").forEach((b) => (b.onclick = () => {
-      const [date, slot, sens] = b.dataset.avis.split("|");
-      const { pl, j } = trouver(date + "|" + slot), m = j.repas[slot];
-      const avis = lire("avis", {}); const a = avis[m.id] || { up: 0, down: 0 };
-      if (m.avis) a[m.avis] = Math.max(0, a[m.avis] - 1);
-      m.avis = m.avis === sens ? null : sens;
-      if (m.avis) a[m.avis]++;
-      avis[m.id] = a; ecrire("avis", avis); sauverPlanning(pl); garderPosition(semainePage);
+      const [date, slot] = b.dataset.changer.split("|"); const r = changerRepas(lk, date, slot);
+      toast(r ? `${r.titre} ✓` : "Changé ✓"); garderPosition(semainePage);
     }));
     app.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
-      if (b.dataset.q === "oui") { const pr = profil(); pr.nAimePas = (pr.nAimePas || []).concat(q.id); ecrire("profil", pr); const n = remplacerExclus(); toast(n ? `C'est noté, ${n} repas remplacé${n > 1 ? "s" : ""} ✓` : "C'est noté ✓"); }
+      if (b.dataset.q === "oui") { const g = reglages(); g.nAimePas = (g.nAimePas || []).concat(q.id); ecrire("reglages", g); const n = remplacerExclus(); toast(n ? `C'est noté, ${n} repas remplacé${n > 1 ? "s" : ""} ✓` : "C'est noté ✓"); }
       else ecrire("questionsIgnorees", lire("questionsIgnorees", []).concat(q.id));
       garderPosition(semainePage);
     }));
+    brancherAvis(semainePage);
   }
 
-  // Après un changement de goûts : on remplace les repas à venir qui ne conviennent plus.
-  function remplacerExclus() {
-    const pl = planning(); if (!pl || planningPerime(pl)) return 0;
-    const auj = aujourdhui(); let n = 0;
-    const deja = new Set(pl.jours.flatMap((x) => SLOTS.map((s) => x.repas[s.id] && x.repas[s.id].id)).filter(Boolean));
-    pl.jours.forEach((j) => SLOTS.forEach((s) => {
-      const m = j.repas[s.id]; const r = m && parId(m.id);
-      if (!r || j.date < auj || !exclue(r)) return;
-      j.repas[s.id] = { id: choisir(s.id, j.date, deja, !!r.plaisir), enfants: m.enfants }; n++;
-    }));
-    if (n) sauverPlanning(pl);
-    return n;
-  }
-  function feuillePlanifier(r, apres) {
-    if (!profil()) { location.hash = "#/gouts"; return; }
-    let p = planning();
-    if (planningPerime(p)) { genererSemaine(); p = planning(); }
-    const slots = r.categorie === "petitdej" ? [SLOTS[0]] : SLOTS.slice(1);
-    const fond = document.createElement("div");
-    fond.className = "feuille-fond";
-    fond.innerHTML = `<div class="feuille" role="dialog" aria-label="Ajouter à ma semaine">
-      <h2>Quel jour ?</h2>
-      <div class="grille-jours">
-        ${p.jours.filter((j) => j.date >= aujourdhui()).map((j) => { const d = depuisCle(j.date); return slots.map((s) => `<button data-mettre="${j.date}|${s.id}">${j.date === aujourdhui() ? "Aujourd'hui" : maj(JOURS[d.getDay()])}<small>${s.titre}</small></button>`).join(""); }).join("")}
-      </div>
-      <button class="gros-bouton secondaire" id="annuler">Annuler</button>
-    </div>`;
-    document.body.appendChild(fond);
-    const fermer = () => fond.remove();
-    fond.onclick = (e) => { if (e.target === fond) fermer(); };
-    fond.querySelector("#annuler").onclick = fermer;
-    fond.querySelectorAll("[data-mettre]").forEach((b) => (b.onclick = () => {
-      const [date, slot] = b.dataset.mettre.split("|"), pl = planning();
-      pl.jours.find((x) => x.date === date).repas[slot] = { id: r.id };
-      sauverPlanning(pl); fermer(); toast("Ajouté à ta semaine et à tes courses ✓"); apres && apres();
-    }));
-  }
-  function toast(t) {
-    const el = document.createElement("div"); el.className = "toast"; el.textContent = t;
-    document.body.appendChild(el); setTimeout(() => el.remove(), 2200);
-  }
-
-  /* ================= Questionnaire de goûts ================= */
-  function gouts() {
-    const p = Object.assign({ enfants: 0, nAimePas: [], vege: "parfois", rapide: true, petitdej: "les2", plaisir: 1 }, profil() || {});
-    const premiere = !profil();
-    const choixUnique = (cle, options) => `<div class="segment n${options.length}" role="group">${options.map(([v, t]) => `<button data-cle="${cle}" data-val="${v}" class="${String(p[cle]) === String(v) ? "oui" : ""}">${t}</button>`).join("")}</div>`;
-    app.innerHTML = `
-      ${entete(premiere ? "Faisons connaissance" : "Mes goûts", premiere ? "5 petites questions pour préparer ta semaine. Tu pourras tout changer plus tard." : "Modifie quand tu veux.", premiere ? "" : "#/plus")}
-      <section class="bloc question">
-        <h2>1. Tes enfants mangent parfois avec toi ?</h2>
-        <p class="aide">Combien d'enfants ? Tu cocheras dans la semaine les repas où ils sont là.</p>
-        ${choixUnique("enfants", [[0, "Aucun"], [1, "1"], [2, "2"], [3, "3"], [4, "4+"]])}
-      </section>
-      ${p.nAimePas.length ? `<section class="bloc question">
-        <h2>Aliments que tu as demandé d'éviter</h2>
-        <p class="aide">Touche un aliment pour qu'il revienne dans tes repas.</p>
-        <div class="puces">${p.nAimePas.map((id) => { const g = DEGOUTS.find((x) => x.id === id); return g ? `<button class="puce non" data-degout="${g.id}">✕ ${maj(g.titre.replace(/^(le |la |les |l')/, ""))}</button>` : ""; }).join("")}</div>
-      </section>` : ""}
-      <section class="bloc question">
-        <h2>2. Des repas végétariens ?</h2>
-        ${choixUnique("vege", [["rarement", "Rarement"], ["parfois", "1-2 par semaine"], ["souvent", "Souvent"]])}
-      </section>
-      <section class="bloc question">
-        <h2>3. En semaine, tu as le temps ?</h2>
-        ${choixUnique("rapide", [[true, "Vite fait"], [false, "J'ai le temps"]])}
-      </section>
-      <section class="bloc question">
-        <h2>4. Au petit-déjeuner</h2>
-        ${choixUnique("petitdej", [["sucre", "Sucré"], ["sale", "Salé"], ["les2", "Les deux"]])}
-      </section>
-      <section class="bloc question">
-        <h2>5. Repas plaisir par semaine</h2>
-        <p class="aide">Gourmands, assumés, sans culpabiliser. Plutôt le week-end.</p>
-        ${choixUnique("plaisir", [[1, "1"], [2, "2"]])}
-      </section>
-      <div class="bloc"><button class="gros-bouton" id="ok">${premiere ? "C'est parti !" : "Enregistrer"}</button></div>`;
-    app.querySelectorAll("[data-cle]").forEach((b) => (b.onclick = () => {
-      const v = b.dataset.val; p[b.dataset.cle] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? Number(v) : v;
-      app.querySelectorAll(`[data-cle="${b.dataset.cle}"]`).forEach((x) => x.classList.toggle("oui", x === b));
-    }));
-    app.querySelectorAll("[data-degout]").forEach((b) => (b.onclick = () => {
-      p.nAimePas = p.nAimePas.filter((x) => x !== b.dataset.degout); b.remove();
-    }));
-    document.getElementById("ok").onclick = () => {
-      ecrire("profil", p);
-      if (premiere || planningPerime(planning())) genererSemaine();
-      else { const n = remplacerExclus(); if (n) toast(`${n} repas remplacé${n > 1 ? "s" : ""} dans ta semaine ✓`); }
-      location.hash = "#/semaine";
-    };
+  /* ================= Réglages (premier lancement, puis modifiables) ================= */
+  function reglagesPage() {
+    const ancien = reglages(), premiere = !ancien, vieux = lire("profil", null);
+    const g = Object.assign({ pourWE: vieux ? 1 + (vieux.enfants || 0) : 3, nAimePas: vieux ? vieux.nAimePas || [] : [], autres: [], ventre: true }, ancien || {});
+    let ici = premiere ? null : typeSemaine(lundiCette());
+    function dessiner() {
+      const e = ecartes(), ec = Object.keys(e).filter((id) => parId(id));
+      app.innerHTML = `
+        ${entete(premiere ? "Bienvenue 👋" : "Réglages", premiere ? "4 réglages, une seule fois. Ensuite je m'occupe de tout." : "Modifie quand tu veux.", premiere ? "" : "#/explorer")}
+        <section class="bloc question">
+          <h2>1. Cette semaine, tu es…</h2>
+          <p class="aide">Ensuite j'alterne tout seul chaque lundi : une semaine chez toi, une semaine chez ta copine.</p>
+          <div class="segment deux" role="group">
+            <button data-ici="moi" class="${ici === "moi" ? "oui" : ""}">🏠 Chez moi</button>
+            <button data-ici="copine" class="${ici === "copine" ? "oui" : ""}">💛 Chez ma copine</button>
+          </div>
+        </section>
+        <section class="bloc question">
+          <h2>2. Le week-end, combien à table ?</h2>
+          <p class="aide">Toi compris, avec tes enfants.</p>
+          <div class="compteur grand-compteur"><button id="moinsWE" aria-label="Moins">−</button><span>${g.pourWE} pers.</span><button id="plusWE" aria-label="Plus">+</button></div>
+        </section>
+        <section class="bloc question">
+          <h2>3. Ce que tu n'aimes pas</h2>
+          <p class="aide">Je ne te le proposerai jamais, nulle part.</p>
+          <div class="puces">
+            ${DEGOUTS.map((dg) => { const o = g.nAimePas.includes(dg.id); return `<button class="puce ${o ? "non" : ""}" data-degout="${dg.id}" aria-pressed="${o}">${o ? "✕ " : ""}${maj(dg.titre.replace(/^(le |la |les |l')/, ""))}</button>`; }).join("")}
+            ${g.autres.map((w) => `<button class="puce non" data-autre="${esc(w)}">✕ ${esc(maj(w))}</button>`).join("")}
+          </div>
+          <form class="ajout-manuel" id="ajout-degout" style="margin-top:12px"><input id="degout-libre" placeholder="Autre chose (ex. : betterave)" autocomplete="off" enterkeyhint="done"><button class="gros-bouton" aria-label="Ajouter">+</button></form>
+        </section>
+        <section class="bloc question">
+          <h2>4. Ton ventre</h2>
+          <p class="aide">Objectif : manger mieux. Si ton ventre est fragile, j'évite le gras, le piquant, les choux et le très fromager.</p>
+          <div class="segment deux" role="group">
+            <button data-ventre="1" class="${g.ventre ? "oui" : ""}">Fragile : plats doux</button>
+            <button data-ventre="0" class="${!g.ventre ? "oui" : ""}">Pas de souci</button>
+          </div>
+        </section>
+        <div class="bloc"><button class="gros-bouton" id="ok" ${ici ? "" : "disabled"}>${premiere ? "C'est parti !" : "Enregistrer"}</button>${ici ? "" : '<p class="aide" style="text-align:center">Choisis d\'abord où tu es cette semaine.</p>'}</div>
+        ${premiere ? "" : `
+        <section class="bloc">
+          <h2>Repas écartés</h2>
+          ${ec.length ? `<p class="aide">Touche ✕ pour qu'un repas puisse revenir.</p>${ec.map((id) => `<div class="ecarte"><span><strong>${esc(parId(id).titre)}</strong><small>${e[id] === "pasReussi" ? "😣 Ne m'a pas réussi" : "👎 Je n'aime pas"}</small></span><button data-retablir="${id}" aria-label="Rétablir">✕</button></div>`).join("")}` : `<p class="aide">Aucun pour l'instant. Utilise « Ça m'a pas réussi » ou « J'aime pas » sous un repas.</p>`}
+        </section>
+        <section class="bloc">
+          <h2>Affichage</h2>
+          <div class="segment" role="group" aria-label="Thème">
+            ${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([v, t]) => `<button data-theme-choix="${v}" class="${(localStorage.getItem("theme") || "auto") === v ? "oui" : ""}">${t}</button>`).join("")}
+          </div>
+        </section>
+        <section class="bloc">
+          <h2>Hors ligne</h2>
+          <div class="telechargement"><p id="etat-photos" style="margin:0">Photos gardées : …</p><button class="gros-bouton secondaire" id="tout-telecharger" style="width:auto;padding:0 20px">Tout télécharger</button></div>
+        </section>
+        <section class="bloc">
+          <h2>Sauvegarde</h2>
+          <p class="aide">Tes réglages, tes semaines, tes favoris et ta liste. Garde le fichier (Drive, mails…) pour tout récupérer sur un nouveau téléphone.</p>
+          <button class="gros-bouton" id="sauver">💾 Sauvegarder mes données</button>
+          <label class="gros-bouton secondaire" style="margin-top:12px">📂 Récupérer une sauvegarde<input type="file" id="fichier-sauvegarde" accept="application/json,.json" hidden></label>
+        </section>
+        <p class="credits"><a href="#/credits">Crédits photos</a> · Sans pub, sans compte. Tout reste dans ton téléphone.</p>`}`;
+      app.querySelectorAll("[data-ici]").forEach((b) => (b.onclick = () => { ici = b.dataset.ici; garderPosition(dessiner); }));
+      document.getElementById("moinsWE").onclick = () => { if (g.pourWE > 1) { g.pourWE--; garderPosition(dessiner); } };
+      document.getElementById("plusWE").onclick = () => { if (g.pourWE < 8) { g.pourWE++; garderPosition(dessiner); } };
+      app.querySelectorAll("[data-degout]").forEach((b) => (b.onclick = () => { const id = b.dataset.degout; g.nAimePas = g.nAimePas.includes(id) ? g.nAimePas.filter((x) => x !== id) : g.nAimePas.concat(id); garderPosition(dessiner); }));
+      app.querySelectorAll("[data-autre]").forEach((b) => (b.onclick = () => { g.autres = g.autres.filter((x) => x !== b.dataset.autre); garderPosition(dessiner); }));
+      document.getElementById("ajout-degout").onsubmit = (ev) => { ev.preventDefault(); const v = document.getElementById("degout-libre").value.trim().toLowerCase(); if (v && !g.autres.includes(v)) g.autres.push(v); garderPosition(dessiner); };
+      app.querySelectorAll("[data-ventre]").forEach((b) => (b.onclick = () => { g.ventre = b.dataset.ventre === "1"; garderPosition(dessiner); }));
+      document.getElementById("ok").onclick = () => {
+        if (!ici) return;
+        g.refMoi = ici === "moi" ? lundiCette() : lundiProchaine();
+        ecrire("reglages", g);
+        [lundiCette(), lundiProchaine()].forEach((lk) => genererPlan(lk, plans()[lk]));
+        toast(premiere ? "Ta semaine est prête ✓" : "Enregistré, tes repas sont mis à jour ✓");
+        location.hash = "#/";
+      };
+      if (!premiere) {
+        app.querySelectorAll("[data-retablir]").forEach((b) => (b.onclick = () => { const x = ecartes(); delete x[b.dataset.retablir]; ecrire("ecartes", x); toast("Il pourra revenir ✓"); garderPosition(dessiner); }));
+        app.querySelectorAll("[data-theme-choix]").forEach((b) => (b.onclick = () => {
+          if (b.dataset.themeChoix === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", b.dataset.themeChoix);
+          appliquerTheme(); garderPosition(dessiner);
+        }));
+        document.getElementById("sauver").onclick = sauvegarder;
+        document.getElementById("fichier-sauvegarde").onchange = (ev) => { const f = ev.target.files[0]; if (f) restaurer(f); ev.target.value = ""; };
+        document.getElementById("tout-telecharger").onclick = toutTelecharger;
+        majPhotos();
+      }
+    }
+    dessiner();
   }
 
   /* ================= Courses ================= */
-  const RAYONS = [
-    { id: "legumes", titre: "Fruits et légumes" }, { id: "frais", titre: "Frais" }, { id: "surgeles", titre: "Surgelés" },
-    { id: "epicerie", titre: "Épicerie" }, { id: "divers", titre: "Ajoutés par toi" }, { id: "placard", titre: "À vérifier dans le placard" },
-  ];
+  const BONUS_IDEES = ["chocolat noir", "glace", "chips", "bonbons", "une pâtisserie", "biscuits", "fromage", "une bière", "une bonne bouteille"];
+  function courses() {
+    if (!reglages()) { location.replace("#/reglages"); return; }
+    const quand = lireS("semaineCourses", new Date().getDay() === 0 ? "prochaine" : "cette");
+    const lk = lundiCourses(), pl = planDe(lk), coches = pl.coches || {};
+    const lignes = listeDuPlan(pl);
+    const aAcheter = lignes.filter((l) => l.rayon !== "placard"), placard = lignes.filter((l) => l.rayon === "placard");
+    const faits = aAcheter.filter((l) => coches[l.cle]).length;
+    const ligneHTML = (l) => `
+      <li class="article-ligne" data-ligne="${esc(l.cle)}">
+        <span class="fond-glisse" aria-hidden="true">⇄ Remplacer</span>
+        <div class="glisse">
+          <label class="case ${coches[l.cle] ? "fait" : ""}">
+            <input type="checkbox" data-cle="${esc(l.cle)}" ${coches[l.cle] ? "checked" : ""}>
+            <span class="coche" aria-hidden="true"></span>
+            <span class="texte">${esc(maj(l.nom))}${l.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
+            ${qteLigne(l) ? `<span class="qte-droite">${qteLigne(l)}</span>` : ""}
+          </label>
+          <button class="remplacer" data-remplacer="${esc(l.cle)}" aria-label="Remplacer ${esc(l.nom)}">⇄</button>
+        </div>
+      </li>`;
+    const deb = depuisCle(lk);
+    app.innerHTML = `
+      ${entete("Mes courses", aAcheter.length ? `${faits} sur ${aAcheter.length} dans le panier` : "Rien à acheter")}
+      <div class="bloc-sem">${segmentSemaine("semaineCourses", quand)}</div>
+      <p class="sous-section" style="margin:6px 20px 0">Semaine du ${deb.getDate()} ${MOIS[deb.getMonth()]} · ${pl.type === "copine" ? "💛 chez ta copine : tes petits-déj + le coup de main" : "🏠 chez toi : tous tes repas"}</p>
+      <section class="bloc">
+        ${aAcheter.length - faits ? `<a class="gros-bouton" href="#/courses/magasin">🛒 Je suis au magasin</a>` : ""}
+        <p class="astuce">👈 Un article ne te plaît pas ? Glisse-le vers la gauche : je le remplace et j'adapte le repas.</p>
+        ${RAYONS.filter((ry) => ry.id !== "placard").map((ry) => {
+          const l = aAcheter.filter((x) => x.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom));
+          return l.length ? `<h3 class="rayon">${ry.emoji} ${ry.titre}</h3><ul class="liste-courses">${l.map(ligneHTML).join("")}</ul>` : "";
+        }).join("")}
+      </section>
+      <section class="bloc bonus">
+        <h2>🎁 Mon bonus plaisir</h2>
+        <p class="aide">1 ou 2 trucs que tu choisis librement, sans culpabiliser.</p>
+        ${[0, 1].map((k) => `<input class="champ-bonus" data-bonus="${k}" value="${esc(pl.bonus[k] || "")}" placeholder="Bonus ${k + 1}" autocomplete="off" enterkeyhint="done">`).join("")}
+        <div class="puces">${BONUS_IDEES.map((b) => `<button class="puce" data-idee="${esc(b)}">${esc(maj(b))}</button>`).join("")}</div>
+      </section>
+      ${placard.length ? `<section class="bloc"><details class="placard"><summary>🏠 À vérifier chez toi (${placard.length})</summary><p class="aide">Sel, épices, huile… Tu en as sûrement. Achète seulement ce qui manque.</p><ul class="liste-courses">${placard.map(ligneHTML).join("")}</ul></details></section>` : ""}
+      ${(pl.extras || []).length ? `<section class="bloc"><h2>Recettes ajoutées en plus</h2>${pl.extras.map((x) => { const r = parId(x.id); return r ? `<div class="ecarte"><span><strong>${esc(r.titre)}</strong><small>${x.portions} ${r.categorie === "cocktail" ? "verre(s)" : "pers."}</small></span><button data-extra="${r.id}" aria-label="Retirer">✕</button></div>` : ""; }).join("")}</section>` : ""}
+      <section class="bloc">
+        <form class="ajout-manuel" id="ajout"><input id="nouvel" placeholder="Ajouter un article…" autocomplete="off" enterkeyhint="done" aria-label="Ajouter un article"><button class="gros-bouton" aria-label="Ajouter">+</button></form>
+        <div class="raccourcis" style="margin-top:16px">
+          <a href="#/courses/flemme"><span>🥫</span>Stock flemme</a>
+          <a href="#/courses/frigo"><span>🧺</span>Remplir mon frigo</a>
+          <a href="#/courses/saison"><span>🥕</span>De saison</a>
+        </div>
+      </section>`;
+    const maj2 = (f) => { const p = plans()[lk]; f(p); sauverPlan(lk, p); };
+    app.querySelectorAll("[data-sem]").forEach((b) => (b.onclick = () => { ecrireS("semaineCourses", b.dataset.sem); courses(); }));
+    app.querySelectorAll(".liste-courses input").forEach((c) => (c.onchange = () => {
+      maj2((p) => { if (c.checked) p.coches[c.dataset.cle] = true; else delete p.coches[c.dataset.cle]; });
+      if (c.checked && navigator.vibrate) navigator.vibrate(20);
+      setTimeout(() => garderPosition(courses), 250);
+    }));
+    const remplacer = (cle, li) => {
+      if (li) li.classList.add("part");
+      setTimeout(() => { const m = remplacerArticle(lk, cle); garderPosition(courses); if (m) toast(m, 3600); }, li ? 200 : 0);
+    };
+    app.querySelectorAll("[data-remplacer]").forEach((b) => (b.onclick = () => remplacer(b.dataset.remplacer, b.closest("li"))));
+    app.querySelectorAll(".article-ligne").forEach((li) => brancherGlisse(li, () => remplacer(li.dataset.ligne, li)));
+    app.querySelectorAll("[data-bonus]").forEach((inp) => (inp.onchange = () => { maj2((p) => { p.bonus[Number(inp.dataset.bonus)] = inp.value.trim(); }); garderPosition(courses); }));
+    app.querySelectorAll("[data-idee]").forEach((b) => (b.onclick = () => {
+      let place = -1; maj2((p) => { place = p.bonus.findIndex((x) => !x); if (place < 0) place = 1; p.bonus[place] = b.dataset.idee; });
+      toast(`${maj(b.dataset.idee)} : dans ta liste ✓`); garderPosition(courses);
+    }));
+    app.querySelectorAll("[data-extra]").forEach((b) => (b.onclick = () => { maj2((p) => { p.extras = p.extras.filter((x) => x.id !== b.dataset.extra); }); toast("Retiré de tes courses"); garderPosition(courses); }));
+    document.getElementById("ajout").onsubmit = (e) => {
+      e.preventDefault(); const v = document.getElementById("nouvel").value.trim(); if (!v) return;
+      maj2((p) => { p.ajouts = (p.ajouts || []).concat({ nom: v, rayon: "divers" }); }); garderPosition(courses);
+      document.getElementById("nouvel").focus();
+    };
+  }
+  // Glisser vers la gauche avec le pouce.
+  function brancherGlisse(li, action) {
+    const el = li.querySelector(".glisse"); let x0 = null, y0 = 0, dx = 0, horiz = null;
+    li.addEventListener("touchstart", (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; horiz = null; el.style.transition = "none"; }, { passive: true });
+    li.addEventListener("touchmove", (e) => {
+      if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+      if (horiz == null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) horiz = Math.abs(dx) > Math.abs(dy);
+      if (horiz) { e.preventDefault(); el.style.transform = `translateX(${Math.min(0, dx)}px)`; li.classList.toggle("pret", dx < -90); }
+    }, { passive: false });
+    li.addEventListener("touchend", () => {
+      if (x0 == null) return; el.style.transition = ""; x0 = null;
+      if (horiz && dx < -90) { el.style.transform = "translateX(-100%)"; action(); }
+      else { el.style.transform = ""; li.classList.remove("pret"); }
+    });
+  }
+
+  // Mode magasin : comme un GPS, un seul rayon à la fois, dans l'ordre du parcours.
+  function magasin() {
+    document.body.classList.add("mode-magasin");
+    garderEcranAllume();
+    const lk = lundiCourses(), pl = planDe(lk); if (!pl) { location.replace("#/reglages"); return; }
+    const coches = pl.coches || {};
+    const lignes = listeDuPlan(pl).filter((l) => l.rayon !== "placard");
+    const etapes = RAYONS.filter((ry) => lignes.some((l) => l.rayon === ry.id));
+    let idx = lireS("rayonMagasin", -1);
+    if (idx < 0 || idx >= etapes.length) { idx = etapes.findIndex((ry) => lignes.some((l) => l.rayon === ry.id && !coches[l.cle])); if (idx < 0) idx = etapes.length; }
+    const fini = idx >= etapes.length;
+    const ry = etapes[idx];
+    const items = ry ? lignes.filter((l) => l.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom)) : [];
+    const resteRayon = items.filter((l) => !coches[l.cle]).length;
+    const resteTotal = lignes.filter((l) => !coches[l.cle]).length;
+    const suivant = etapes[idx + 1];
+    app.innerHTML = `
+      <section class="magasin">
+        <div class="magasin-haut">
+          <a class="bouton-rond" href="#/courses" aria-label="Quitter le mode magasin">${ICONE_FERMER}</a>
+          <div class="gps-points">${etapes.map((e, k) => `<span class="${k < idx ? "fait" : k === idx ? "ici" : ""}" title="${esc(e.titre)}">${e.emoji}</span>`).join("")}</div>
+        </div>
+        ${fini ? `<div class="magasin-fini"><p>🎉</p><p>${resteTotal ? `Parcours terminé. Il reste ${resteTotal} article${resteTotal > 1 ? "s" : ""} non cochés.` : "Tout est dans le panier !"}</p>
+          ${resteTotal ? `<button class="gros-bouton secondaire" data-aller="0">Revoir les rayons</button>` : ""}
+          <a class="gros-bouton" href="#/" style="margin-top:12px">Terminé</a></div>` : `
+        <div class="gps-rayon">
+          <p class="gps-etape">Rayon ${idx + 1} sur ${etapes.length}</p>
+          <h1>${ry.emoji} ${ry.titre}</h1>
+          <p class="gps-reste">${resteRayon ? `${resteRayon} article${resteRayon > 1 ? "s" : ""} à prendre ici` : "✓ Rayon fini"}</p>
+        </div>
+        ${items.map((x) => `
+          <button class="article ${coches[x.cle] ? "pris" : ""}" data-cle="${esc(x.cle)}" aria-pressed="${!!coches[x.cle]}"><span class="coche" aria-hidden="true"></span>
+            <span class="nom">${esc(maj(x.nom))}${x.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
+            ${qteLigne(x) ? `<span class="qte">${qteLigne(x)}</span>` : ""}</button>`).join("")}
+        <div class="gps-bas">
+          ${idx > 0 ? `<button class="gros-bouton secondaire" data-aller="${idx - 1}" aria-label="Rayon précédent">${ICONE_RETOUR}</button>` : "<span></span>"}
+          <button class="gros-bouton ${resteRayon ? "secondaire" : ""}" data-aller="${idx + 1}">${suivant ? `${resteRayon ? "Passer" : "Suivant"} : ${suivant.emoji} ${suivant.titre}` : "Fin des courses"} →</button>
+        </div>`}
+      </section>`;
+    app.querySelectorAll("[data-aller]").forEach((b) => (b.onclick = () => { ecrireS("rayonMagasin", Number(b.dataset.aller)); magasin(); scrollTo(0, 0); }));
+    app.querySelectorAll(".article").forEach((b) => (b.onclick = () => {
+      const p = plans()[lk], cle = b.dataset.cle;
+      if (p.coches[cle]) delete p.coches[cle]; else p.coches[cle] = true;
+      sauverPlan(lk, p);
+      if (navigator.vibrate) navigator.vibrate(30);
+      b.classList.toggle("pris");
+      const encore = items.filter((l) => !p.coches[l.cle]).length;
+      if (!encore && p.coches[cle]) {
+        toast(suivant ? `✓ Rayon fini ! Direction : ${suivant.titre}` : "✓ Dernier rayon fini !");
+        setTimeout(() => { ecrireS("rayonMagasin", idx + 1); magasin(); scrollTo(0, 0); }, 900);
+      } else setTimeout(() => garderPosition(magasin), 200);
+    }));
+  }
+
+  /* ================= Explorer : tout le reste, en un clic ================= */
+  function explorer() {
+    const fe = feteEnCours(), c = CONSEILS[conseilDuJour()];
+    const t = (href, emoji, titre, sous, fort) => `<a class="tuile-emoji ${fort ? "fort" : ""}" href="${href}"><span class="te-emoji">${emoji}</span><strong>${titre}</strong>${sous ? `<small>${sous}</small>` : ""}</a>`;
+    app.innerHTML = `
+      ${entete("Explorer", "Tout le reste, quand tu en as envie.")}
+      <a class="recherche-barre" href="#/recherche">${ICONE_LOUPE}<span>Une recette, un ingrédient…</span></a>
+      <nav class="grille-emoji">
+        ${t("#/c/fetes", fe ? fe.emoji : "🎉", "Noël et fêtes", fe ? `${fe.titre} approche !` : "", !!fe)}
+        ${t("#/c/cocktail", "🍹", "Cocktails", "Avec ou sans alcool")}
+        ${t("#/c/flemme", "😴", "J'ai la flemme", "15 min, 5 ingrédients")}
+        ${t("#/frigo", "🧊", "Mon frigo", "Avec ce que j'ai")}
+        ${t("#/saison", "🥕", "De saison", "En " + MOIS[moisActuel() - 1])}
+        ${t("#/legumes", "🥫", "Frais, surgelé ou conserve ?", "")}
+        ${t("#/c/bebe", "👶", "Recettes bébé", "Diversification")}
+        ${t("#/recettes", "📚", "Toutes les recettes", R.length + " recettes")}
+        ${t("#/favoris", "❤️", "Mes favoris", favoris().length + "")}
+        ${t("#/reglages", "⚙️", "Réglages", "Semaines, goûts, sauvegarde")}
+      </nav>
+      <section class="bloc"><div class="conseil-mini"><strong>💡 ${esc(c.titre)}</strong><p>${esc(c.texte)}</p></div></section>
+      <p class="credits">Photos libres de droits · <a href="#/credits">crédits</a> · Sans pub</p>`;
+  }
+  function toutesRecettes() {
+    app.innerHTML = `
+      ${entete("Toutes les recettes", "", "#/explorer")}
+      <nav class="grille-coll" aria-label="Catégories">
+        ${COLLECTIONS.map((c) => `<a class="tuile" href="#/c/${c.id}"><img src="${photoDe(c.photo) || (R.find(c.test) || {}).photo}" alt="" onerror="pasDePhoto(this)" loading="lazy"><span>${c.titre}<small>${R.filter(c.test).length} recettes</small></span></a>`).join("")}
+      </nav>`;
+  }
+  function saisonPage() {
+    const mois = moisActuel(), legFiche = (nom) => LEGUMES.find((l) => l.produit === nom);
+    const liste = melangeDuJour(R.filter((r) => deSaison(r) && r.categorie !== "bebe" && !exclue(r) && !horsFete(r)), "saison").slice(0, 16);
+    app.innerHTML = `
+      ${entete("De saison en " + MOIS[mois - 1], "Meilleurs, moins chers, pleins de goût.", "#/explorer")}
+      <section class="bloc">
+        <div class="puces">
+          ${legumesDuMois(mois).map((l) => legFiche(l) ? `<a class="puce saison-puce" href="#/legumes/${legFiche(l).id}">${maj(l)}</a>` : `<span class="puce saison-puce">${maj(l)}</span>`).join("")}
+          ${fruitsDuMois(mois).map((f) => `<span class="puce saison-puce fruit">${maj(f)}</span>`).join("")}
+        </div>
+      </section>
+      <section class="resultats">${liste.map((r) => ligneRecette(r)).join("")}</section>`;
+  }
   const STOCK_FLEMME = [
     ["œufs (boîte de 12)", "frais"], ["thon au naturel (boîte)", "epicerie"], ["pâtes", "epicerie"], ["riz cuit en sachet", "epicerie"], ["semoule", "epicerie"],
     ["tortillas (wraps)", "epicerie"], ["tomates concassées (boîte de 400 g)", "epicerie"], ["haricots rouges (boîte)", "epicerie"], ["lentilles cuites (boîte)", "epicerie"],
@@ -974,164 +1404,8 @@
       ["pain complet", "epicerie"], ["pâtes", "epicerie"], ["riz", "epicerie"], ["flocons d'avoine", "epicerie"], ["thon au naturel (boîte)", "epicerie"], ["tomates concassées (boîte de 400 g)", "epicerie"], ["lentilles cuites (boîte)", "epicerie"], ["huile d'olive", "epicerie"],
     ];
   }
-  
-  // Repas à venir de la semaine (hors restes), avec le nombre de portions à cuisiner.
-  function repasACuisiner() {
-    const p = planning(); if (!p || planningPerime(p)) return [];
-    const enf = (profil() || {}).enfants || 0, auj = aujourdhui();
-    const liste = [];
-    p.jours.forEach((j) => SLOTS.forEach((s) => {
-      const m = j.repas[s.id]; if (!m || !m.id || j.date < auj || m.horsCourses) return;
-      if (j.date === auj && new Date().getHours() >= { matin: 10, midi: 14, soir: 21 }[s.id]) return; // repas déjà passé
-      if (m.reste) { const prec = [...liste].reverse().find((x) => x.id === m.id); if (prec) prec.besoin += 1; return; }
-      liste.push({ id: m.id, date: j.date, slot: s.id, besoin: 1 + (m.enfants ? enf : 0) });
-    }));
-    return liste.map((x) => { const r = parId(x.id); const base = r.pour || 1; return Object.assign(x, { r, cuisine: Math.max(x.besoin, base), facteur: Math.max(x.besoin, base) / base }); });
-  }
-  function calculerListe() {
-    const lignes = {};
-    const ajouter = (r, facteur, avecAlcool) => ingredientsDe(r, avecAlcool).forEach((i) => {
-      if (i.rayon === "placard") { const cle = "placard|" + (i.achat || i.nom); lignes[cle] = lignes[cle] || { cle, nom: i.achat || i.nom, q: 0, u: "", rayon: "placard" }; return; }
-      const nom = i.achat || i.nom, u = i.u || "", cle = nom.replace(/s$/, "") + "|" + u.replace(/s$/, "");
-      if (!lignes[cle]) lignes[cle] = { cle, nom, u, q: 0, rayon: i.rayon, saison: ingSaison(i) };
-      else if (/s$/.test(u) && u.length > 2) lignes[cle].u = u;
-      lignes[cle].q += i.q * facteur;
-    });
-    repasACuisiner().forEach((x) => ajouter(x.r, x.facteur, false));
-    lire("extras", []).forEach((x) => { const r = parId(x.id); if (r) ajouter(r, x.portions / (r.pour || 1), x.alcool); });
-    lire("ajouts", []).forEach((a) => { const cle = "ajout|" + a.nom; if (!Object.values(lignes).some((l) => norm(l.nom) === norm(a.nom))) lignes[cle] = { cle, nom: a.nom, q: 0, u: "", rayon: a.rayon || "divers", saison: estDeSaison(a.nom.replace(/s$/, "")) }; });
-    // Même produit compté en pièces et en grammes : on regroupe en grammes.
-    const POIDS = { carottes: 100, "pommes de terre": 150, oignons: 100, oignon: 100, courgettes: 200, courgette: 200, tomates: 120, poireaux: 200, poireau: 200, poivrons: 150, pommes: 150, poires: 150, bananes: 120 };
-    Object.values(lignes).forEach((l) => {
-      if (l.u !== "" || l.rayon === "placard" || !POIDS[l.nom]) return;
-      const g = lignes[l.nom.replace(/s$/, "") + "|g"]; if (!g) return;
-      g.q += l.q * POIDS[l.nom]; delete lignes[l.cle];
-    });
-    return Object.values(lignes);
-  }
-
-  function courses() {
-    const coches = lire("coches", {});
-    const lignes = calculerListe();
-    const repas = repasACuisiner(), extras = lire("extras", []);
-    const ligneHTML = (l) => `
-      <li>
-        <label class="case ${coches[l.cle] ? "fait" : ""}">
-          <input type="checkbox" data-cle="${esc(l.cle)}" ${coches[l.cle] ? "checked" : ""}>
-          <span class="coche" aria-hidden="true"></span>
-          <span class="texte">${esc(maj(l.nom))}${l.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
-          ${l.q ? `<span class="qte-droite">${formatQte(l.q, l.u, 1)}</span>` : ""}
-        </label>
-      </li>`;
-    const nb = lignes.length, faits = lignes.filter((l) => coches[l.cle]).length;
-    const vignette = (r, cle, sous) => `
-      <div class="repas-course" data-vignette="${esc(cle)}">
-        <a href="#/r/${r.id}"><span class="rc-photo"><img src="${r.photo}" alt="" onerror="pasDePhoto(this)" loading="lazy"></span><strong>${esc(r.titre)}</strong><small>${sous}</small></a>
-        <button class="rc-retirer" data-retirer="${esc(cle)}" aria-label="Retirer ${esc(r.titre)} des courses">✕</button>
-      </div>`;
-    const jourCourt = (x) => maj(JOURS[depuisCle(x.date).getDay()]).slice(0, 3) + ". " + SLOTS.find((s) => s.id === x.slot).titre.toLowerCase();
-    const vignettes = repas.map((x) => vignette(x.r, "p|" + x.date + "|" + x.slot, jourCourt(x) + " · " + x.cuisine + " pers."))
-      .concat(extras.map((x) => { const r = parId(x.id); return r ? vignette(r, "e|" + r.id, `${x.portions} ${r.categorie === "cocktail" ? "verre" : "pers."}${r.categorie === "cocktail" && x.portions > 1 ? "s" : ""}`) : ""; })).join("");
-    const rien = !nb;
-    app.innerHTML = `
-      ${entete("Courses", rien ? "Ta liste est vide pour l'instant." : `${faits} sur ${nb} dans le panier`)}
-      ${vignettes ? `
-      <section class="bloc bloc-repas-courses">
-        <h2 class="titre-section">Mes repas <small>${repas.length + extras.length}</small></h2>
-        <div class="repas-courses">${vignettes}</div>
-      </section>` : ""}
-      ${rien ? `<section class="bloc liste-vide">
-        <p class="vide">Choisis des repas : leurs ingrédients arrivent ici tout seuls, rangés par rayon.</p>
-        <a class="gros-bouton" href="#/recherche">🍽️ Choisir des repas</a>
-        <a class="gros-bouton secondaire" href="#/semaine" style="margin-top:12px">📅 Préparer ma semaine</a>
-      </section>` : `
-      <section class="bloc">
-        <h2 class="titre-section">À acheter</h2>
-        ${nb - faits ? `<a class="gros-bouton" href="#/courses/magasin" style="margin-bottom:8px">🛒 Je suis au magasin</a>` : ""}
-        ${RAYONS.map((ry) => {
-          const l = lignes.filter((x) => x.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom));
-          return l.length ? `<h3 class="rayon">${ry.titre}</h3><ul class="liste-courses">${l.map(ligneHTML).join("")}</ul>` : "";
-        }).join("")}
-      </section>`}
-      <section class="bloc">
-        <form class="ajout-manuel" id="ajout">
-          <input id="nouvel" placeholder="Ajouter un article…" autocomplete="off" enterkeyhint="done" aria-label="Ajouter un article">
-          <button class="gros-bouton" aria-label="Ajouter">+</button>
-        </form>
-      </section>
-      <section class="bloc">
-        <h2>Compléter ma liste</h2>
-        <div class="raccourcis">
-          <a href="#/courses/flemme"><span>🥫</span>Stock flemme</a>
-          <a href="#/courses/frigo"><span>🧺</span>Remplir mon frigo</a>
-          <a href="#/courses/saison"><span>🥕</span>De saison</a>
-        </div>
-        ${rien ? "" : `<button class="gros-bouton secondaire" id="vider" style="margin-top:20px">Vider la liste</button>`}
-      </section>`;
-
-    app.querySelectorAll("[data-retirer]").forEach((b) => (b.onclick = () => {
-      const [t, x, slot] = b.dataset.retirer.split("|");
-      const v = b.closest(".repas-course"), nom = v.querySelector("strong").textContent;
-      if (t === "e") ecrire("extras", lire("extras", []).filter((e) => e.id !== x));
-      else { const pl = planning(); const j = pl && pl.jours.find((d) => d.date === x); if (j && j.repas[slot]) { j.repas[slot].horsCourses = true; sauverPlanning(pl); } }
-      v.classList.add("sort");
-      setTimeout(() => { garderPosition(courses); toast(`${nom} retiré de tes courses`); }, 220);
-    }));
-    app.querySelectorAll(".liste-courses input").forEach((c) => (c.onchange = () => {
-      const co = lire("coches", {}); if (c.checked) co[c.dataset.cle] = true; else delete co[c.dataset.cle];
-      ecrire("coches", co); setTimeout(() => garderPosition(courses), 250);
-    }));
-    document.getElementById("ajout").onsubmit = (e) => {
-      e.preventDefault(); const v = document.getElementById("nouvel").value.trim(); if (!v) return;
-      ecrire("ajouts", lire("ajouts", []).concat({ nom: v, rayon: "divers" })); garderPosition(courses);
-      document.getElementById("nouvel").focus();
-    };
-    const vd = document.getElementById("vider");
-    if (vd) vd.onclick = () => {
-      if (confirm("Vider la liste ? Les repas de ta semaine restent dans ton planning.")) {
-        const pl = planning(); if (pl) { pl.jours.forEach((j) => SLOTS.forEach((sl) => { if (j.repas[sl.id]) j.repas[sl.id].horsCourses = true; })); sauverPlanning(pl); }
-        ecrire("coches", {}); ecrire("ajouts", []); ecrire("extras", []); courses(); scrollTo(0, 0); toast("Liste vidée");
-      }
-    };
-  }
-
-  // Mode « en magasin » : écran allumé, très gros, seulement ce qui reste à prendre.
-  function magasin() {
-    document.body.classList.add("mode-magasin");
-    garderEcranAllume();
-    const coches = lire("coches", {});
-    const lignes = calculerListe();
-    const reste = lignes.filter((l) => !coches[l.cle]), pris = lignes.filter((l) => coches[l.cle]);
-    app.innerHTML = `
-      <section class="magasin">
-        <div class="magasin-haut">
-          <a class="bouton-rond" href="#/courses" aria-label="Quitter le mode magasin">${ICONE_FERMER}</a>
-          <div><strong>${reste.length ? `Encore ${reste.length} article${reste.length > 1 ? "s" : ""}` : "C'est tout bon !"}</strong>
-          <div class="progression"><div style="width:${lignes.length ? (pris.length / lignes.length) * 100 : 100}%"></div></div></div>
-        </div>
-        ${reste.length ? RAYONS.map((ry) => {
-          const l = reste.filter((x) => x.rayon === ry.id).sort((a, b) => a.nom.localeCompare(b.nom));
-          return l.length ? `<h3 class="rayon">${ry.titre}</h3>${l.map((x) => `
-            <button class="article" data-cle="${esc(x.cle)}"><span class="coche" aria-hidden="true"></span>
-              <span class="nom">${esc(maj(x.nom))}${x.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
-              ${x.q ? `<span class="qte">${formatQte(x.q, x.u, 1)}</span>` : ""}</button>`).join("")}` : "";
-        }).join("") : `<div class="magasin-fini"><p>🎉</p><p>Tout est dans le panier.</p><a class="gros-bouton" href="#/courses">Retour à ma liste</a></div>`}
-        ${pris.length ? `<details class="deja-pris"><summary>Déjà dans le panier (${pris.length})</summary>
-          ${pris.map((x) => `<button class="article pris" data-cle="${esc(x.cle)}"><span class="coche" aria-hidden="true"></span><span class="nom">${esc(maj(x.nom))}</span></button>`).join("")}
-        </details>` : ""}
-      </section>`;
-    app.querySelectorAll(".article").forEach((b) => (b.onclick = () => {
-      const co = lire("coches", {}), cle = b.dataset.cle;
-      if (co[cle]) delete co[cle]; else co[cle] = true;
-      ecrire("coches", co);
-      if (navigator.vibrate) navigator.vibrate(30);
-      b.classList.add("part");
-      setTimeout(() => garderPosition(magasin), 220);
-    }));
-  }
-
   /* ================= Sauvegarde ================= */
-  const CLES_SAUVEGARDE = ["profil", "planning", "avis", "favoris", "coches", "extras", "ajouts", "portionsRecette", "alcool", "questionsIgnorees", "theme"];
+  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme"];
   async function sauvegarder() {
     const donnees = { appli: "cuisine", version: 1, date: new Date().toISOString(), donnees: {} };
     CLES_SAUVEGARDE.forEach((k) => { const v = localStorage.getItem(k); if (v != null) donnees.donnees[k] = v; });
@@ -1154,7 +1428,7 @@
         const date = d.date ? new Date(d.date).toLocaleDateString("fr-FR") : "?";
         if (!confirm(`Remplacer tes données actuelles par la sauvegarde du ${date} ?`)) return;
         CLES_SAUVEGARDE.forEach((k) => { if (k in d.donnees) localStorage.setItem(k, d.donnees[k]); else localStorage.removeItem(k); });
-        appliquerTheme(); toast("Données récupérées ✓"); garderPosition(plus);
+        appliquerTheme(); toast("Données récupérées ✓"); garderPosition(reglagesPage);
       } catch (e) { alert("Ce fichier n'est pas une sauvegarde de l'appli Cuisine."); }
     };
     lecteur.readAsText(fichier);
@@ -1166,7 +1440,11 @@
       frigo: { titre: "Remplir mon frigo", sous: "Une liste type pour la semaine, avec les fruits et légumes de " + MOIS[moisActuel() - 1] + ".", items: frigoType() },
       saison: { titre: "De saison en " + MOIS[moisActuel() - 1], sous: "Meilleurs, moins chers, et pleins de goût en ce moment.", items: legumesDuMois(moisActuel()).map((l) => [l, "legumes"]).concat(fruitsDuMois(moisActuel()).map((f) => [f.endsWith("s") ? f : f + "s", "legumes"])) },
     }[type];
-    const aj = lire("ajouts", []);
+    if (!reglages()) { location.replace("#/reglages"); return; }
+    const lk = lundiCourses();
+    const lireAj = () => planDe(lk).ajouts || [];
+    const ecrireAj = (l) => { const p = plans()[lk]; p.ajouts = l; sauverPlan(lk, p); };
+    const aj = lireAj();
     const dedans = (n) => aj.some((a) => a.nom === n);
     app.innerHTML = `
       ${entete(conf.titre, conf.sous, "#/courses")}
@@ -1179,21 +1457,21 @@
         <a class="gros-bouton secondaire" href="#/courses" style="margin-top:20px">Voir ma liste</a>
       </section>`;
     app.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => {
-      const l = lire("ajouts", []), n = b.dataset.n;
-      ecrire("ajouts", l.some((a) => a.nom === n) ? l.filter((a) => a.nom !== n) : l.concat({ nom: n, rayon: b.dataset.r }));
+      const l = lireAj(), n = b.dataset.n;
+      ecrireAj(l.some((a) => a.nom === n) ? l.filter((a) => a.nom !== n) : l.concat({ nom: n, rayon: b.dataset.r }));
       garderPosition(() => coursesAjouter(type));
     }));
     document.getElementById("tout").onclick = () => {
-      const l = lire("ajouts", []);
+      const l = lireAj();
       conf.items.forEach(([n, r]) => { if (!l.some((a) => a.nom === n)) l.push({ nom: n, rayon: r }); });
-      ecrire("ajouts", l); toast("Ajouté à ta liste ✓"); garderPosition(() => coursesAjouter(type));
+      ecrireAj(l); toast("Ajouté à ta liste ✓"); garderPosition(() => coursesAjouter(type));
     };
   }
 
   /* ================= Guide frais / surgelé / boîte ================= */
   function guideLegumes() {
     app.innerHTML = `
-      ${entete("Frais, surgelé ou en boîte ?", "Comment cuire chaque légume, et lequel choisir.", "#/plus")}
+      ${entete("Frais, surgelé ou en boîte ?", "Comment cuire chaque légume, et lequel choisir.", "#/explorer")}
       <a class="carte-action" href="#/surgele-congele" style="margin-bottom:20px">
         <span class="carte-action-emoji" aria-hidden="true">❄️</span>
         <span><strong>Surgelé ou congelé ?</strong>Ce n'est pas pareil : on t'explique.</span>
@@ -1230,68 +1508,6 @@
       ${entete("Surgelé ou congelé ?", "Deux mots qu'on confond souvent.", "#/legumes")}
       <section class="bloc">${SURGELE_CONGELE.map((s) => `<div class="carte-info"><h2>${esc(s.titre)}</h2><p>${esc(s.texte)}</p></div>`).join("")}</section>`;
   }
-
-  /* ================= Plus ================= */
-  const ASSIETTE_SVG = `
-    <svg class="assiette-svg" viewBox="0 0 200 200" aria-hidden="true">
-      <circle cx="100" cy="100" r="96" class="bord"/>
-      <path d="M100 100 L100 18 A82 82 0 0 0 100 182 Z" class="leg"/>
-      <path d="M100 100 L100 18 A82 82 0 0 1 182 100 Z" class="pro"/>
-      <path d="M100 100 L182 100 A82 82 0 0 1 100 182 Z" class="fec"/>
-      <text x="58" y="106">Légumes</text><text x="141" y="70">Protéine</text><text x="141" y="138">Féculent</text>
-    </svg>`;
-  let conseilIndex = null;
-  function plus() {
-    if (conseilIndex == null) conseilIndex = conseilDuJour();
-    const c = CONSEILS[conseilIndex];
-    const lien = (href, emoji, t, s) => `<a class="ligne-menu" href="${href}"><span class="emoji">${emoji}</span><span><strong>${t}</strong>${s ? `<small>${s}</small>` : ""}</span>${ICONE_CHEVRON}</a>`;
-    app.innerHTML = `
-      ${entete("Plus", "Outils, conseils et réglages.")}
-      <nav class="menu">
-        ${lien("#/favoris", "❤️", "Mes favoris", favoris().length + " recette" + (favoris().length > 1 ? "s" : ""))}
-        ${lien("#/frigo", "🧊", "Avec ce que j'ai dans le frigo", "Coche, je propose")}
-        ${lien("#/legumes", "🥦", "Frais, surgelé ou en boîte ?", "Cuisson et comparaison, légume par légume")}
-        ${lien("#/surgele-congele", "❄️", "Surgelé ou congelé ?", "")}
-        ${lien("#/courses/frigo", "🧺", "Remplir mon frigo", "La liste type pour la semaine")}
-        ${lien("#/c/bebe", "👶", "Bébé", "Purées de diversification")}
-        ${lien("#/gouts", "🍽️", "Mes goûts", "Enfants, aliments évités, végé…")}
-      </nav>
-      <section class="bloc">
-        <h2>Le conseil du jour</h2>
-        <div class="carte-conseil">${ASSIETTE_SVG}<h2>${esc(c.titre)}</h2><p>${esc(c.texte)}</p></div>
-        <button class="gros-bouton secondaire" id="autre">Un autre conseil</button>
-      </section>
-      <section class="bloc">
-        <h2>Affichage</h2>
-        <div class="segment" role="group" aria-label="Thème">
-          ${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([v, t]) => `<button data-theme-choix="${v}" class="${(localStorage.getItem("theme") || "auto") === v ? "oui" : ""}">${t}</button>`).join("")}
-        </div>
-      </section>
-      <section class="bloc">
-        <h2>Hors ligne</h2>
-        <div class="telechargement">
-          <p id="etat-photos" style="margin:0">Photos gardées : …</p>
-          <button class="gros-bouton secondaire" id="tout-telecharger" style="width:auto;padding:0 20px">Tout télécharger</button>
-        </div>
-      </section>
-      <section class="bloc">
-        <h2>Sauvegarde</h2>
-        <p class="aide">Tes goûts, ta semaine, tes favoris et ta liste. Garde le fichier (dans Drive, tes mails…) pour tout récupérer sur un nouveau téléphone.</p>
-        <button class="gros-bouton" id="sauver">💾 Sauvegarder mes données</button>
-        <label class="gros-bouton secondaire" style="margin-top:12px">📂 Récupérer une sauvegarde<input type="file" id="fichier-sauvegarde" accept="application/json,.json" hidden></label>
-      </section>
-      <p class="credits"><a href="#/credits">Crédits photos</a> · Sans pub, sans compte. Tout reste dans ton téléphone.</p>`;
-    document.getElementById("sauver").onclick = sauvegarder;
-    document.getElementById("fichier-sauvegarde").onchange = (e) => { const f = e.target.files[0]; if (f) restaurer(f); e.target.value = ""; };
-    majPhotos();
-    document.getElementById("tout-telecharger").onclick = toutTelecharger;
-    app.querySelectorAll("[data-theme-choix]").forEach((b) => (b.onclick = () => {
-      if (b.dataset.themeChoix === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", b.dataset.themeChoix);
-      appliquerTheme(); garderPosition(plus);
-    }));
-    document.getElementById("autre").onclick = () => { conseilIndex = (conseilIndex + 1) % CONSEILS.length; garderPosition(plus); };
-  }
-
   /* ================= Photos hors ligne ================= */
   const toutesPhotos = () => [...new Set(R.map((r) => r.photo).concat(LEGUMES.map((l) => l.photo)))];
   async function photosGardees() {
@@ -1317,7 +1533,7 @@
   function credits() {
     const tous = R.map((r) => [r.titre, CREDITS[r.id]]).concat(LEGUMES.map((l) => [l.nom, CREDITS["leg-" + l.id]]));
     app.innerHTML = `
-      ${entete("Crédits photos", "Photos libres de droits (Wikimedia Commons, Flickr), réduites pour l'appli.", "#/plus")}
+      ${entete("Crédits photos", "Photos libres de droits (Wikimedia Commons, Flickr), réduites pour l'appli.", "#/reglages")}
       <section class="bloc">
         <ul class="liste-credits">
           ${tous.filter(([, c]) => c).map(([t, c]) => `<li><strong>${esc(t)}</strong><br>${esc(c.auteur)} · <a href="${c.page}" target="_blank" rel="noopener">${esc(c.licence)}</a></li>`).join("")}
@@ -1328,9 +1544,12 @@
   /* ================= Navigation ================= */
   function router() {
     const brut = location.hash.replace(/^#\/?/, "");
-    const h = brut.split("/");
+    const [chemin, requete] = brut.split("?");
+    const h = chemin.split("/");
     document.body.classList.remove("mode-etape", "mode-magasin");
+    document.querySelectorAll(".feuille-fond").forEach((f) => f.remove());
     etapeAffichee = null;
+    if (!(h[0] === "courses" && h[1] === "magasin")) sessionStorage.removeItem("rayonMagasin");
     let onglet = "accueil";
     const page = (f, o) => { libererEcran(); if (o) onglet = o; f(); scrollTo(0, 0); sessionStorage.setItem("retour", "#/" + brut); };
 
@@ -1338,23 +1557,26 @@
       const r = parId(h[1]);
       if (h[2] === "fin") bravo(r);
       else if (h[2]) etape(r, Math.min(Math.max(1, Number(h[2]) || 1), r.etapes.length));
-      else { libererEcran(); fiche(r); }
+      else { libererEcran(); fiche(r, Number(new URLSearchParams(requete || "").get("n")) || 0); }
       onglet = null;
-    } else if (h[0] === "c" && COLL[h[1]]) page(() => categorie(COLL[h[1]]));
-    else if (h[0] === "recherche") page(recherche);
-    else if (h[0] === "frigo") page(frigo);
-    else if (h[0] === "favoris") page(pageFavoris, "plus");
+    } else if (h[0] === "c" && COLL[h[1]]) page(() => categorie(COLL[h[1]]), "explorer");
+    else if (h[0] === "recherche") page(recherche, "explorer");
+    else if (h[0] === "frigo") page(frigo, "explorer");
+    else if (h[0] === "favoris") page(pageFavoris, "explorer");
     else if (h[0] === "courses" && h[1] === "magasin") page(magasin, "courses");
     else if (h[0] === "courses" && h[1]) page(() => coursesAjouter(h[1]), "courses");
     else if (h[0] === "courses") page(courses, "courses");
     else if (h[0] === "semaine") page(semainePage, "semaine");
-    else if (h[0] === "gouts") page(gouts, "semaine");
-    else if (h[0] === "legumes" && h[1] && LEGUMES.find((l) => l.id === h[1])) page(() => ficheLegume(LEGUMES.find((l) => l.id === h[1])), "plus");
-    else if (h[0] === "legumes") page(guideLegumes, "plus");
-    else if (h[0] === "surgele-congele") page(surgeleCongele, "plus");
-    else if (h[0] === "plus" || h[0] === "conseil") page(plus, "plus");
-    else if (h[0] === "credits") page(credits, "plus");
+    else if (h[0] === "reglages" || h[0] === "gouts") page(reglagesPage, "explorer");
+    else if (h[0] === "legumes" && h[1] && LEGUMES.find((l) => l.id === h[1])) page(() => ficheLegume(LEGUMES.find((l) => l.id === h[1])), "explorer");
+    else if (h[0] === "legumes") page(guideLegumes, "explorer");
+    else if (h[0] === "surgele-congele") page(surgeleCongele, "explorer");
+    else if (h[0] === "saison") page(saisonPage, "explorer");
+    else if (h[0] === "recettes") page(toutesRecettes, "explorer");
+    else if (h[0] === "explorer" || h[0] === "plus") page(explorer, "explorer");
+    else if (h[0] === "credits") page(credits, "explorer");
     else page(accueil);
+    document.body.classList.toggle("sans-onglets", !reglages());
     document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("actif", a.dataset.tab === onglet));
   }
   addEventListener("hashchange", () => { document.querySelectorAll(".toast").forEach((t) => t.remove()); router(); });
