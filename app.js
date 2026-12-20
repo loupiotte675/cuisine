@@ -143,7 +143,116 @@
     if (u && v > 1 && /^(boîte|boite|poignée|tranche|gousse|sachet|pot|brique|feuille|botte|pincée|verre|tasse|bocal|barquette)$/.test(u)) u += "s";
     return u ? n + " " + u : n;
   }
-  const qteLigne = (l) => (l.parts ? l.parts.map((x) => formatQte(x.q, x.u, 1)).join(" + ") : l.q ? formatQte(l.q, l.u, 1) : "");
+  const qteLigne = (l) => (l.txt != null ? l.txt : l.parts ? l.parts.map((x) => formatQte(x.q, x.u, 1)).join(" + ") : l.q ? formatQte(l.q, l.u, 1) : "");
+  /* ================= Quantités qu'on trouve en magasin ================= */
+  // On additionne tout dans une unité de base, puis on arrondit au paquet vendu.
+  function totaux(l) {
+    const t = { g: 0, cl: 0, pc: 0, cas: 0, cac: 0, poignee: 0, tranche: 0, rondelle: 0, autre: 0 };
+    (l.parts || [{ q: l.q, u: l.u }]).forEach(({ q, u }) => {
+      const v = norm(u || "").replace(/s$/, "");
+      if (v === "g") t.g += q; else if (v === "kg") t.g += q * 1000;
+      else if (v === "cl") t.cl += q; else if (v === "l" || v === "litre") t.cl += q * 100;
+      else if (v === "c. a soupe") t.cas += q; else if (v === "c. a cafe") t.cac += q;
+      else if (v === "poignee") t.poignee += q; else if (v === "tranche") t.tranche += q;
+      else if (v === "rondelle") t.rondelle += q; else if (v === "noisette") t.g += q * 10;
+      else if (v === "carre") t.g += q * 5; else if (v === "trait") t.cl += q;
+      else if (v === "" || v === "boite" || v === "portion" || v === "gousse" || v === "sachet") t.pc += q;
+      else t.autre += q;
+    });
+    return t;
+  }
+  const paquets = (total, taille, un, plusieurs) => { const n = Math.max(1, Math.ceil(total / taille - 0.001)); return n === 1 ? "1 " + un : n + " " + (plusieurs || un); };
+  const poids = (g, pas) => { const v = Math.max(pas, Math.ceil(g / pas - 0.001) * pas); return v >= 1000 ? String(Math.round(v / 100) / 10).replace(".", ",") + " kg" : v + " g"; };
+  const pieces = (n, mot) => { const k = Math.max(1, Math.ceil(n - 0.001)); return mot ? k + " " + mot : String(k); };
+  // [mots du nom, règle] : la règle reçoit les totaux et renvoie le texte, ou { placard: true, txt }.
+  const ACHATS = [
+    [/^beurre/, () => ({ placard: true, txt: "1 plaquette" })],
+    [/^(ail|gousse)/, () => "1 tête"],
+    [/oeufs?$/, (t) => (t.pc <= 6 ? "1 boîte de 6" : paquets(t.pc, 12, "boîte de 12", "boîtes de 12"))],
+    [/^radis/, (t) => paquets(t.pc, 15, "botte", "bottes")],
+    [/biscuits/, (t) => paquets(t.pc, 24, "paquet", "paquets")],
+    [/petits oeufs/, () => "1 sachet"],
+    [/lasagnes/, () => "1 boîte"],
+    [/fromage fondu/, (t) => paquets(t.pc, 8, "boîte", "boîtes")],
+    [/huile|cacao|ras el|sucre|chapelure|maizena|mayonnaise|bouillon|levure|badiane|cannelle|cafe$|gelatine|sauce soja|moutarde/, () => ({ placard: true, txt: "" })],
+    [/ciboulette|persil|menthe|romarin|basilic|coriandre|aneth/, () => "1 bouquet"],
+    [/gingembre/, () => "1 morceau"],
+    [/^salade/, (t) => (t.poignee ? paquets(t.poignee, 6, "salade", "salades") : pieces(t.pc, ""))],
+    [/mache|jeunes pousses/, (t) => paquets(t.poignee + t.g / 30, 4, "sachet", "sachets")],
+    [/carottes rapees/, (t) => paquets(t.poignee, 4, "barquette", "barquettes")],
+    [/epinards frais/, (t) => paquets(t.g + t.poignee * 30, 200, "sachet (200 g)", "sachets (200 g)")],
+    [/^brocoli/, (t) => pieces(t.pc + t.g / 400)],
+    [/^chou-fleur/, (t) => pieces(t.pc + t.g / 800)],
+    [/^courge/, (t) => pieces(t.pc + t.g / 1000)],
+    [/^courgette/, (t) => pieces(t.pc + t.g / 200)],
+    [/^patates? douces?/, (t) => pieces(t.pc + t.g / 300)],
+    [/^carottes?$/, (t) => (t.g ? poids(t.g + t.pc * 100, 500) : pieces(t.pc))],
+    [/^pommes de terre/, (t) => (t.g ? poids(t.g + t.pc * 150, 1000) : pieces(t.pc))],
+    [/tomates cerises/, (t) => paquets(t.pc + t.g / 12, 20, "barquette (250 g)", "barquettes (250 g)")],
+    [/^tomates$/, (t) => (t.g ? poids(t.g + t.pc * 120, 500) : pieces(t.pc))],
+    [/champignons/, (t) => (t.g ? paquets(t.g + t.pc * 20, 250, "barquette (250 g)", "barquettes (250 g)") : paquets(t.pc, 12, "barquette (250 g)", "barquettes (250 g)"))],
+    [/^(cerises|fraises)$/, (t) => paquets(t.g, 500, "barquette (500 g)", "barquettes (500 g)")],
+    [/^concombre/, (t) => pieces(t.pc + t.rondelle / 20)],
+    [/^oranges/, (t) => pieces(t.pc + t.cl / 8 + t.rondelle / 8)],
+    [/^pamplemousse/, (t) => pieces(t.pc + t.cl / 15)],
+    [/^citron/, (t) => pieces(t.pc + t.autre)],
+    [/tomates concassees/, (t) => paquets(t.pc * 400 + t.g + t.cas * 15, 400, "boîte (400 g)", "boîtes (400 g)")],
+    [/coulis de tomate|sauce tomate/, () => "1 bocal"],
+    [/\(boite\)|^petite boite|thon au naturel/, (t) => paquets(t.pc + t.cas / 6 + t.g / 140, 1, "boîte", "boîtes")],
+    [/sirop|rhum|vodka|gin$|tequila|curacao|cointreau|aperol|prosecco|cremant|vin rouge|cassis/, () => "1 bouteille"],
+    [/lait de coco/, (t) => paquets(t.cl, 40, "boîte (40 cl)", "boîtes (40 cl)")],
+    [/^lait$/, (t) => paquets(t.cl, 100, "bouteille (1 L)", "bouteilles (1 L)")],
+    [/creme/, (t) => paquets(t.cl + t.cas * 1.5, 20, "pot (20 cl)", "pots (20 cl)")],
+    [/^jus|eau gazeuse|limonade|tonic|ginger beer/, (t) => paquets(t.cl, 100, "bouteille (1 L)", "bouteilles (1 L)")],
+    [/riz cuit/, (t) => pieces(t.pc, t.pc > 1 ? "sachets" : "sachet")],
+    [/pates|spaghetti|riz|semoule|lentilles corail|lentilles vertes|flocons d'avoine|muesli|maïs a pop|mais a pop/, (t) => paquets(t.g + t.cas * 10, 500, "paquet (500 g)", "paquets (500 g)")],
+    [/nouilles/, (t) => paquets(t.g + t.pc * 80, 250, "paquet (250 g)", "paquets (250 g)")],
+    [/gnocchis/, (t) => paquets(t.g, 500, "paquet (500 g)", "paquets (500 g)")],
+    [/chocolat .*patissier/, (t) => paquets(t.g, 200, "tablette (200 g)", "tablettes (200 g)")],
+    [/pepites/, (t) => paquets(t.g + t.poignee * 30, 100, "sachet (100 g)", "sachets (100 g)")],
+    [/noix|pistaches|dattes|raisins secs|speculoos|corn flakes|chataignes/, (t) => paquets(t.g + t.poignee * 25 + t.cas * 10, 250, "paquet", "paquets")],
+    [/beurre de cacahuete|olives|cornichons/, () => "1 pot"],
+    [/filets de poisson/, (t) => paquets(t.g + t.pc * 120, 400, "boîte (400 g)", "boîtes (400 g)")],
+    [/surgele/, (t) => paquets(t.g + t.poignee * 50 + t.pc * 120, 1000, "sachet (1 kg)", "sachets (1 kg)")],
+    [/fromage blanc/, (t) => paquets(t.g + t.cas * 30, 500, "pot (500 g)", "pots (500 g)")],
+    [/fromage frais/, (t) => paquets(t.g + t.cas * 30 + t.pc * 30, 150, "pot (150 g)", "pots (150 g)")],
+    [/rape|parmesan/, (t) => paquets(t.g + t.cas * 10, 200, "sachet (200 g)", "sachets (200 g)")],
+    [/ricotta|mascarpone/, (t) => paquets(t.g + t.cas * 30, 250, "pot (250 g)", "pots (250 g)")],
+    [/feta|chevre/, (t) => paquets(t.g + t.rondelle * 30 + t.pc * 180, 200, "paquet", "paquets")],
+    [/mozzarella/, (t) => pieces(t.pc + t.g / 125, t.pc + t.g / 125 > 1 ? "boules" : "boule")],
+    [/lardons|des de jambon/, (t) => paquets(t.g, 150, "barquette (150 g)", "barquettes (150 g)")],
+    [/crevettes/, (t) => paquets(t.g, 200, "barquette (200 g)", "barquettes (200 g)")],
+    [/emince/, (t) => paquets(t.g, 150, "barquette (150 g)", "barquettes (150 g)")],
+    [/boeuf hache/, (t) => poids(t.g, 250)],
+    [/boeuf a braiser/, (t) => poids(t.g, 250)],
+    [/blancs de poulet/, (t) => pieces(t.pc + t.g / 150)],
+    [/jambon|saumon fume|fromage en tranches|cheddar|raclette|blanc de poulet/, (t) => paquets(t.tranche + t.pc, 4, "paquet de 4 tranches", "paquets de 4 tranches")],
+    [/^pain de mie/, () => "1 paquet"],
+    [/^pain complet|^baguette/, (t) => paquets(t.tranche + t.pc, 12, "pain", "pains")],
+    [/pains a burger|muffins anglais|bagels/, (t) => paquets(t.pc, 4, "paquet de 4", "paquets de 4")],
+    [/tortilla|wrap|galettes|crepes/, (t) => paquets(t.pc, 6, "paquet", "paquets")],
+    [/yaourt|compote/, (t) => paquets(t.pc, 4, "pack de 4", "packs de 4")],
+    [/steaks haches/, (t) => paquets(t.pc, 2, "barquette de 2", "barquettes de 2")],
+    [/saucisses/, (t) => paquets(t.pc, 4, "paquet de 4", "paquets de 4")],
+    [/^pate /, (t) => pieces(t.pc, t.pc > 1 ? "rouleaux" : "rouleau")],
+  ];
+  // Texte « en magasin » d'une ligne de courses (et rayon « chez toi » pour les produits de base).
+  function enMagasin(l) {
+    if (l.rayon === "placard" || l.cdm || l.ajout || l.bonus != null) return;
+    const n = norm(l.nom), t = totaux(l);
+    const regle = ACHATS.find(([re]) => re.test(n));
+    let r = regle ? regle[1](t) : null;
+    if (r && typeof r === "object") { l.rayon = "placard"; l.txt = r.txt; return; }
+    if (r == null) {
+      // Par défaut : pièces arrondies à l'unité, poids arrondis, le reste « 1 paquet ».
+      if (t.g && !t.pc) r = l.rayon === "legumes" ? poids(t.g, 100) : poids(t.g, 50);
+      else if (t.cl && !t.pc) r = "1 bouteille";
+      else if (t.pc && !t.g && !t.cl && !t.cas && !t.cac && !t.poignee && !t.tranche) r = pieces(t.pc);
+      else r = "1 paquet";
+    }
+    l.txt = r;
+  }
+
   const ingredientsDe = (r, avecAlcool) => r.ingredients.filter((i) => !i.seulement || (i.seulement === "alcool") === !!avecAlcool);
   const legumeDe = (i) => { const t = norm(i.nom + " " + (i.achat || "")); return LEGUMES.find((l) => l.mots.some((m) => t.includes(norm(m)))); };
 
@@ -906,7 +1015,7 @@
     const parNom = {};
     Object.values(lignes).forEach((l) => {
       if (l.rayon === "placard" || l.cdm || l.ajout || l.bonus != null) return;
-      const k = norm(l.nom).replace(/\s*\(.*\)$/, "").replace(/s$/, "");
+      const k = norm(l.nom).replace(/\s*\(.*\)$/, "").replace(/[sx]$/, "");
       const premier = parNom[k];
       if (!premier) { parNom[k] = l; return; }
       premier.parts = premier.parts || [{ q: premier.q, u: premier.u }];
@@ -916,6 +1025,7 @@
       l.sources.forEach((s) => premier.sources.push(s));
       delete lignes[l.cle];
     });
+    Object.values(lignes).forEach(enMagasin);
     return Object.values(lignes);
   }
   const jourCourt = (date) => maj(JOURS[depuisCle(date).getDay()]).slice(0, 3) + ".";
@@ -999,7 +1109,8 @@
     const slotsDuJour = SLOTS.filter((s) => jour && jour.repas[s.id]);
     const actuel = slotsDuJour.find((s) => !slotPasse(auj, s.id));
     const demain = plusJours(auj, 1), rd = h >= 20 ? repasDuJour(demain) : null;
-    const lk = lundiCourses(), pc = planDe(lk), lignes = listeDuPlan(pc).filter((l) => l.rayon !== "placard");
+    const lk = lundiCourses(), pc = planDe(lk), lignes = trierListe(pc).aAcheter;
+    const vite = stock().filter(urgent);
     const reste = lignes.filter((l) => !pc.coches[l.cle]).length;
     const fe = feteEnCours();
     app.innerHTML = `
@@ -1010,6 +1121,7 @@
           ${badgeSemaine(plan.type)}
         </div>
       </header>
+      ${vite.length ? `<section class="bloc"><a class="carte-vite" href="#/stock"><span class="cl-emoji">⏰</span><span><strong>À finir vite</strong>${vite.slice(0, 3).map((s) => `${esc(maj(s.nom))} (${texteDate(s.date).toLowerCase()})`).join(", ")}${vite.length > 3 ? "…" : ""}</span>${ICONE_CHEVRON}</a></section>` : ""}
       <section class="bloc-jour">
         <h2 class="titre-section">Aujourd'hui je mange</h2>
         ${slotsDuJour.map((s) => repasCarte(jour, s, actuel && s.id === actuel.id, true)).join("")}
@@ -1023,11 +1135,11 @@
           <span class="progression"><span style="width:${lignes.length ? ((lignes.length - reste) / lignes.length) * 100 : 100}%"></span></span></span>
           ${ICONE_CHEVRON}
         </a>
-        ${reste ? `<a class="gros-bouton" href="#/courses/magasin" style="margin-top:12px">🛒 Je suis au magasin</a>` : ""}
+        ${reste ? `<a class="gros-bouton" href="#/courses/magasin" style="margin-top:12px">🛒 Je suis chez ${titreMag(magActuel())}</a>` : ""}
       </section>
       <nav class="raccourcis-accueil" aria-label="Raccourcis">
         <a href="#/c/flemme"><span>😴</span>Flemme</a>
-        <a href="#/frigo"><span>🧊</span>Mon frigo</a>
+        <a href="#/stock"><span>📦</span>Mon stock</a>
         <a href="#/c/fetes"><span>${fe ? fe.emoji : "🎉"}</span>${fe ? fe.titre : "Fêtes"}</a>
         <a href="#/explorer"><span>📚</span>Tout voir</a>
       </nav>
@@ -1150,6 +1262,12 @@
           ${ec.length ? `<p class="aide">Touche ✕ pour qu'un repas puisse revenir.</p>${ec.map((id) => `<div class="ecarte"><span><strong>${esc(parId(id).titre)}</strong><small>${e[id] === "pasReussi" ? "😣 Ne m'a pas réussi" : "👎 Je n'aime pas"}</small></span><button data-retablir="${id}" aria-label="Rétablir">✕</button></div>`).join("")}` : `<p class="aide">Aucun pour l'instant. Utilise « Ça m'a pas réussi » ou « J'aime pas » sous un repas.</p>`}
         </section>
         <section class="bloc">
+          <h2>Mes magasins</h2>
+          <p class="aide">L'ordre des rayons quand tu entres dans le magasin. Touche ↑ ou ↓ pour le changer.</p>
+          ${MAGASINS.map((m) => `<h3 class="rayon">🏬 ${m.titre}</h3>${ordreRayons(m.id).map((ry, k, l) => `<div class="ecarte"><span><strong>${k + 1}. ${ry.emoji} ${ry.titre}</strong></span>${k ? `<button data-monter="${m.id}|${k}" aria-label="Monter">↑</button>` : ""}${k < l.length - 1 ? `<button data-descendre="${m.id}|${k}" aria-label="Descendre">↓</button>` : ""}</div>`).join("")}
+            ${(mags().absents[m.id] || []).length ? `<p class="aide" style="margin-top:10px">Pas trouvé chez ${m.titre} : ${(mags().absents[m.id]).map((x) => `<button class="puce non" data-retirer-absent="${m.id}|${esc(x)}">✕ ${esc(maj(x))}</button>`).join(" ")}</p>` : ""}`).join("")}
+        </section>
+        <section class="bloc">
           <h2>Affichage</h2>
           <div class="segment" role="group" aria-label="Thème">
             ${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([v, t]) => `<button data-theme-choix="${v}" class="${(localStorage.getItem("theme") || "auto") === v ? "oui" : ""}">${t}</button>`).join("")}
@@ -1182,6 +1300,10 @@
         location.hash = "#/";
       };
       if (!premiere) {
+        const deplacer = (v, d) => { const [id, k] = v.split("|"); const m = mags(); const o = ordreRayons(id).map((r) => r.id); const i = Number(k); [o[i], o[i + d]] = [o[i + d], o[i]]; m.ordre[id] = o; sauverMags(m); garderPosition(dessiner); };
+        app.querySelectorAll("[data-monter]").forEach((b) => (b.onclick = () => deplacer(b.dataset.monter, -1)));
+        app.querySelectorAll("[data-descendre]").forEach((b) => (b.onclick = () => deplacer(b.dataset.descendre, 1)));
+        app.querySelectorAll("[data-retirer-absent]").forEach((b) => (b.onclick = () => { const [id, x] = b.dataset.retirerAbsent.split("|"); const m = mags(); m.absents[id] = m.absents[id].filter((y) => y !== x); sauverMags(m); garderPosition(dessiner); }));
         app.querySelectorAll("[data-retablir]").forEach((b) => (b.onclick = () => { const x = ecartes(); delete x[b.dataset.retablir]; ecrire("ecartes", x); toast("Il pourra revenir ✓"); garderPosition(dessiner); }));
         app.querySelectorAll("[data-theme-choix]").forEach((b) => (b.onclick = () => {
           if (b.dataset.themeChoix === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", b.dataset.themeChoix);
@@ -1202,8 +1324,7 @@
     if (!reglages()) { location.replace("#/reglages"); return; }
     const quand = lireS("semaineCourses", new Date().getDay() === 0 ? "prochaine" : "cette");
     const lk = lundiCourses(), pl = planDe(lk), coches = pl.coches || {};
-    const lignes = listeDuPlan(pl);
-    const aAcheter = lignes.filter((l) => l.rayon !== "placard"), placard = lignes.filter((l) => l.rayon === "placard");
+    const { aAcheter, placard, dejaStock, ailleurs } = trierListe(pl), ici = magActuel();
     const faits = aAcheter.filter((l) => coches[l.cle]).length;
     const ligneHTML = (l) => `
       <li class="article-ligne" data-ligne="${esc(l.cle)}">
@@ -1223,14 +1344,19 @@
       ${entete("Mes courses", aAcheter.length ? `${faits} sur ${aAcheter.length} dans le panier` : "Rien à acheter")}
       <div class="bloc-sem">${segmentSemaine("semaineCourses", quand)}</div>
       <p class="sous-section" style="margin:6px 20px 0">Semaine du ${deb.getDate()} ${MOIS[deb.getMonth()]} · ${pl.type === "copine" ? "💛 chez ta copine : tes petits-déj + le coup de main" : "🏠 chez toi : tous tes repas"}</p>
+      <div class="bloc-sem"><p class="sous-section" style="margin:10px 0 6px">Je vais chez</p><div class="segment deux" role="group" aria-label="Magasin">${MAGASINS.map((m) => `<button data-mag="${m.id}" class="${ici === m.id ? "oui" : ""}">🏬 ${m.titre}</button>`).join("")}</div></div>
       <section class="bloc">
-        ${aAcheter.length - faits ? `<a class="gros-bouton" href="#/courses/magasin">🛒 Je suis au magasin</a>` : ""}
+        ${aAcheter.length - faits ? `<a class="gros-bouton" href="#/courses/magasin">🛒 Je suis chez ${titreMag(ici)}</a>` : ""}
         <p class="astuce">👈 Un article ne te plaît pas ? Glisse-le vers la gauche : je le remplace et j'adapte le repas.</p>
-        ${RAYONS.filter((ry) => ry.id !== "placard").map((ry) => {
+        ${ordreRayons(ici).map((ry) => {
           const l = aAcheter.filter((x) => x.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom));
           return l.length ? `<h3 class="rayon">${ry.emoji} ${ry.titre}</h3><ul class="liste-courses">${l.map(ligneHTML).join("")}</ul>` : "";
         }).join("")}
       </section>
+      ${dejaStock.length ? `<section class="bloc"><details class="placard"><summary>📦 Déjà dans ton stock (${dejaStock.length})</summary><p class="aide">Tu en as chez toi, je ne les compte pas. Il t'en faut plus ? Touche « J'en rachète ».</p>
+        ${dejaStock.map((l) => `<div class="ecarte"><span><strong>${esc(maj(l.nom))}</strong><small>Stock : ${esc(l.stock.nom)} · ${l.stock.n} · ${texteDate(l.stock.date)}</small></span><button class="petit-bouton" data-forcer="${esc(l.cle)}">J'en rachète</button></div>`).join("")}</details></section>` : ""}
+      ${ailleurs.length ? `<section class="bloc"><details class="placard"><summary>🏬 Plutôt chez ${titreMag(autreMag(ici))} (${ailleurs.length})</summary><p class="aide">Pas trouvé chez ${titreMag(ici)} la dernière fois. Touche ✕ s'il y en a finalement.</p>
+        ${ailleurs.map((l) => `<div class="ecarte"><span><strong>${esc(maj(l.nom))}</strong><small>${qteLigne(l)}</small></span><button data-absent="${esc(l.nom)}" aria-label="Il y en a ici">✕</button></div>`).join("")}</details></section>` : ""}
       <section class="bloc bonus">
         <h2>🎁 Mon bonus plaisir</h2>
         <p class="aide">1 ou 2 trucs que tu choisis librement, sans culpabiliser.</p>
@@ -1249,6 +1375,9 @@
       </section>`;
     const maj2 = (f) => { const p = plans()[lk]; f(p); sauverPlan(lk, p); };
     app.querySelectorAll("[data-sem]").forEach((b) => (b.onclick = () => { ecrireS("semaineCourses", b.dataset.sem); courses(); }));
+    app.querySelectorAll("[data-mag]").forEach((b) => (b.onclick = () => { const m = mags(); m.actuel = b.dataset.mag; sauverMags(m); garderPosition(courses); }));
+    app.querySelectorAll("[data-forcer]").forEach((b) => (b.onclick = () => { maj2((p) => { p.forcer = p.forcer || {}; p.forcer[b.dataset.forcer] = true; }); toast("Remis dans ta liste ✓"); garderPosition(courses); }));
+    app.querySelectorAll("[data-absent]").forEach((b) => (b.onclick = () => { basculerAbsent(b.dataset.absent, ici); toast("Remis dans ta liste ✓"); garderPosition(courses); }));
     app.querySelectorAll(".liste-courses input").forEach((c) => (c.onchange = () => {
       maj2((p) => { if (c.checked) p.coches[c.dataset.cle] = true; else delete p.coches[c.dataset.cle]; });
       if (c.checked && navigator.vibrate) navigator.vibrate(20);
@@ -1294,8 +1423,8 @@
     garderEcranAllume();
     const lk = lundiCourses(), pl = planDe(lk); if (!pl) { location.replace("#/reglages"); return; }
     const coches = pl.coches || {};
-    const lignes = listeDuPlan(pl).filter((l) => l.rayon !== "placard");
-    const etapes = RAYONS.filter((ry) => lignes.some((l) => l.rayon === ry.id));
+    const ici = magActuel(), lignes = trierListe(pl).aAcheter;
+    const etapes = ordreRayons(ici).filter((ry) => lignes.some((l) => l.rayon === ry.id));
     let idx = lireS("rayonMagasin", -1);
     if (idx < 0 || idx >= etapes.length) { idx = etapes.findIndex((ry) => lignes.some((l) => l.rayon === ry.id && !coches[l.cle])); if (idx < 0) idx = etapes.length; }
     const fini = idx >= etapes.length;
@@ -1308,26 +1437,37 @@
       <section class="magasin">
         <div class="magasin-haut">
           <a class="bouton-rond" href="#/courses" aria-label="Quitter le mode magasin">${ICONE_FERMER}</a>
+          <span class="gps-mag">${titreMag(ici)}</span>
           <div class="gps-points">${etapes.map((e, k) => `<span class="${k < idx ? "fait" : k === idx ? "ici" : ""}" title="${esc(e.titre)}">${e.emoji}</span>`).join("")}</div>
         </div>
         ${fini ? `<div class="magasin-fini"><p>🎉</p><p>${resteTotal ? `Parcours terminé. Il reste ${resteTotal} article${resteTotal > 1 ? "s" : ""} non cochés.` : "Tout est dans le panier !"}</p>
           ${resteTotal ? `<button class="gros-bouton secondaire" data-aller="0">Revoir les rayons</button>` : ""}
-          <a class="gros-bouton" href="#/" style="margin-top:12px">Terminé</a></div>` : `
+          ${lignes.some((l) => coches[l.cle] && !(pl.ranges || {})[l.cle]) ? `<button class="gros-bouton" id="ranger" style="margin-top:12px">📦 Ranger mes achats dans mon stock</button>` : ""}
+          <a class="gros-bouton ${lignes.some((l) => coches[l.cle] && !(pl.ranges || {})[l.cle]) ? "secondaire" : ""}" href="#/" style="margin-top:12px">Terminé</a></div>` : `
         <div class="gps-rayon">
           <p class="gps-etape">Rayon ${idx + 1} sur ${etapes.length}</p>
           <h1>${ry.emoji} ${ry.titre}</h1>
           <p class="gps-reste">${resteRayon ? `${resteRayon} article${resteRayon > 1 ? "s" : ""} à prendre ici` : "✓ Rayon fini"}</p>
         </div>
-        ${items.map((x) => `
+        ${items.map((x) => `<div class="article-m">
           <button class="article ${coches[x.cle] ? "pris" : ""}" data-cle="${esc(x.cle)}" aria-pressed="${!!coches[x.cle]}"><span class="coche" aria-hidden="true"></span>
             <span class="nom">${esc(maj(x.nom))}${x.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
-            ${qteLigne(x) ? `<span class="qte">${qteLigne(x)}</span>` : ""}</button>`).join("")}
+            ${qteLigne(x) ? `<span class="qte">${qteLigne(x)}</span>` : ""}</button>
+          ${coches[x.cle] ? "" : `<button class="pas-ici" data-pasici="${esc(x.nom)}">🚫 Pas trouvé ici</button>`}</div>`).join("")}
         <div class="gps-bas">
           ${idx > 0 ? `<button class="gros-bouton secondaire" data-aller="${idx - 1}" aria-label="Rayon précédent">${ICONE_RETOUR}</button>` : "<span></span>"}
           <button class="gros-bouton ${resteRayon ? "secondaire" : ""}" data-aller="${idx + 1}">${suivant ? `${resteRayon ? "Passer" : "Suivant"} : ${suivant.emoji} ${suivant.titre}` : "Fin des courses"} →</button>
         </div>`}
       </section>`;
     app.querySelectorAll("[data-aller]").forEach((b) => (b.onclick = () => { ecrireS("rayonMagasin", Number(b.dataset.aller)); magasin(); scrollTo(0, 0); }));
+    app.querySelectorAll("[data-pasici]").forEach((b) => (b.onclick = () => {
+      basculerAbsent(b.dataset.pasici, ici); toast(`Noté : à prendre chez ${titreMag(autreMag(ici))}`);
+      const reste = trierListe(plans()[lk]).aAcheter.filter((l) => l.rayon === ry.id && !plans()[lk].coches[l.cle]).length;
+      if (!reste) { ecrireS("rayonMagasin", idx); }
+      garderPosition(magasin);
+    }));
+    const rg = document.getElementById("ranger");
+    if (rg) rg.onclick = () => { const n = rangerAchats(lk); toast(`${n} produit${n > 1 ? "s" : ""} rangé${n > 1 ? "s" : ""} dans ton stock ✓`); location.hash = "#/stock"; };
     app.querySelectorAll(".article").forEach((b) => (b.onclick = () => {
       const p = plans()[lk], cle = b.dataset.cle;
       if (p.coches[cle]) delete p.coches[cle]; else p.coches[cle] = true;
@@ -1342,6 +1482,204 @@
     }));
   }
 
+  /* ================= Magasins : Lidl ou Leclerc ================= */
+  // Chaque magasin a son parcours (ordre des rayons) et ses « pas trouvé ici ».
+  const MAGASINS = [{ id: "lidl", titre: "Lidl" }, { id: "leclerc", titre: "Leclerc" }];
+  const ORDRES = {
+    lidl: ["legumes", "frais", "epicerie", "bonus", "divers", "surgeles"],
+    leclerc: ["legumes", "epicerie", "frais", "bonus", "divers", "surgeles"],
+  };
+  const mags = () => Object.assign({ actuel: "leclerc", ordre: {}, absents: { lidl: [], leclerc: [] } }, lire("magasins", {}));
+  const sauverMags = (m) => ecrire("magasins", m);
+  const magActuel = () => mags().actuel;
+  const titreMag = (id) => (MAGASINS.find((m) => m.id === id) || {}).titre || id;
+  const autreMag = (id) => (id === "lidl" ? "leclerc" : "lidl");
+  function ordreRayons(id) {
+    const o = (mags().ordre[id] || ORDRES[id]).filter((r) => RAYON[r]);
+    ORDRES[id].forEach((r) => { if (!o.includes(r)) o.push(r); });
+    return o.map((r) => RAYON[r]);
+  }
+  const cleProduit = (nom) => norm(nom).replace(/\s*\(.*?\)/g, "").trim();
+  const absentIci = (l, id) => (mags().absents[id || magActuel()] || []).includes(cleProduit(l.nom));
+  function basculerAbsent(nom, id) {
+    const m = mags(), k = cleProduit(nom); m.absents[id] = m.absents[id] || [];
+    m.absents[id] = m.absents[id].includes(k) ? m.absents[id].filter((x) => x !== k) : m.absents[id].concat(k);
+    sauverMags(m);
+  }
+
+  /* ================= Mon stock : ce que j'ai déjà, avec les dates ================= */
+  // [{ id, nom, n, date (AAAA-MM-JJ ou ""), code }]
+  const stock = () => lire("stock", []);
+  const sauverStock = (s) => ecrire("stock", s);
+  const joursRestants = (date) => (date ? Math.round((depuisCle(date) - depuisCle(aujourdhui())) / 864e5) : null);
+  const MOTS_VIDES = ["de", "du", "des", "d", "la", "le", "les", "l", "en", "au", "aux", "a", "et", "nature", "frais", "fraiche", "boite", "sachet", "pot", "petite", "petit", "grand", "grande"];
+  const mots = (s) => cleProduit(s).replace(/['’%-]/g, " ").split(/\s+/).map((w) => w.replace(/[sx]$/, "")).filter((w) => w.length > 2 && !MOTS_VIDES.includes(w));
+  // Un article de la liste est en stock si tous ses mots importants sont dans le nom d'un produit du stock.
+  function enStock(l) {
+    const m = mots(l.nom); if (!m.length) return null;
+    return stock().find((s) => s.n > 0 && (joursRestants(s.date) == null || joursRestants(s.date) >= 0) && m.every((w) => mots(s.nom).includes(w))) || null;
+  }
+  // Tri de la liste pour le magasin choisi : à acheter, déjà en stock, plutôt dans l'autre magasin, chez toi.
+  function trierListe(pl) {
+    const lignes = listeDuPlan(pl), forcer = pl.forcer || {}, ici = magActuel();
+    const r = { lignes, aAcheter: [], dejaStock: [], ailleurs: [], placard: [] };
+    lignes.forEach((l) => {
+      if (l.rayon === "placard") r.placard.push(l);
+      else if (!forcer[l.cle] && !pl.coches[l.cle] && (l.stock = enStock(l))) r.dejaStock.push(l);
+      else if (absentIci(l, ici) && !pl.coches[l.cle]) r.ailleurs.push(l);
+      else r.aAcheter.push(l);
+    });
+    return r;
+  }
+  function texteDate(date) {
+    const j = joursRestants(date);
+    if (j == null) return "Pas de date";
+    if (j < 0) return `Périmé depuis ${-j} jour${j < -1 ? "s" : ""}`;
+    if (j === 0) return "À finir aujourd'hui";
+    if (j === 1) return "À finir demain";
+    if (j <= 7) return `Encore ${j} jours`;
+    const d = depuisCle(date); return `Jusqu'au ${d.getDate()} ${MOIS[d.getMonth()]}`;
+  }
+  const urgent = (s) => s.n > 0 && s.date && joursRestants(s.date) <= 2;
+
+  // Lecture du code-barres avec l'appareil photo (Chrome sur Android).
+  function scanner(quandCode) {
+    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) { toast("Ton téléphone ne lit pas les codes-barres ici : tape le nom à la place", 3500); feuilleProduit({}); return; }
+    const fond = document.createElement("div");
+    fond.className = "scan-fond";
+    fond.innerHTML = `<video playsinline muted></video><div class="scan-cadre"></div><p>Vise le code-barres du produit</p><button class="gros-bouton secondaire" id="scan-annuler">Annuler</button>`;
+    document.body.appendChild(fond);
+    const video = fond.querySelector("video"); let flux = null, fini = false;
+    const fermer = () => { fini = true; if (flux) flux.getTracks().forEach((t) => t.stop()); fond.remove(); };
+    fond.querySelector("#scan-annuler").onclick = fermer;
+    const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then((f) => {
+      flux = f; video.srcObject = f; video.play();
+      const boucle = async () => {
+        if (fini) return;
+        try { const c = await det.detect(video); if (c.length) { if (navigator.vibrate) navigator.vibrate(60); fermer(); quandCode(c[0].rawValue); return; } } catch (e) {}
+        setTimeout(boucle, 250);
+      };
+      boucle();
+    }).catch(() => { fermer(); toast("Autorise l'appareil photo pour scanner", 3000); });
+  }
+  // Nom du produit via Open Food Facts (gardé dans le téléphone pour la prochaine fois).
+  async function nomDuCode(code) {
+    const connus = lire("codes", {}); if (connus[code]) return connus[code];
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
+      const rep = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name_fr,product_name,generic_name_fr,brands`, { signal: ctl.signal });
+      clearTimeout(t);
+      const j = await rep.json(); const p = j.product || {};
+      const nom = (p.product_name_fr || p.product_name || p.generic_name_fr || "").trim();
+      if (nom) { connus[code] = nom; ecrire("codes", connus); }
+      return nom;
+    } catch (e) { return ""; }
+  }
+  function scannerProduit() {
+    scanner(async (code) => {
+      toast("Je cherche le produit…", 2000);
+      const nom = await nomDuCode(code);
+      feuilleProduit({ nom, code }, !nom);
+    });
+  }
+  const DATES_RAPIDES = [["", "Pas de date"], [3, "3 jours"], [7, "1 semaine"], [30, "1 mois"], [180, "6 mois"]];
+  function feuilleProduit(p, inconnu) {
+    const existant = p.id ? stock().find((s) => s.id === p.id) : null;
+    const e = Object.assign({ nom: "", n: 1, date: "" }, existant || p);
+    const noms = [...new Set(R.flatMap((r) => r.ingredients.map((i) => i.achat || i.nom)))].sort();
+    const fond = document.createElement("div");
+    fond.className = "feuille-fond";
+    const dessiner = () => {
+      fond.innerHTML = `<div class="feuille" role="dialog" aria-label="Produit">
+        <h2>${existant ? "Modifier" : "Ajouter à mon stock"}</h2>
+        ${inconnu ? `<p class="aide">Produit pas trouvé${navigator.onLine ? "" : " (pas de connexion)"} : écris son nom.</p>` : ""}
+        <input class="champ-bonus" id="p-nom" list="p-noms" value="${esc(e.nom)}" placeholder="Nom (ex. : pâtes, yaourts…)" autocomplete="off">
+        <datalist id="p-noms">${noms.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+        <div class="compteur grand-compteur" style="margin:4px 0 14px"><button id="p-moins" aria-label="Moins">−</button><span>${e.n}</span><button id="p-plus" aria-label="Plus">+</button></div>
+        <p class="sous-section" style="margin:0 0 8px">À consommer avant</p>
+        <div class="puces">${DATES_RAPIDES.map(([j, t]) => { const v = j === "" ? "" : plusJours(aujourdhui(), j); return `<button class="puce ${e.date === v ? "oui" : ""}" data-date="${v}">${t}</button>`; }).join("")}</div>
+        <input type="date" class="champ-bonus" id="p-date" value="${e.date}" style="margin-top:10px">
+        <button class="gros-bouton" id="p-ok">${existant ? "Enregistrer" : "Ajouter"}</button>
+        <button class="gros-bouton secondaire" id="p-annuler" style="margin-top:10px">Annuler</button>
+      </div>`;
+      const nomEl = fond.querySelector("#p-nom");
+      nomEl.oninput = () => { e.nom = nomEl.value; };
+      fond.querySelector("#p-moins").onclick = () => { if (e.n > 1) { e.n--; dessiner(); } };
+      fond.querySelector("#p-plus").onclick = () => { e.n++; dessiner(); };
+      fond.querySelectorAll("[data-date]").forEach((b) => (b.onclick = () => { e.date = b.dataset.date; dessiner(); }));
+      fond.querySelector("#p-date").onchange = (ev) => { e.date = ev.target.value; dessiner(); };
+      fond.querySelector("#p-annuler").onclick = () => fond.remove();
+      fond.querySelector("#p-ok").onclick = () => {
+        e.nom = nomEl.value.trim(); if (!e.nom) { nomEl.focus(); return; }
+        const s = stock();
+        if (existant) { const k = s.findIndex((x) => x.id === existant.id); s[k] = Object.assign(s[k], { nom: e.nom, n: e.n, date: e.date }); }
+        else s.push({ id: Date.now().toString(36), nom: e.nom, n: e.n, date: e.date, code: e.code || "" });
+        sauverStock(s); fond.remove(); toast(existant ? "Enregistré ✓" : `${maj(e.nom)} : dans ton stock ✓`);
+        if (location.hash.startsWith("#/stock")) garderPosition(stockPage); else router();
+      };
+    };
+    dessiner();
+    fond.onclick = (ev) => { if (ev.target === fond) fond.remove(); };
+    document.body.appendChild(fond);
+    if (!e.nom) setTimeout(() => { const i = fond.querySelector("#p-nom"); if (i) i.focus(); }, 80);
+  }
+  const AJOUT_RAPIDE = ["œufs", "lait", "pâtes", "riz", "beurre", "yaourts nature", "pommes de terre", "oignons", "carottes", "pain complet", "jambon", "fromage râpé", "tomates concassées", "thon au naturel", "flocons d'avoine", "bananes", "pommes"];
+  function stockPage() {
+    const s = stock().filter((x) => x.n > 0).sort((a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : a.nom.localeCompare(b.nom));
+    const vite = s.filter(urgent), reste = s.filter((x) => !urgent(x));
+    const ligne = (x) => {
+      const j = joursRestants(x.date);
+      return `<div class="produit ${j != null && j < 0 ? "perime" : j != null && j <= 2 ? "vite" : ""}">
+        <button class="pr-texte" data-modifier="${x.id}"><strong>${esc(maj(x.nom))}</strong><small>${texteDate(x.date)}</small></button>
+        <div class="pr-qte"><button data-moins="${x.id}" aria-label="Un de moins">−</button><span>${x.n}</span><button data-plus="${x.id}" aria-label="Un de plus">+</button></div>
+      </div>`;
+    };
+    app.innerHTML = `
+      ${entete("Mon stock", "Ce que tu as déjà : je ne te le remets pas dans ta liste.", "#/explorer")}
+      <section class="bloc">
+        <button class="gros-bouton" id="scan">📷 Scanner un produit</button>
+        <button class="gros-bouton secondaire" id="main" style="margin-top:12px">✍️ Ajouter à la main</button>
+        <p class="astuce">Le scan lit le code-barres et trouve le nom tout seul (il faut Internet la première fois). Les fruits et légumes sans code-barres : ajoute-les à la main ou avec les boutons ci-dessous.</p>
+      </section>
+      ${vite.length ? `<section class="bloc"><h2>⏰ À finir vite</h2>${vite.map(ligne).join("")}</section>` : ""}
+      <section class="bloc">
+        <h2>${vite.length ? "Le reste" : "Dans mes placards et mon frigo"}</h2>
+        ${reste.length ? reste.map(ligne).join("") : `<p class="aide">${s.length ? "" : "Ton stock est vide. Scanne tes produits en rangeant tes courses."}</p>`}
+      </section>
+      <section class="bloc">
+        <h2>Ajout rapide</h2>
+        <div class="puces">${AJOUT_RAPIDE.map((n) => `<button class="puce" data-rapide="${esc(n)}">+ ${esc(maj(n))}</button>`).join("")}</div>
+      </section>`;
+    document.getElementById("scan").onclick = scannerProduit;
+    document.getElementById("main").onclick = () => feuilleProduit({});
+    const changer = (id, d) => {
+      const st = stock(), x = st.find((y) => y.id === id); if (!x) return;
+      x.n += d;
+      if (x.n <= 0) { sauverStock(st.filter((y) => y.id !== id)); toast(`${maj(x.nom)} : fini, retiré du stock`); }
+      else sauverStock(st);
+      garderPosition(stockPage);
+    };
+    app.querySelectorAll("[data-moins]").forEach((b) => (b.onclick = () => changer(b.dataset.moins, -1)));
+    app.querySelectorAll("[data-plus]").forEach((b) => (b.onclick = () => changer(b.dataset.plus, 1)));
+    app.querySelectorAll("[data-modifier]").forEach((b) => (b.onclick = () => feuilleProduit({ id: b.dataset.modifier })));
+    app.querySelectorAll("[data-rapide]").forEach((b) => (b.onclick = () => feuilleProduit({ nom: b.dataset.rapide })));
+  }
+  // Après les courses : tout ce qui est coché part dans le stock.
+  function rangerAchats(lk) {
+    const pl = plans()[lk]; if (!pl) return 0;
+    const lignes = listeDuPlan(pl).filter((l) => pl.coches[l.cle] && l.rayon !== "placard" && !(pl.ranges || {})[l.cle]);
+    const s = stock(); pl.ranges = pl.ranges || {};
+    lignes.forEach((l) => {
+      const nom = l.nom.replace(/\s*\(.*?\)/g, "").trim();
+      const ex = s.find((x) => cleProduit(x.nom) === cleProduit(nom));
+      if (ex) ex.n += 1; else s.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nom, n: 1, date: "" });
+      pl.ranges[l.cle] = true;
+    });
+    sauverStock(s); sauverPlan(lk, pl);
+    return lignes.length;
+  }
+
   /* ================= Explorer : tout le reste, en un clic ================= */
   function explorer() {
     const fe = feteEnCours(), c = CONSEILS[conseilDuJour()];
@@ -1353,7 +1691,8 @@
         ${t("#/c/fetes", fe ? fe.emoji : "🎉", "Noël et fêtes", fe ? `${fe.titre} approche !` : "", !!fe)}
         ${t("#/c/cocktail", "🍹", "Cocktails", "Avec ou sans alcool")}
         ${t("#/c/flemme", "😴", "J'ai la flemme", "15 min, 5 ingrédients")}
-        ${t("#/frigo", "🧊", "Mon frigo", "Avec ce que j'ai")}
+        ${t("#/stock", "📦", "Mon stock", "Scan et dates de péremption")}
+        ${t("#/frigo", "🧊", "Avec ce que j'ai", "Idées de recettes")}
         ${t("#/saison", "🥕", "De saison", "En " + MOIS[moisActuel() - 1])}
         ${t("#/legumes", "🥫", "Frais, surgelé ou conserve ?", "")}
         ${t("#/c/bebe", "👶", "Recettes bébé", "Diversification")}
@@ -1402,7 +1741,7 @@
     ];
   }
   /* ================= Sauvegarde ================= */
-  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme"];
+  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme"];
   async function sauvegarder() {
     const donnees = { appli: "cuisine", version: 1, date: new Date().toISOString(), donnees: {} };
     CLES_SAUVEGARDE.forEach((k) => { const v = localStorage.getItem(k); if (v != null) donnees.donnees[k] = v; });
@@ -1559,6 +1898,7 @@
     } else if (h[0] === "c" && COLL[h[1]]) page(() => categorie(COLL[h[1]]), "explorer");
     else if (h[0] === "recherche") page(recherche, "explorer");
     else if (h[0] === "frigo") page(frigo, "explorer");
+    else if (h[0] === "stock") page(stockPage, "explorer");
     else if (h[0] === "favoris") page(pageFavoris, "explorer");
     else if (h[0] === "courses" && h[1] === "magasin") page(magasin, "courses");
     else if (h[0] === "courses" && h[1]) page(() => coursesAjouter(h[1]), "courses");

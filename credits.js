@@ -31,10 +31,10 @@ window.CREDITS = {
   "fichier": "Croque Monsieur and salad at Paris Bakery.jpg"
  },
  "croque-poulet-champignons": {
-  "auteur": "Michael Brewer",
-  "licence": "CC BY-SA 2.5",
-  "page": "https://commons.wikimedia.org/wiki/File:Croque_monsieur.jpg",
-  "fichier": "Croque monsieur.jpg"
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
  },
  "galette-complete": {
   "auteur": "avlxyz",
@@ -85,10 +85,10 @@ window.CREDITS = {
   "fichier": "Tortilla Española. Spanish Omelette"
  },
  "chili-sin-carne": {
-  "auteur": "Paul Robinson",
-  "licence": "CC BY-NC 2.0",
-  "page": "https://www.flickr.com/photos/36443341@N00/673971258",
-  "fichier": "Chili sin carne"
+  "auteur": "Saucy Salad",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/34048699@N07/6648325539",
+  "fichier": "Chili"
  },
  "hachis-parmentier": {
   "auteur": "elPadawan",
@@ -139,10 +139,10 @@ window.CREDITS = {
   "fichier": "Compote de pommes"
  },
  "gratin-courge-lentilles": {
-  "auteur": "Fimb",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/48573253@N00/3285953896",
-  "fichier": "Roasted butternut squash risotto 1"
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
  },
  "porridge-pomme": {
   "auteur": "Shisma",
@@ -385,10 +385,10 @@ window.CREDITS = {
   "fichier": "Quarter Pounder Raclette Burger | #küchenparty"
  },
  "burger-saumon-bagel": {
-  "auteur": "ilmungo",
+  "auteur": "gtrwndr87",
   "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/48094050@N00/97790049",
-  "fichier": "Asian salmon burger sandwich"
+  "page": "https://www.flickr.com/photos/11440689@N03/3923870940",
+  "fichier": "Norwegian Smoked Salmon and Caviar Cream Cheese on a Plain Bagel"
  },
  "burger-mexicain": {
   "auteur": "SimonDoggett",
@@ -595,10 +595,10 @@ window.CREDITS = {
   "fichier": "Amtrak's Flat Iron Steak on the California Zephyr"
  },
  "dhal-lentilles": {
-  "auteur": "Tobyotter",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/78428166@N00/8377884635",
-  "fichier": "Experiments In Cooking"
+  "auteur": "Miansari66",
+  "licence": "CC0",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=27495047",
+  "fichier": "Lal Masoor Dal and Palak"
  },
  "burger-poulet-croustillant": {
   "auteur": "Thomas Hawk",
@@ -607,10 +607,10 @@ window.CREDITS = {
   "fichier": "Popeye's Classic Fried Chicken Sandwich"
  },
  "burger-chevre-miel": {
-  "auteur": "HKmPUA",
-  "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/74519410@N00/1461056972",
-  "fichier": "The 'Wicked' Burger"
+  "auteur": "jeffreyw",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/7927684@N03/6046720185",
+  "fichier": "Mmm... lamb burger with herbed goat cheese"
  },
  "pates-petits-pois-oeuf": {
   "auteur": "avlxyz",
@@ -625,10 +625,10 @@ window.CREDITS = {
   "fichier": "Pad Thai Noodles with prawn - Pawan Thai"
  },
  "pates-saumon-epinards": {
-  "auteur": "D.A.K.Photography",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/14501039@N08/1882055693",
-  "fichier": "Salmon, Pasta, Pepper-jack olive sauce"
+  "auteur": "chuckwaters83",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/21071788@N00/3280505804",
+  "fichier": "Penne Pasta With Smoked Salmon"
  },
  "gnocchis-tomates-mozza": {
   "auteur": "akrabat",
@@ -715,10 +715,10 @@ window.CREDITS = {
   "fichier": "Kir Royale"
  },
  "citronnade-gingembre": {
-  "auteur": "j.reed",
-  "licence": "CC BY-SA 2.0",
-  "page": "https://www.flickr.com/photos/45383134@N00/422674272",
-  "fichier": "Lemonade"
+  "auteur": "ReeseCLloyd",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/86318258@N00/3742973368",
+  "fichier": "Ramos Gin Fizz"
  },
  "nids-paques": {
   "auteur": "Ali Elan",
@@ -799,10 +799,10 @@ window.CREDITS = {
   "fichier": "Banana Bread Loaf!"
  },
  "gateau-carottes": {
-  "auteur": "US Army Africa",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/36281822@N08/4457242974",
-  "fichier": "100305-A-5449R-224"
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
  },
  "popcorn-maison": {
   "auteur": "theglobalpanorama",
@@ -835,10 +835,10 @@ window.CREDITS = {
   "fichier": "Mmm... fruit salad"
  },
  "cremes-chocolat": {
-  "auteur": "qmnonic",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/58575431@N00/4626655616",
-  "fichier": "chocolate mousse"
+  "auteur": "stu_spivack",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/35034346243@N01/6848766299",
+  "fichier": "chocolate pot de creme"
  },
  "tarte-fine-pommes": {
   "auteur": "Campobello Island",
@@ -949,10 +949,10 @@ window.CREDITS = {
   "fichier": "recipe_food_meals_mexican_chili_black_bean_2"
  },
  "poulet-curry-coco": {
-  "auteur": "rovingI",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/70522326@N00/2203956526",
-  "fichier": "Goan prawn curry"
+  "auteur": "Illustration de l'appli, emojis Noto (Google)",
+  "licence": "Apache 2.0",
+  "page": "https://github.com/googlefonts/noto-emoji",
+  "fichier": "Illustration"
  },
  "poulet-four-legumes": {
   "auteur": "gtrwndr87",
@@ -1009,10 +1009,10 @@ window.CREDITS = {
   "fichier": "Smoked Chicken Caesar Salad - Attitudes"
  },
  "boeuf-carottes": {
-  "auteur": "jeffreyw",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/7927684@N03/13073820024",
-  "fichier": "Mmm... beef stew"
+  "auteur": "Marc-Lautenbacher",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=87570439",
+  "fichier": "Bouilli quebecois"
  },
  "minestrone": {
   "auteur": "avlxyz",
@@ -1033,10 +1033,10 @@ window.CREDITS = {
   "fichier": "Movie Night - Deep dish pizza"
  },
  "endives-jambon": {
-  "auteur": "jlastras",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/22662305@N04/3177950262",
-  "fichier": "Ponemos las Endivias sobre el Queso y el Jamón para Enrollarlas"
+  "auteur": "Jiel Beaumadier",
+  "licence": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=11766018",
+  "fichier": "Jielbeaumadier chicon au jambon maroilles 2010"
  },
  "salade-betterave-feta": {
   "auteur": "KLGreenNYC",
