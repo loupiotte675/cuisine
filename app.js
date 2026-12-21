@@ -486,6 +486,7 @@
     }
     app.innerHTML = `
       ${entete("Dans mon frigo", "Coche ce que tu as, je te propose des recettes.", "#/explorer")}
+      ${(() => { const rs = recettesDuStock(5); return rs.length ? `<section class="bloc"><h2>📦 Avec mon stock</h2><p class="aide">D'après ce que tu as rangé dans <a href="#/stock">Mon stock</a>.</p>${rs.map((x) => ligneRecette(x.r, sousStock(x))).join("")}</section><h2 class="titre-section">Ou coche ce que tu as</h2>` : ""; })()}
       ${FRIGO.map((g) => `<section class="bloc"><h3 class="rayon">${g.g}</h3><div class="puces">
         ${g.items.map(([n]) => `<button class="puce ${choisis.includes(n) ? "oui" : ""}" data-ing="${esc(n)}" aria-pressed="${choisis.includes(n)}">${choisis.includes(n) ? "✓ " : ""}${maj(n)}</button>`).join("")}
       </div></section>`).join("")}
@@ -832,9 +833,10 @@
     let p2 = pool.filter((r) => !utilises.has(r.id) && !contientRefus(r, plan));
     if (!p2.length) p2 = pool.filter((r) => !utilises.has(r.id));
     if (!p2.length) p2 = pool;
+    const st = stock().filter((x) => x.n > 0 && (joursRestants(x.date) == null || joursRestants(x.date) >= 0));
     const score = (r) => {
       const a = avisDe(r.id);
-      let s = Math.random() * 2.5 + (deSaison(r) ? 1 : 0) - (horsSaison(r) ? 1.5 : 0) + a.up * 1.5 - penaliteSimilaire(r) - (dejaVu.has(r.id) ? 2 : 0);
+      let s = Math.min(4, bonusStock(r, st)) * 0.8 + Math.random() * 2.5 + (deSaison(r) ? 1 : 0) - (horsSaison(r) ? 1.5 : 0) + a.up * 1.5 - penaliteSimilaire(r) - (dejaVu.has(r.id) ? 2 : 0);
       if (slot === "matin") s += (cale(r) ? 1.5 : 0) + (r.leger ? 0.5 : 0) + (we && r.duree >= 10 ? 0.5 : 0);
       else {
         s += (r.leger ? 0.8 : 0) + (equilibre(r) ? 0.8 : 0);
@@ -1541,6 +1543,29 @@
     const d = depuisCle(date); return `Jusqu'au ${d.getDate()} ${MOIS[d.getMonth()]}`;
   }
   const urgent = (s) => s.n > 0 && s.date && joursRestants(s.date) <= 2;
+  // Un ingrédient de recette est dans le stock si son mot principal (ou tout le nom du produit) y est.
+  function produitPour(ing, st) {
+    const mi = mots(ing.nom + " " + (ing.achat || "")); if (!mi.length) return null;
+    const m0 = mots(ing.nom)[0] || mi[0];
+    return st.find((x) => { const ms = mots(x.nom); return ms.length && (ms.includes(m0) || ms.every((w) => mi.includes(w))); }) || null;
+  }
+  // Recettes faisables avec le stock : celles qui utilisent le plus de produits (et d'abord ceux à finir vite).
+  function recettesDuStock(max) {
+    const st = stock().filter((x) => x.n > 0 && (joursRestants(x.date) == null || joursRestants(x.date) >= 0));
+    if (!st.length) return [];
+    return R.filter((r) => r.categorie !== "bebe" && r.categorie !== "cocktail" && !exclue(r)).map((r) => {
+      const besoin = ingredientsDe(r, false).filter((i) => i.rayon !== "placard");
+      const ok = [], manque = []; let vite = 0;
+      besoin.forEach((i) => { const x = produitPour(i, st); (x ? ok : manque).push(i); if (x && urgent(x)) vite++; });
+      return { r, ok, manque, vite, score: ok.length * 2 + vite * 3 - manque.length * 1.2 - (sucree(r) ? 1 : 0) };
+    }).filter((x) => x.ok.length > 0 && x.ok.length >= x.manque.length).sort((a, b) => b.score - a.score).slice(0, max || 8);
+  }
+  const sousStock = (x) => (x.vite ? "⏰ Finit ce qui périme · " : "") + (x.manque.length ? "Il te manque : " + x.manque.slice(0, 3).map((i) => i.achat || i.nom).join(", ") + (x.manque.length > 3 ? "…" : "") : "✓ Tu as tout !");
+  // Bonus pour le planning : une recette qui utilise mon stock passe devant.
+  function bonusStock(r, st) {
+    if (!st.length) return 0;
+    return ingredientsDe(r, false).filter((i) => i.rayon !== "placard").reduce((t, i) => { const x = produitPour(i, st); return t + (x ? (urgent(x) ? 2.5 : 1) : 0); }, 0);
+  }
 
   // Lecture du code-barres avec l'appareil photo (Chrome sur Android).
   function scanner(quandCode) {
@@ -1647,6 +1672,7 @@
         <h2>${vite.length ? "Le reste" : "Dans mes placards et mon frigo"}</h2>
         ${reste.length ? reste.map(ligne).join("") : `<p class="aide">${s.length ? "" : "Ton stock est vide. Scanne tes produits en rangeant tes courses."}</p>`}
       </section>
+      ${s.length ? (() => { const rs = recettesDuStock(6); return `<section class="bloc"><h2>🍳 Avec ton stock, tu peux faire</h2>${rs.length ? rs.map((x) => ligneRecette(x.r, sousStock(x))).join("") : '<p class="aide">Pas encore assez de produits pour une recette. Ajoute ce que tu as.</p>'}</section>`; })() : ""}
       <section class="bloc">
         <h2>Ajout rapide</h2>
         <div class="puces">${AJOUT_RAPIDE.map((n) => `<button class="puce" data-rapide="${esc(n)}">+ ${esc(maj(n))}</button>`).join("")}</div>
