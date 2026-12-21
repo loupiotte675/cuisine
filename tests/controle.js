@@ -9,7 +9,7 @@ const axeSrc = axeChemin ? fs.readFileSync(axeChemin, 'utf8') : null;
 const erreurs = [];
 const verif = (ok, msg) => { if (!ok) erreurs.push(msg); console.log((ok ? '  ok  ' : '  ÉCHEC  ') + msg); };
 const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-const ECRANS = ['', 'semaine', 'courses', 'courses/magasin', 'explorer', 'reglages', 'saison', 'recettes', 'c/fetes', 'c/cocktail', 'c/flemme', 'c/bebe', 'c/plat', 'frigo', 'legumes', 'legumes/epinards', 'surgele-congele', 'favoris', 'recherche', 'credits', 'courses/flemme', 'courses/frigo', 'courses/saison', 'stock', 'r/dhal-lentilles', 'r/dhal-lentilles/1', 'r/mojito'];
+const ECRANS = ['', 'semaine', 'courses', 'courses/magasin', 'explorer', 'reglages', 'saison', 'recettes', 'c/fetes', 'c/cocktail', 'c/flemme', 'c/bebe', 'c/plat', 'frigo', 'legumes', 'legumes/epinards', 'surgele-congele', 'favoris', 'recherche', 'credits', 'courses/flemme', 'courses/frigo', 'courses/saison', 'stock', 'avec', 'r/dhal-lentilles', 'r/dhal-lentilles/1', 'r/mojito'];
 
 async function nouvellePage(b, theme) {
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, colorScheme: theme, serviceWorkers: 'block' });
@@ -70,9 +70,32 @@ async function nouvellePage(b, theme) {
   await p.goto(URL + '#/r/dhal-lentilles'); await p.goto(URL + '#/r/dhal-lentilles/fin'); await p.waitForTimeout(300);
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('stock')));
   verif(st.some((x) => /pinards/.test(x.nom)), 'épinards gardés tant qu\'on n\'a pas dit « C\'est fini »');
+  // Semaine : un seul appui change le type, la liste suit.
+  await p.goto(URL + '#/'); await p.waitForTimeout(300);
+  verif(await p.$('.inter-semaine') !== null, 'accueil : interrupteur Chez moi / Chez ma copine');
+  const typeAvant = await p.getAttribute('.inter-semaine .oui', 'data-type-auj');
+  const autre = typeAvant === 'moi' ? 'copine' : 'moi';
+  await p.click(`[data-type-auj="${autre}"]`); await p.waitForTimeout(300);
+  verif(await p.getAttribute('.inter-semaine .oui', 'data-type-auj') === autre, 'accueil : la semaine change en un appui');
+  await p.goto(URL + '#/semaine'); await p.waitForTimeout(300);
+  verif(await p.$('[data-type-sem]') !== null, 'semaine : interrupteur présent');
+  // Avec ce que tu as : onglets et bouton +
+  await p.goto(URL + '#/avec'); await p.waitForTimeout(300);
+  verif(await p.$$eval('.carte-stock', (c) => c.length) > 0, 'page « Avec ce que tu as » propose des recettes');
+  const plus = await p.$('.ajout-manque');
+  if (plus) { await plus.click(); await p.waitForTimeout(200); verif(await p.$('.ajout-manque.fait') !== null, 'bouton + : ajouté à la liste en un appui'); }
+  await p.click('[data-groupe="dessert"]').catch(() => {}); await p.waitForTimeout(200);
+  // Retour : la position est gardée.
+  await p.goto(URL + '#/c/plat'); await p.waitForTimeout(300);
+  await p.evaluate(() => window.scrollTo(0, 1500)); await p.waitForTimeout(250);
+  const y0 = await p.evaluate(() => window.scrollY);
+  await p.evaluate(() => { location.hash = '#/r/mojito'; }); await p.waitForTimeout(300);
+  await p.goBack(); await p.waitForTimeout(500);
+  const y = await p.evaluate(() => window.scrollY);
+  verif(y0 > 800 && Math.abs(y - y0) < 30, `retour : la liste reste à sa place (${y0} → ${y}px)`);
   // Magasin
   await p.goto(URL + '#/courses'); await p.click('[data-mag="lidl"]'); await p.waitForTimeout(200);
-  verif(/Lidl/.test(await p.innerText('body')), 'courses : choix Lidl');
+  verif(await p.$('.mag-lidl.oui, [data-mag="lidl"][aria-pressed="true"]') !== null, 'courses : choix Lidl en haut');
   await p.goto(URL + '#/courses/magasin'); await p.waitForTimeout(300);
   verif(await p.$('.gps-mag') !== null, 'mode magasin s\'ouvre');
   // Raccourci scanner

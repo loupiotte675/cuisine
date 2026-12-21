@@ -83,7 +83,7 @@ window.RECETTES.push(
   },
   {
     id: "compote-poire", categorie: "bebe", age: 4, ageTexte: "dès 4-6 mois", texture: "Lisse", vege: true, difficulte: 1, pour: 4,
-    titre: "Compote de poires", photo: "img/compote-pomme-bebe.jpg", duree: 15,
+    titre: "Compote de poires", photo: "img/compote-poires.jpg", duree: 15,
     pourquoi: "Bien mûre, la poire se mixe en une compote très fine.",
     materiel: "un mixeur",
     ingredients: [

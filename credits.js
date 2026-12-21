@@ -31,10 +31,10 @@ window.CREDITS = {
   "fichier": "Croque Monsieur and salad at Paris Bakery.jpg"
  },
  "croque-poulet-champignons": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "simonwai",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/82233062@N00/3389665355",
+  "fichier": "California Crilled Chicken Melt"
  },
  "galette-complete": {
   "auteur": "avlxyz",
@@ -61,10 +61,10 @@ window.CREDITS = {
   "fichier": "Pizza Prosciutto e Funghi"
  },
  "pizza-tortilla": {
-  "auteur": "mac morrison",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/57453523@N00/7267004834",
-  "fichier": "tortilla pizza"
+  "auteur": "jake_scruggs",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/7589554@N02/4951444386",
+  "fichier": "Pizza with Tuna, Corn, Mushrooms, and Spinach"
  },
  "pizza-courge-chevre": {
   "auteur": "Stacy Spensley",
@@ -109,10 +109,10 @@ window.CREDITS = {
   "fichier": "Roast chicken, vegetables, green beans"
  },
  "soupe-complete": {
-  "auteur": "fd",
-  "licence": "CC BY-NC 2.0",
-  "page": "https://www.flickr.com/photos/44124473190@N01/3179871219",
-  "fichier": "Ham, bean, and vegetable soup"
+  "auteur": "whitneyinchicago",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/29298849@N05/5215904693",
+  "fichier": "Chunky Lentil Soup"
  },
  "tarte-citron-meringuee": {
   "auteur": "kaue.lima",
@@ -139,10 +139,10 @@ window.CREDITS = {
   "fichier": "Compote de pommes"
  },
  "gratin-courge-lentilles": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "shawnzrossi",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/19517696@N00/537886793",
+  "fichier": "Squash casserole"
  },
  "porridge-pomme": {
   "auteur": "Shisma",
@@ -619,10 +619,10 @@ window.CREDITS = {
   "fichier": "Leftover mushroom and bacon cream pasta with peas and roast potato"
  },
  "nouilles-oeuf-legumes": {
-  "auteur": "avlxyz",
+  "auteur": "stu_spivack",
   "licence": "CC BY-SA 2.0",
-  "page": "https://www.flickr.com/photos/10559879@N00/2448169497",
-  "fichier": "Pad Thai Noodles with prawn - Pawan Thai"
+  "page": "https://www.flickr.com/photos/35034346243@N01/319251260",
+  "fichier": "noodles"
  },
  "pates-saumon-epinards": {
   "auteur": "chuckwaters83",
@@ -799,10 +799,10 @@ window.CREDITS = {
   "fichier": "Banana Bread Loaf!"
  },
  "gateau-carottes": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "feserc",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/42602676@N00/4991062521",
+  "fichier": "Carrot Cake"
  },
  "popcorn-maison": {
   "auteur": "theglobalpanorama",
@@ -871,10 +871,10 @@ window.CREDITS = {
   "fichier": "Tarte Tatin - Laurent, Chadstone"
  },
  "oeuf-coque-mouillettes": {
-  "auteur": "Craig Hatfield",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/83684294@N00/3439299299",
-  "fichier": "Soft boiled egg with asparagus soldiers"
+  "auteur": "dotcx",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/26113301@N06/4993047212",
+  "fichier": "Breakfast"
  },
  "bircher-muesli": {
   "auteur": "avlxyz",
@@ -949,10 +949,10 @@ window.CREDITS = {
   "fichier": "recipe_food_meals_mexican_chili_black_bean_2"
  },
  "poulet-curry-coco": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "pelican",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/85936780@N00/2057890149",
+  "fichier": "Spinach and chicken curry"
  },
  "poulet-four-legumes": {
   "auteur": "gtrwndr87",
@@ -1093,10 +1093,10 @@ window.CREDITS = {
   "fichier": "Pasta dish"
  },
  "ramen-express": {
-  "auteur": "cherrylet",
-  "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/85508296@N00/20590956729",
-  "fichier": "Ramen Takeya"
+  "auteur": "Kent Wang",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/27454212@N00/3219269871",
+  "fichier": "Shio ramen"
  },
  "croque-thon-crudites": {
   "auteur": "Kalboz",
@@ -1123,105 +1123,111 @@ window.CREDITS = {
   "fichier": "Cream of Carrot Soup"
  },
  "riz-oeuf-epinards": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "avlxyz",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/5399497406",
+  "fichier": "Fried egg on rice"
  },
  "mandarines-citrouilles": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "amlusch",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/38659004@N03/53518050135",
+  "fichier": "banana ghosts"
  },
  "puree-haricots-verts": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "Seth W.",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/62999165@N00/2898395575",
+  "fichier": "Baby Food"
  },
  "puree-petits-pois": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "lovelihood",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/44258887@N04/4580518008",
+  "fichier": "Sweet peas and potatoes"
  },
  "puree-epinards-poisson": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "ellesil",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/88483590@N00/2387843070",
+  "fichier": "baked cod fish with mashed potatoes"
  },
  "gateau-marbre": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "comedy_nose",
+  "licence": "Domaine public",
+  "page": "https://www.flickr.com/photos/23408922@N07/3694649865",
+  "fichier": "Project 365 #187: 060709 Piece Of Cake!"
  },
  "energy-balls": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "elizaraxi",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/65186679@N07/8450798999",
+  "fichier": "chocolate chia coconut energy bites"
  },
  "tartine-chocolat-banane": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "Think YUM!",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/30320107@N06/6613098381",
+  "fichier": "能令你輕鬆減磅的香蕉吐司 Fit & Lean Banana Toast"
  },
  "milkshake-fraise-banane": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "fd",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/44124473190@N01/2212980604",
+  "fichier": "Smoothie"
  },
  "poire-belle-helene": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "Rexness",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/25287507@N02/5844365225",
+  "fichier": "William Angliss Desserts - Poached Pears w- Chocolate Basket and Creme Anglais"
  },
  "semoule-au-lait": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "avlxyz",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/52834430761",
+  "fichier": "Semolina pudding with dried fruit and pinenuts"
  },
  "yaourt-compote-noix": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "missmeng",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/41720539@N03/8126268820",
+  "fichier": "Chobani SoHo"
  },
  "tartine-fromage-frais-radis": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "T.Tseng",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/68147320@N02/46960040521",
+  "fichier": "Pork & pickle, mustard, radish toast"
  },
  "parmentier-patate-douce": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "CIP International Potato Center - Sub Saharan Afri",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/106872707@N03/35855787275",
+  "fichier": "orange flesh sweetpotato shepherd’s pie"
  },
  "salade-lentilles-thon": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "jules:stonesoup",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/58367355@N00/357601017",
+  "fichier": "green lentil salad with walnut dressing"
  },
  "semoule-pois-chiches": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "Shockingly Tasty",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/49506223@N00/6702422937",
+  "fichier": "indian chickpeas"
  },
  "leg-petits-pois": {
-  "auteur": "Illustration de l'appli, emojis Noto (Google)",
-  "licence": "Apache 2.0",
-  "page": "https://github.com/googlefonts/noto-emoji",
-  "fichier": "Illustration"
+  "auteur": "Daniel Kulinski",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/7729940@N06/19077581178",
+  "fichier": "Green peas"
+ },
+ "compote-poires": {
+  "auteur": "cogdogblog",
+  "licence": "CC0",
+  "page": "https://www.flickr.com/photos/37996646802@N01/53479662988",
+  "fichier": "Pear Sauce Made"
  }
 };

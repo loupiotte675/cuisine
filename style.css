@@ -672,7 +672,7 @@ body.sans-onglets { padding-bottom: 20px; }
 
 /* ===== Courses : glisser pour remplacer ===== */
 .astuce { font-size: 16px; color: var(--texte-doux); margin: 12px 0 0; }
-.article-ligne { position: relative; overflow: hidden; border-radius: 14px; list-style: none; transition: opacity .2s; }
+.article-ligne { position: relative; overflow: hidden; list-style: none; transition: opacity .2s; }
 .article-ligne.part { opacity: 0; }
 .fond-glisse { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 20px; background: #c9782a; color: #fff; font-weight: 800; font-size: 18px; }
 .article-ligne.pret .fond-glisse { background: var(--tomate); }
@@ -749,3 +749,36 @@ body.sans-onglets { padding-bottom: 20px; }
 
 :root[data-theme="dark"] .rj-slot { color: #1a1a1a; }
 .cache-ecran { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Interrupteur Chez moi / Chez ma copine */
+.bloc-inter { margin: 10px 20px 6px; }
+.bloc-inter .aide { margin: 8px 2px 0; }
+.inter-semaine { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; border-radius: 22px; background: var(--surface); border: 2px solid var(--ligne); }
+.inter-semaine button { min-height: 60px; border: 0; border-radius: 16px; background: transparent; color: var(--texte-doux); font-size: 18px; font-weight: 800; cursor: pointer; transition: background .15s, color .15s; }
+.inter-semaine button.oui { background: var(--vert); color: #fff; box-shadow: var(--ombre); }
+.inter-semaine button.oui.copine { background: #b4234a; color: #fff; }
+:root[data-theme="dark"] .inter-semaine button.oui { color: #10200f; }
+:root[data-theme="dark"] .inter-semaine button.oui.copine { background: #ff8fab; color: #2a0b14; }
+.jours-change .puce { min-width: 0; }
+/* Choix du magasin (couleurs simples, pas de logo) */
+.choix-mag { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 20px 10px; }
+.choix-mag button { min-height: 58px; border-radius: 18px; border: 3px solid var(--ligne); background: var(--surface); color: var(--texte); font-size: 21px; font-weight: 800; cursor: pointer; }
+.choix-mag .mag-lidl.oui { background: #0b4f9c; border-color: #0b4f9c; color: #fff; }
+.choix-mag .mag-leclerc.oui { background: #b44a0a; border-color: #b44a0a; color: #fff; }
+.rare-lidl { position: relative; background: var(--fond); margin: 0; padding: 2px 0 10px 46px; font-size: 15px; color: var(--texte-doux); }
+.rare-lidl button { margin-left: 4px; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 2px solid var(--ligne); background: var(--fond); color: var(--texte); font-weight: 700; font-size: 15px; cursor: pointer; }
+.au-lieu { display: block; font-size: 14px; color: var(--texte-doux); font-weight: 500; }
+.rare-m { display: block; margin: -2px 6px 8px; font-size: 15px; color: var(--texte-doux); }
+/* Avec ce que tu as */
+.carte-stock { border-bottom: 1px solid var(--ligne); padding-bottom: 6px; margin-bottom: 6px; }
+.carte-stock .ligne-recette { border-bottom: 0; }
+.carte-stock.tout { border-left: 6px solid var(--vert); padding-left: 10px; border-radius: 4px; }
+.tu-as-tout { color: var(--vert); font-weight: 800; font-size: 16px; }
+.vert-titre { color: var(--vert); }
+.manque { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; color: var(--texte-doux); }
+.ajout-manque { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--tomate); background: var(--fond); color: var(--texte); font-size: 16px; font-weight: 700; cursor: pointer; }
+.ajout-manque b { color: var(--tomate); font-size: 20px; margin-left: 4px; }
+.ajout-manque.fait { border-color: var(--vert); opacity: .8; }
+.ajout-manque.fait b { color: var(--vert); }
+.titre-lien { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.titre-lien a, .lien-voir-tout { color: var(--tomate); font-weight: 800; font-size: 17px; text-decoration: none; }
+.lien-voir-tout { display: block; text-align: right; margin-top: 6px; padding: 8px 0; }
