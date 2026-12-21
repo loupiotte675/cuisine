@@ -1,0 +1,95 @@
+// Contrôle complet de l'appli, lancé par GitHub avant chaque mise en ligne.
+// Si une seule vérification échoue, la nouvelle version n'est pas publiée.
+// En local : python3 -m http.server 8765 (dans le dossier de l'appli), puis node tests/controle.js
+const { chromium } = require('playwright');
+const fs = require('fs');
+const URL = process.env.URL || 'http://localhost:8765/';
+let axeChemin; try { axeChemin = require.resolve('axe-core/axe.min.js'); } catch (e) { axeChemin = process.env.AXE; }
+const axeSrc = axeChemin ? fs.readFileSync(axeChemin, 'utf8') : null;
+const erreurs = [];
+const verif = (ok, msg) => { if (!ok) erreurs.push(msg); console.log((ok ? '  ok  ' : '  ÉCHEC  ') + msg); };
+const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const ECRANS = ['', 'semaine', 'courses', 'courses/magasin', 'explorer', 'reglages', 'saison', 'recettes', 'c/fetes', 'c/cocktail', 'c/flemme', 'c/bebe', 'c/plat', 'frigo', 'legumes', 'legumes/epinards', 'surgele-congele', 'favoris', 'recherche', 'credits', 'courses/flemme', 'courses/frigo', 'courses/saison', 'stock', 'r/dhal-lentilles', 'r/dhal-lentilles/1', 'r/mojito'];
+
+async function nouvellePage(b, theme) {
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, colorScheme: theme, serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  p.erreurs = []; p.on('pageerror', (e) => p.erreurs.push(e.message));
+  // Open Food Facts simulé : le test ne dépend pas d'Internet.
+  await ctx.route(/openfoodfacts/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name_fr: 'Pâtes complètes' } }) }));
+  await p.goto(URL); await p.evaluate(() => localStorage.clear()); await p.reload();
+  await p.click('[data-ici="moi"]'); await p.click('#ok');
+  return { ctx, p };
+}
+
+(async () => {
+  const b = await chromium.launch();
+  for (const theme of ['light', 'dark']) {
+    console.log(`\n== Tous les écrans (${theme === 'light' ? 'clair' : 'sombre'})`);
+    const { ctx, p } = await nouvellePage(b, theme);
+    await p.evaluate((st) => localStorage.setItem('stock', JSON.stringify(st)), [{ id: 'a', nom: 'Œufs', n: 6, date: jour(1) }, { id: 'b', nom: 'Lentilles corail', n: 1, date: '' }, { id: 'c', nom: 'Épinards', n: 1, date: '' }]);
+    for (const r of ECRANS) {
+      await p.goto(URL + '#/' + r); await p.waitForTimeout(300);
+      const largeur = await p.evaluate(() => document.documentElement.scrollWidth);
+      const vide = await p.evaluate(() => document.getElementById('app').innerText.trim().length < 10);
+      verif(!vide && largeur <= 412, `#/${r} s'affiche (largeur ${largeur}px)`);
+      if (axeSrc) {
+        await p.addScriptTag({ content: axeSrc });
+        const v = await p.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'] })).violations.map((x) => x.id + ' : ' + x.nodes[0].target.join(' ')));
+        verif(!v.length, `#/${r} accessibilité ${v.length ? '— ' + v.join(' ; ') : ''}`);
+      }
+    }
+    verif(!p.erreurs.length, 'aucune erreur JavaScript ' + p.erreurs.join(' | '));
+    await ctx.close();
+  }
+
+  console.log('\n== Mon stock, recettes et courses');
+  const { ctx, p } = await nouvellePage(b, 'light');
+  await p.goto(URL + '#/courses');
+  const avant = await p.$$eval('.liste-courses li', (l) => l.length);
+  verif(avant > 5, `la liste de courses a des articles (${avant})`);
+  const textes = await p.$$eval('.liste-courses li', (l) => l.map((x) => x.innerText));
+  verif(!textes.some((t) => /[¼½¾]|\d+[,.]\d+ (concombre|citron|oignon)/.test(t)), 'pas de quantité impossible à acheter');
+  await p.evaluate((st) => localStorage.setItem('stock', JSON.stringify(st)), [{ id: 'a', nom: 'Œufs', n: 6, date: jour(1) }, { id: 'b', nom: 'Lentilles corail', n: 1, date: '' }, { id: 'c', nom: 'Épinards', n: 1, date: '' }, { id: 'd', nom: 'Lait', n: 1, date: jour(-2) }]);
+  await p.goto(URL + '#/'); await p.waitForTimeout(300);
+  verif(await p.$('.carte-vite') !== null, 'accueil : carte « À finir vite »');
+  await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
+  const titres = await p.$$eval('h2', (h) => h.map((x) => x.textContent));
+  verif(titres.some((t) => /Avec ton stock/.test(t)), 'stock : recettes proposées avec le stock');
+  await p.goto(URL + '#/frigo'); await p.waitForTimeout(300);
+  verif((await p.$$eval('h2', (h) => h.map((x) => x.textContent))).some((t) => /Avec mon stock/.test(t)), '« Avec ce que j\'ai » utilise le stock');
+  // Scan simulé : la feuille s'ouvre avec le nom trouvé.
+  await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
+  await p.evaluate(() => { localStorage.setItem('codes', JSON.stringify({ '3017620422003': 'Pâte à tartiner' })); });
+  await p.click('[data-rapide]'); await p.waitForTimeout(300);
+  verif(await p.$('.feuille') !== null, 'stock : la feuille d\'ajout s\'ouvre');
+  await p.click('#p-ok'); await p.waitForTimeout(300);
+  // Fin de recette : le stock est décompté une seule fois.
+  await p.goto(URL + '#/r/dhal-lentilles/fin'); await p.waitForTimeout(300);
+  verif(await p.$('.stock-utilise') !== null, 'fin de recette : bloc « Mon stock » affiché');
+  await p.goto(URL + '#/r/dhal-lentilles'); await p.goto(URL + '#/r/dhal-lentilles/fin'); await p.waitForTimeout(300);
+  const st = await p.evaluate(() => JSON.parse(localStorage.getItem('stock')));
+  verif(st.some((x) => /pinards/.test(x.nom)), 'épinards gardés tant qu\'on n\'a pas dit « C\'est fini »');
+  // Magasin
+  await p.goto(URL + '#/courses'); await p.click('[data-mag="lidl"]'); await p.waitForTimeout(200);
+  verif(/Lidl/.test(await p.innerText('body')), 'courses : choix Lidl');
+  await p.goto(URL + '#/courses/magasin'); await p.waitForTimeout(300);
+  verif(await p.$('.gps-mag') !== null, 'mode magasin s\'ouvre');
+  // Raccourci scanner
+  await p.goto(URL + '#/scan'); await p.waitForTimeout(600);
+  verif(/#\/stock$/.test(p.url()), 'raccourci « Scanner » ouvre Mon stock');
+  verif(!p.erreurs.filter((e) => !/play\(\)/.test(e)).length, 'aucune erreur JavaScript ' + p.erreurs.join(' | '));
+  await ctx.close();
+
+  console.log('\n== Fichiers hors ligne');
+  const sw = fs.readFileSync(__dirname + '/../sw.js', 'utf8');
+  const liste = [...sw.matchAll(/^\s*"([^"]+\.(?:js|css|png|html|webmanifest))",?$/gm)].map((m) => m[1]);
+  liste.forEach((f) => verif(fs.existsSync(__dirname + '/../' + f), `fichier ${f} présent`));
+  const credits = fs.readFileSync(__dirname + '/../credits.js', 'utf8');
+  const sansCredit = fs.readdirSync(__dirname + '/../img').filter((f) => f.endsWith('.jpg') && !credits.includes(`"${f.replace('.jpg', '')}"`));
+  verif(!sansCredit.length, 'chaque photo a son crédit ' + sansCredit.slice(0, 5).join(', '));
+
+  await b.close();
+  console.log(erreurs.length ? `\n${erreurs.length} problème(s) : la mise en ligne est bloquée.` : '\nTout est bon.');
+  process.exit(erreurs.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

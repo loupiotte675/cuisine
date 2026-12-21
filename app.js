@@ -487,7 +487,7 @@
     app.innerHTML = `
       ${entete("Dans mon frigo", "Coche ce que tu as, je te propose des recettes.", "#/explorer")}
       ${(() => { const rs = recettesDuStock(5); return rs.length ? `<section class="bloc"><h2>📦 Avec mon stock</h2><p class="aide">D'après ce que tu as rangé dans <a href="#/stock">Mon stock</a>.</p>${rs.map((x) => ligneRecette(x.r, sousStock(x))).join("")}</section><h2 class="titre-section">Ou coche ce que tu as</h2>` : ""; })()}
-      ${FRIGO.map((g) => `<section class="bloc"><h3 class="rayon">${g.g}</h3><div class="puces">
+      ${FRIGO.map((g) => `<section class="bloc"><h2 class="rayon">${g.g}</h2><div class="puces">
         ${g.items.map(([n]) => `<button class="puce ${choisis.includes(n) ? "oui" : ""}" data-ing="${esc(n)}" aria-pressed="${choisis.includes(n)}">${choisis.includes(n) ? "✓ " : ""}${maj(n)}</button>`).join("")}
       </div></section>`).join("")}
       <section class="bloc" id="propositions">
@@ -667,7 +667,9 @@
         <div class="etape-haut">
           <a class="bouton-rond" href="#/r/${r.id}" aria-label="Quitter">${ICONE_FERMER}</a>
           <div class="progression"><div style="width:${(n / total) * 100}%"></div></div>
+          <h1 class="cache-ecran">${esc(r.titre)}, étape ${n}</h1>
           <span class="num">${n}/${total}</span>
+          ${"wakeLock" in navigator ? '<span class="ecran-allume" title="L\'écran reste allumé">💡</span>' : ""}
         </div>
         <div class="etape-texte">
           <p>${esc(e.texte)}</p>
@@ -772,14 +774,54 @@
     document.body.classList.add("mode-etape");
     app.innerHTML = `
       <section class="etape">
+        <h1 class="cache-ecran">${esc(r.titre)} : terminé</h1>
         <div class="etape-texte" style="text-align:center">
           <p style="font-size:64px">🍽️</p>
           <p>${r.categorie === "cocktail" ? "Santé !" : "Bon appétit !"}</p>
           <p style="font-size:22px;color:var(--texte-doux)">${equilibre(r) ? "Tu viens de cuisiner une assiette équilibrée." : "Profite bien, tu l'as bien mérité !"}</p>
         </div>
+        ${blocStockUtilise(r)}
         <a class="gros-bouton" href="#/r/${r.id}">Retour à la recette</a>
       </section>`;
+    brancherStockUtilise(r);
     libererEcran();
+  }
+  // Fin de recette : je retire de Mon stock ce que tu viens d'utiliser (une seule fois par recette et par jour).
+  function stockUtilise(r) {
+    const cle = r.id + "|" + aujourdhui(), deja = lire("stockUtilise", {});
+    if (deja[cle]) return deja[cle];
+    const st = stock().filter((x) => x.n > 0);
+    if (!st.length) return null;
+    const ratio = (lire("portionsRecette", {})[r.id] || r.pour || 1) / (r.pour || 1);
+    const res = { comptes: [], aDemander: [] };
+    ingredientsDe(r, false).filter((i) => i.rayon !== "placard").forEach((i) => {
+      const x = produitPour(i, st); if (!x || res.comptes.concat(res.aDemander).some((c) => c.id === x.id)) return;
+      if (!i.u && typeof i.q === "number" && i.q > 0 && x.n > Math.ceil(i.q * ratio)) {
+        const moins = Math.ceil(i.q * ratio);
+        x.n -= moins; res.comptes.push({ id: x.id, nom: x.nom, moins, reste: x.n });
+      } else res.aDemander.push({ id: x.id, nom: x.nom });
+    });
+    sauverStock(stock().map((y) => { const c = res.comptes.find((k) => k.id === y.id); return c ? { ...y, n: c.reste } : y; }).filter((y) => y.n > 0));
+    Object.keys(deja).forEach((k) => { if (!k.endsWith(aujourdhui())) delete deja[k]; });
+    deja[cle] = res; ecrire("stockUtilise", deja);
+    return res;
+  }
+  function blocStockUtilise(r) {
+    const res = stockUtilise(r);
+    if (!res || (!res.comptes.length && !res.aDemander.length)) return "";
+    return `<div class="stock-utilise">
+      <h2>📦 Mon stock</h2>
+      ${res.comptes.map((c) => `<p>${esc(maj(c.nom))} : −${c.moins} ${c.reste ? `(il en reste ${c.reste})` : "(fini, retiré)"}</p>`).join("")}
+      ${res.aDemander.map((c) => `<div class="su-question" data-su="${c.id}"><span>${esc(maj(c.nom))} : il en reste ?</span><span><button class="petit-bouton" data-garde="${c.id}">Oui</button><button class="petit-bouton" data-fini="${c.id}">C'est fini</button></span></div>`).join("")}
+    </div>`;
+  }
+  function brancherStockUtilise() {
+    const fermer = (id, msg) => { const q = app.querySelector(`[data-su="${id}"]`); if (q) q.innerHTML = `<span>${msg}</span>`; };
+    app.querySelectorAll("[data-garde]").forEach((b) => (b.onclick = () => { const x = stock().find((y) => y.id === b.dataset.garde); fermer(b.dataset.garde, `✓ ${esc(maj(x ? x.nom : ""))} : je le garde`); }));
+    app.querySelectorAll("[data-fini]").forEach((b) => (b.onclick = () => {
+      const id = b.dataset.fini, x = stock().find((y) => y.id === id);
+      sauverStock(stock().filter((y) => y.id !== id)); fermer(id, `✓ ${esc(maj(x ? x.nom : ""))} : retiré du stock`);
+    }));
   }
 
   /* ================= Coach : réglages ================= */
@@ -1266,7 +1308,7 @@
         <section class="bloc">
           <h2>Mes magasins</h2>
           <p class="aide">L'ordre des rayons quand tu entres dans le magasin. Touche ↑ ou ↓ pour le changer.</p>
-          ${MAGASINS.map((m) => `<h3 class="rayon">🏬 ${m.titre}</h3>${ordreRayons(m.id).map((ry, k, l) => `<div class="ecarte"><span><strong>${k + 1}. ${ry.emoji} ${ry.titre}</strong></span>${k ? `<button data-monter="${m.id}|${k}" aria-label="Monter">↑</button>` : ""}${k < l.length - 1 ? `<button data-descendre="${m.id}|${k}" aria-label="Descendre">↓</button>` : ""}</div>`).join("")}
+          ${MAGASINS.map((m) => `<h2 class="rayon">🏬 ${m.titre}</h2>${ordreRayons(m.id).map((ry, k, l) => `<div class="ecarte"><span><strong>${k + 1}. ${ry.emoji} ${ry.titre}</strong></span>${k ? `<button data-monter="${m.id}|${k}" aria-label="Monter">↑</button>` : ""}${k < l.length - 1 ? `<button data-descendre="${m.id}|${k}" aria-label="Descendre">↓</button>` : ""}</div>`).join("")}
             ${(mags().absents[m.id] || []).length ? `<p class="aide" style="margin-top:10px">Pas trouvé chez ${m.titre} : ${(mags().absents[m.id]).map((x) => `<button class="puce non" data-retirer-absent="${m.id}|${esc(x)}">✕ ${esc(maj(x))}</button>`).join(" ")}</p>` : ""}`).join("")}
         </section>
         <section class="bloc">
@@ -1352,7 +1394,7 @@
         <p class="astuce">👈 Un article ne te plaît pas ? Glisse-le vers la gauche : je le remplace et j'adapte le repas.</p>
         ${ordreRayons(ici).map((ry) => {
           const l = aAcheter.filter((x) => x.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom));
-          return l.length ? `<h3 class="rayon">${ry.emoji} ${ry.titre}</h3><ul class="liste-courses">${l.map(ligneHTML).join("")}</ul>` : "";
+          return l.length ? `<h2 class="rayon">${ry.emoji} ${ry.titre}</h2><ul class="liste-courses">${l.map(ligneHTML).join("")}</ul>` : "";
         }).join("")}
       </section>
       ${dejaStock.length ? `<section class="bloc"><details class="placard"><summary>📦 Déjà dans ton stock (${dejaStock.length})</summary><p class="aide">Tu en as chez toi, je ne les compte pas. Il t'en faut plus ? Touche « J'en rachète ».</p>
@@ -1713,7 +1755,7 @@
     app.innerHTML = `
       ${entete("Explorer", "Tout le reste, quand tu en as envie.")}
       <a class="recherche-barre" href="#/recherche">${ICONE_LOUPE}<span>Une recette, un ingrédient…</span></a>
-      <nav class="grille-emoji">
+      <nav class="grille-emoji" aria-label="Rubriques">
         ${t("#/c/fetes", fe ? fe.emoji : "🎉", "Noël et fêtes", fe ? `${fe.titre} approche !` : "", !!fe)}
         ${t("#/c/cocktail", "🍹", "Cocktails", "Avec ou sans alcool")}
         ${t("#/c/flemme", "😴", "J'ai la flemme", "15 min, 5 ingrédients")}
@@ -1814,7 +1856,7 @@
         <button class="gros-bouton" id="tout">${conf.items.every(([n]) => dedans(n)) ? "✓ Tout est dans ta liste" : "Tout ajouter à ma liste"}</button>
         ${RAYONS.map((ry) => {
           const l = conf.items.filter(([, r]) => r === ry.id);
-          return l.length ? `<h3 class="rayon">${ry.titre}</h3><ul class="choix-recettes">${l.map(([n]) => `<li><button class="choix ${dedans(n) ? "oui" : ""}" data-n="${esc(n)}" data-r="${ry.id}" aria-pressed="${dedans(n)}"><span>${esc(maj(n))}${type !== "flemme" && estDeSaison(n.replace(/s$/, "")) ? ' <span class="badge-saison">de saison</span>' : ""}</span><span class="rond" aria-hidden="true"></span></button></li>`).join("")}</ul>` : "";
+          return l.length ? `<h2 class="rayon">${ry.titre}</h2><ul class="choix-recettes">${l.map(([n]) => `<li><button class="choix ${dedans(n) ? "oui" : ""}" data-n="${esc(n)}" data-r="${ry.id}" aria-pressed="${dedans(n)}"><span>${esc(maj(n))}${type !== "flemme" && estDeSaison(n.replace(/s$/, "")) ? ' <span class="badge-saison">de saison</span>' : ""}</span><span class="rond" aria-hidden="true"></span></button></li>`).join("")}</ul>` : "";
         }).join("")}
         <a class="gros-bouton secondaire" href="#/courses" style="margin-top:20px">Voir ma liste</a>
       </section>`;
@@ -1839,13 +1881,13 @@
         <span><strong>Surgelé ou congelé ?</strong>Ce n'est pas pareil : on t'explique.</span>
         ${ICONE_CHEVRON}
       </a>
-      <nav class="grille-coll">
+      <nav class="grille-coll" aria-label="Légumes">
         ${LEGUMES.map((l) => `<a class="tuile" href="#/legumes/${l.id}"><img src="${l.photo}" alt="" onerror="pasDePhoto(this)" loading="lazy">${l.produit && estDeSaison(l.produit) ? '<span class="pastille-saison">De saison</span>' : ""}<span>${esc(l.nom)}</span></a>`).join("")}
       </nav>`;
   }
   function ficheLegume(l) {
     const col = (t, emoji, x) => `<div class="fsb"><h3>${emoji} ${t}</h3>${x.temps === "—" ? `<p class="aide">${esc(x.prep)}</p>` : `<p>${esc(x.prep)}</p><p><b>${esc(x.cuisson)}</b></p><p class="temps-fsb">⏱ ${esc(x.temps)}</p>`}</div>`;
-    const points = (n) => `<span class="points" aria-label="${n} sur 3">${[1, 2, 3].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("")}</span>`;
+    const points = (n) => `<span class="points" role="img" aria-label="${n} sur 3">${[1, 2, 3].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("")}</span>`;
     const crit = [["vitamines", "Vitamines"], ["texture", "Texture"], ["sel", "Sel"], ["prix", "Prix"]];
     const recettes = R.filter((r) => r.categorie !== "bebe" && r.ingredients.some((i) => legumeDe(i) === l)).slice(0, 10);
     app.innerHTML = `
@@ -1857,7 +1899,7 @@
         <div class="trois-fsb">${col("Frais", "🥬", l.frais)}${col("Surgelé", "❄️", l.surgele)}${col("En boîte", "🥫", l.boite)}</div>
         <h2>Lequel est le mieux ?</h2>
         <table class="comparaison">
-          <thead><tr><th></th><th>Frais</th><th>Surgelé</th><th>Boîte</th></tr></thead>
+          <thead><tr><th><span class="cache-ecran">Critère</span></th><th>Frais</th><th>Surgelé</th><th>Boîte</th></tr></thead>
           <tbody>${crit.map(([k, t]) => `<tr><th>${t}</th>${l.comparaison[k].map(([n, txt]) => `<td>${points(n)}<small>${esc(txt)}</small></td>`).join("")}</tr>`).join("")}</tbody>
         </table>
         <div class="verdict"><strong>👉 Lequel choisir ?</strong>${esc(l.choix)}</div>
@@ -1925,6 +1967,7 @@
     else if (h[0] === "recherche") page(recherche, "explorer");
     else if (h[0] === "frigo") page(frigo, "explorer");
     else if (h[0] === "stock") page(stockPage, "explorer");
+    else if (h[0] === "scan") { history.replaceState(null, "", "#/stock"); page(stockPage, "explorer"); setTimeout(scannerProduit, 300); }
     else if (h[0] === "favoris") page(pageFavoris, "explorer");
     else if (h[0] === "courses" && h[1] === "magasin") page(magasin, "courses");
     else if (h[0] === "courses" && h[1]) page(() => coursesAjouter(h[1]), "courses");

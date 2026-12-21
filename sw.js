@@ -1,7 +1,7 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v13";
+const VERSION = "cuisine-v14";
 const PHOTOS = "cuisine-photos"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
@@ -28,6 +28,9 @@ const FICHIERS = [
   "app.js",
   "manifest.webmanifest",
   "icones/icone-180.png",
+  "icones/raccourci-scan.png",
+  "icones/raccourci-liste.png",
+  "icones/raccourci-stock.png",
   "icones/icone-192.png",
   "icones/icone-512.png",
   "icones/icone-maskable-512.png",

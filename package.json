@@ -1,0 +1,7 @@
+{
+  "name": "cuisine",
+  "private": true,
+  "description": "Outils de contrôle de l'appli (pas utilisés par l'appli elle-même).",
+  "scripts": { "controle": "node tests/controle.js" },
+  "devDependencies": { "axe-core": "^4.10.0", "playwright": "^1.50.0" }
+}

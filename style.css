@@ -1,7 +1,7 @@
 :root {
-  --tomate: #d93a2b;
-  --tomate-fonce: #b82d20;
-  --vert: #2f8f46;
+  --tomate: #c4301f;
+  --tomate-fonce: #a32617;
+  --vert: #24763b;
   --vert-clair: #e5f4e8;
   --fond: #ffffff;
   --surface: #f2f0ed;
@@ -288,7 +288,7 @@ span.puce { cursor: default; min-height: 44px; }
 .pastilles { position: absolute; left: 16px; top: 16px; display: flex; gap: 8px; }
 .pastilles .pastille-saison { position: static; }
 .pastille-vege {
-  background: #fff; color: #2f8f46; font-size: 16px; font-weight: 700;
+  background: #fff; color: var(--vert); font-size: 16px; font-weight: 700;
   padding: 6px 14px; border-radius: 999px;
 }
 .trio li.plaisir { background: #fbe3ef; color: #a3245f; font-weight: 600; }
@@ -582,7 +582,8 @@ body.mode-magasin .tabbar { display: none; }
   background: var(--surface); color: var(--texte); font: inherit; text-align: left; cursor: pointer; transition: opacity .2s, transform .2s; }
 .article .coche { width: 40px; height: 40px; border-radius: 12px; border: 3px solid var(--ligne); background: var(--fond); flex: none; display: grid; place-items: center; }
 .article .nom { flex: 1; font-size: 26px; font-weight: 700; line-height: 1.2; }
-.article .qte { font-size: 22px; font-weight: 700; color: var(--texte-doux); white-space: nowrap; }
+.article .qte { font-size: 20px; font-weight: 700; color: var(--texte-doux); max-width: 45%; text-align: right; line-height: 1.2; }
+.article .nom { min-width: 0; }
 .article.part { opacity: 0; transform: translateX(40px); }
 .article.pris { min-height: 56px; opacity: .6; }
 .article.pris .nom { font-size: 20px; text-decoration: line-through; }
@@ -709,7 +710,7 @@ body.sans-onglets { padding-bottom: 20px; }
 .produit.vite { border-left-color: #e08a1e; }
 .produit.perime { border-left-color: var(--tomate); }
 .produit.perime small { color: var(--tomate); font-weight: 700; }
-.produit.vite small { color: #b86b0c; font-weight: 700; }
+.produit.vite small { color: #8f4f08; font-weight: 700; }
 :root[data-theme="dark"] .produit.vite small { color: #ffb45c; }
 .pr-texte { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 4px 0; cursor: pointer; }
 .pr-texte strong { display: block; font-size: 19px; }
@@ -739,3 +740,12 @@ body.sans-onglets { padding-bottom: 20px; }
 .feuille { max-height: 92vh; overflow-y: auto; }
 .ecarte > span { min-width: 0; flex: 1; }
 .ecarte .petit-bouton { white-space: nowrap; width: auto; height: auto; min-height: 44px; border-radius: 999px; font-size: 15px; border: 2px solid var(--ligne); }
+.stock-utilise { width: 100%; text-align: left; background: var(--surface); border-radius: 16px; padding: 14px 16px; margin: 12px 0 16px; }
+.stock-utilise h2 { font-size: 20px; margin: 0 0 8px; }
+.stock-utilise p { margin: 6px 0; font-size: 17px; }
+.su-question { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; font-size: 17px; }
+.su-question .petit-bouton + .petit-bouton { margin-left: 6px; }
+.ecran-allume { font-size: 20px; }
+
+:root[data-theme="dark"] .rj-slot { color: #1a1a1a; }
+.cache-ecran { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
