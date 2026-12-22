@@ -1327,6 +1327,57 @@
         ${avecAvis ? boutonsAvis(r.id) : ""}
       </div>`;
   }
+  // Ce qui manque pour un repas : ni dans Mon stock, ni coché dans la liste de courses (le placard est supposé là).
+  function manquantsRepas(r, date) {
+    const st = stock().filter((x) => x.n > 0 && (joursRestants(x.date) == null || joursRestants(x.date) >= 0));
+    const coches = (planDe(cleLundi(depuisCle(date))) || {}).coches || {};
+    const cochesC = (planDe(lundiCourses()) || {}).coches || {};
+    return ingredientsDe(r, false).filter((i) => {
+      if (i.rayon === "placard") return false;
+      const cle = norm(i.achat || i.nom).replace(/s$/, "") + "|" + (i.u || "").replace(/s$/, "");
+      return !coches[cle] && !cochesC[cle] && !produitPour(i, st);
+    });
+  }
+  // Recette faisable maintenant (même type de repas), avec le moins d'ingrédients manquants.
+  function repasFaisable(slot, date, sauf) {
+    const pool = (slot === "matin" ? poolPetitDej() : poolPlats()).filter((r) => r.id !== sauf);
+    const notes = pool.map((r) => ({ r, n: manquantsRepas(r, date).length, s: bonusRegime(r) + (deSaison(r) ? 0.5 : 0) + Math.random() * 0.3 - (r.duree > 45 ? 1 : 0) }));
+    notes.sort((a, b) => a.n - b.n || b.s - a.s);
+    return notes[0] || null;
+  }
+  function blocManque(j, s) {
+    const m = j.repas[s.id], r = m && m.id && parId(m.id);
+    if (!r || m.reste || slotPasse(j.date, s.id)) return "";
+    const p = planDe(cleLundi(depuisCle(j.date)));
+    if ((p.jaiTout || {})[j.date + "|" + s.id]) return "";
+    const man = manquantsRepas(r, j.date);
+    if (!man.length) return `<p class="repas-ok">✓ Tu as tout pour ce repas</p>`;
+    return `<div class="repas-manque">
+      <p>🛒 <strong>Il te manque :</strong> ${man.slice(0, 5).map((i) => esc(i.nom.replace(/\s*\(.*?\)/, ""))).join(", ")}${man.length > 5 ? "…" : ""}</p>
+      <div class="rm-boutons">
+        <button data-faisable="${j.date}|${s.id}">🔄 Un repas faisable</button>
+        <button data-jai-tout="${j.date}|${s.id}">✓ J'ai tout</button>
+      </div>
+    </div>`;
+  }
+  function brancherManqueRepas(redessiner) {
+    app.querySelectorAll("[data-jai-tout]").forEach((b) => (b.onclick = () => {
+      const [date, slot] = b.dataset.jaiTout.split("|"), lk = cleLundi(depuisCle(date)), p = planDe(lk);
+      p.jaiTout = Object.assign({}, p.jaiTout, { [date + "|" + slot]: true }); sauverPlan(lk, p); garderPosition(redessiner);
+    }));
+    app.querySelectorAll("[data-faisable]").forEach((b) => (b.onclick = () => {
+      const [date, slot] = b.dataset.faisable.split("|"), lk = cleLundi(depuisCle(date)), p = planDe(lk);
+      const i = p.jours.findIndex((x) => x.date === date), m = p.jours[i].repas[slot];
+      const choix = repasFaisable(slot, date, m.id);
+      if (!choix) { toast("Pas d'autre idée pour l'instant"); return; }
+      const ancien = m.id; m.id = choix.r.id;
+      const dem = p.jours[i + 1];
+      if (slot === "soir" && dem && dem.repas.midi && dem.repas.midi.reste && dem.repas.midi.id === ancien) dem.repas.midi.id = choix.r.id;
+      sauverPlan(lk, p);
+      toast(choix.n ? `${choix.r.titre} : il ne manque que ${choix.n} ingrédient${choix.n > 1 ? "s" : ""}` : `${choix.r.titre} : tu as tout ✓`, 3600);
+      garderPosition(redessiner);
+    }));
+  }
   function accueil() {
     if (!reglages()) { location.replace("#/reglages"); return; }
     const d = new Date(), auj = aujourdhui(), h = d.getHours();
@@ -1349,7 +1400,7 @@
       ${vite.length ? `<section class="bloc"><a class="carte-vite" href="#/stock"><span class="cl-emoji">⏰</span><span><strong>À finir vite</strong>${vite.slice(0, 3).map((s) => `${esc(maj(s.nom))} (${texteDate(s.date).toLowerCase()})`).join(", ")}${vite.length > 3 ? "…" : ""}</span>${ICONE_CHEVRON}</a></section>` : ""}
       <section class="bloc-jour">
         <h2 class="titre-section">Aujourd'hui je mange</h2>
-        ${slotsDuJour.map((s) => repasCarte(jour, s, actuel && s.id === actuel.id, true)).join("")}
+        ${slotsDuJour.map((s) => repasCarte(jour, s, actuel && s.id === actuel.id, true) + blocManque(jour, s)).join("")}
         ${plan.type === "copine" ? `<div class="encart-copine"><strong>💛 Midi et soir, c'est ta copine qui cuisine.</strong>Ton coup de main de la semaine (fruits, dessert, quelques produits) est dans ta liste.</div>` : ""}
         ${rd && rd.jour && rd.jour.repas.matin ? `<h2 class="titre-section petit">Demain matin</h2>${repasCarte(rd.jour, SLOTS[0], false, false)}` : ""}
       </section>
@@ -1373,6 +1424,7 @@
     brancherInter(lundiCette(), "type-auj", accueil);
     brancherManque();
     brancherAvis(accueil);
+    brancherManqueRepas(accueil);
   }
 
   /* ================= Ma semaine ================= */

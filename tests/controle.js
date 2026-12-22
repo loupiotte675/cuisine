@@ -70,6 +70,9 @@ async function nouvellePage(b, theme) {
   await p.goto(URL + '#/r/dhal-lentilles'); await p.goto(URL + '#/r/dhal-lentilles/fin'); await p.waitForTimeout(300);
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('stock')));
   verif(st.some((x) => /pinards/.test(x.nom)), 'épinards gardés tant qu\'on n\'a pas dit « C\'est fini »');
+  // Repas du jour : ce qui manque, et un repas faisable en un appui.
+  await p.goto(URL + '#/'); await p.waitForTimeout(300);
+  verif(await p.$('.repas-manque, .repas-ok') !== null || (new Date().getHours() >= 21), 'accueil : on voit s\'il manque des ingrédients pour le repas');
   // Mode « Je cuisine » : ingrédients de l'étape, minuteur, question.
   await p.goto(URL + '#/r/dhal-lentilles/1'); await p.waitForTimeout(300);
   verif(/150 g/.test(await p.innerText('.etape-ings').catch(() => '')), 'étape 1 : « 150 g de lentilles corail » affiché');

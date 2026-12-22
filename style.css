@@ -849,3 +849,10 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .choix-regime button.oui .cr-coche { background: var(--vert); border-color: var(--vert); color: #fff; }
 .ingredients li.ligne-adaptation { display: block; padding-top: 0; border-bottom: 0; }
 .ingredients .adaptation li { display: list-item; padding: 0; border: 0; min-height: 0; font-size: 16px; line-height: 1.4; }
+.repas-manque { margin: -4px 0 14px; padding: 12px 14px; border-radius: 16px; background: var(--surface); border-left: 5px solid var(--tomate); }
+.repas-manque p { margin: 0 0 10px; font-size: 17px; line-height: 1.4; }
+.rm-boutons { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
+.rm-boutons button { min-height: 52px; border-radius: 14px; border: 2px solid var(--ligne); background: var(--fond); color: var(--texte); font-size: 16px; font-weight: 800; cursor: pointer; }
+.rm-boutons button:first-child { background: var(--tomate); border-color: var(--tomate); color: #fff; }
+.repas-ok { margin: -4px 0 14px; font-size: 16px; font-weight: 700; color: var(--vert); }
+:root[data-theme="dark"] .rm-boutons button:first-child { color: #2a0b06; }
