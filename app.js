@@ -22,6 +22,13 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe");
   const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  // Tes habitudes : les pâtes, oui, mais complètes (meilleures pour le ventre et ça cale plus).
+  R.forEach((r) => r.ingredients.forEach((i) => {
+    const n = norm(i.nom);
+    if (/^(pates|penne|fusilli|coquillettes|macaroni|farfalle|tagliatelles?)\b/.test(n) && !/complet|fraiche|feuilletee|brisee|pizza|lasagne|sablee|tartiner|riz|chinois/.test(n)) {
+      i.nom = i.nom.replace(/^(\S+)/, "$1 complètes").replace(/^(tagliatelles?|fusilli|macaroni|penne) complètes/i, "$1 complètes"); if (i.achat && !/complet/.test(norm(i.achat))) i.achat = i.achat.replace(/^(\S+)/, "$1 complètes");
+    } else if (/^spaghetti\b/.test(n) && !/complet/.test(n)) { i.nom = i.nom.replace(/^spaghetti/i, "spaghetti complets"); if (i.achat && !/complet/.test(norm(i.achat))) i.achat = i.achat.replace(/^spaghetti/i, "spaghetti complets"); }
+  }));
   const lire = (cle, defaut) => { try { const v = JSON.parse(localStorage.getItem(cle)); return v == null ? defaut : v; } catch (e) { return defaut; } };
   const ecrire = (cle, v) => localStorage.setItem(cle, JSON.stringify(v));
   const lireS = (cle, defaut) => { try { const v = JSON.parse(sessionStorage.getItem(cle)); return v == null ? defaut : v; } catch (e) { return defaut; } };
@@ -125,7 +132,9 @@
     return (g.nAimePas || []).some((d) => { const x = DEGOUTS.find((y) => y.id === d); return x && x.re.test(t); })
       || (g.autres || []).some((w) => w && t.includes(norm(w).replace(/s$/, "")));
   };
-  const exclue = (r) => nAimePas(r) || !!lire("ecartes", {})[r.id] || avisDe(r.id).down >= 2;
+  // Tu ne veux pas de pois chiches : jamais proposés.
+  const PAS_DE_POIS_CHICHES = (r) => /pois chiche|houmous|falafel/.test(texteRecette(r));
+  const exclue = (r) => PAS_DE_POIS_CHICHES(r) || nAimePas(r) || !!lire("ecartes", {})[r.id] || avisDe(r.id).down >= 2;
 
   /* ================= Quantités ================= */
   function formatQte(q, u, facteur) {
@@ -1116,6 +1125,11 @@
     ecrire("plans", p);
   }
   const idsDuPlan = (plan) => plan.jours.flatMap((j) => SLOTS.map((s) => j.repas[s.id] && j.repas[s.id].id)).filter(Boolean);
+  // Week-end avec les enfants : réglage général, que l'on peut inverser pour une semaine.
+  function avecEnfantsWE(lk) {
+    const g = reglages() || {}; const o = (g.enfantsSemaine || {})[lk];
+    return o != null ? o : g.enfantsWE !== false;
+  }
   function genererPlan(lk, ancien) {
     const g = reglages() || { pourWE: 1 };
     const type = typeSemaine(lk), auj = aujourdhui();
@@ -1126,7 +1140,7 @@
     const utilises = new Set();
     const prendre = (slot, date) => { const id = choisirRepas(slot, date, utilises, dejaVu, plan); if (id) utilises.add(id); return id; };
     for (let i = 0; i < 7; i++) {
-      const date = plusJours(lk, i), we = estWE(date), n = we ? g.pourWE || 1 : 1;
+      const date = plusJours(lk, i), we = estWE(date), n = we && avecEnfantsWE(lk) ? g.pourWE || 1 : 1;
       if (date < auj) { plan.jours.push({ date, passe: true, repas: {} }); continue; }
       const j = { date, repas: {} };
       plan.jours.push(j);
@@ -1138,6 +1152,14 @@
         else j.repas.midi = { id: prendre("midi", date), n };
         j.repas.soir = { id: prendre("soir", date), n };
       }
+    }
+    // Un repas plaisir par semaine (le samedi soir), sans culpabiliser.
+    if (type === "moi") {
+      const sam = plan.jours.find((j) => !j.passe && new Date(depuisCle(j.date)).getDay() === 6 && j.repas.soir);
+      const choix = melange(R.filter((r) => r.plaisir && r.categorie === "plat" && !exclue(r) && !horsFete(r) && !utilises.has(r.id) && (!regimes().vege || estVege(r))));
+      const doux = choix.filter((r) => !LOURD.test(texteRecette(r).replace(/creme fraiche/g, "")));
+      const pr = (g.ventre !== false && doux.length ? doux : choix)[0];
+      if (sam && pr) { sam.repas.soir = { id: pr.id, n: sam.repas.soir.n, plaisir: true }; utilises.add(pr.id); }
     }
     if (type === "copine") plan.coupDeMain = ancien && ancien.coupDeMain && ancien.type === "copine" ? ancien.coupDeMain : genererCoupDeMain(plan);
     sauverPlan(lk, plan);
@@ -1303,30 +1325,35 @@
 
   /* ================= Accueil : mon plan du jour + ma liste ================= */
   const badgeSemaine = (type) => type === "copine" ? `<span class="badge-semaine copine">💛 Semaine chez ta copine</span>` : `<span class="badge-semaine">🏠 Semaine chez toi</span>`;
-  function boutonsAvis(id) {
+  function boutonsAvis(id, j, slot) {
     const e = ecartes()[id];
-    return `<div class="avis-repas">
+    return `<div class="avis-repas ${j ? "trois" : ""}">
+      ${j ? `<button data-changer-auj="${j.date}|${slot}">🔄 Changer</button>` : ""}
       <button class="${e === "pasReussi" ? "actif" : ""}" data-ecarter="${id}|pasReussi" aria-pressed="${e === "pasReussi"}">😣 Pas réussi</button>
       <button class="${e === "jaimePas" ? "actif" : ""}" data-ecarter="${id}|jaimePas" aria-pressed="${e === "jaimePas"}">👎 J'aime pas</button>
     </div>`;
   }
   function brancherAvis(redessiner) {
+    app.querySelectorAll("[data-changer-auj]").forEach((b) => (b.onclick = () => {
+      const [date, slot] = b.dataset.changerAuj.split("|"); const r = changerRepas(cleLundi(depuisCle(date)), date, slot);
+      toast(r ? `À la place : ${r.titre} ✓` : "Changé ✓", 3000); garderPosition(redessiner);
+    }));
     app.querySelectorAll("[data-ecarter]").forEach((b) => (b.onclick = (ev) => {
       ev.preventDefault(); const [id, raison] = b.dataset.ecarter.split("|"); ecarter(id, raison); garderPosition(redessiner);
     }));
   }
   function repasCarte(j, s, grand, avecAvis) {
     const m = j.repas[s.id]; const r = m && m.id && parId(m.id); if (!r) return "";
-    const sous = m.reste ? "Le reste d'hier soir, à réchauffer" : `${fmtDuree(r.duree)}${m.n > 1 ? ` · pour ${m.n}` : ""}${s.id === "soir" && m.n > 1 && !estWE(j.date) ? " (1 part pour demain midi)" : ""}`;
+    const sous = m.reste ? "Le reste d'hier soir, à réchauffer" : `${m.plaisir ? "🎉 Repas plaisir · " : ""}${fmtDuree(r.duree)}${m.n > 1 ? ` · pour ${m.n}` : ""}${s.id === "soir" && m.n > 1 && !estWE(j.date) ? " (1 part pour demain midi)" : ""}`;
     const lien = `#/r/${r.id}${m.n > 1 && !m.reste ? "?n=" + m.n : ""}`;
     if (grand) return `<div class="repas-jour grand">
         <a href="${lien}" class="rj-photo"><img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)" decoding="async"><span class="rj-slot">${s.emoji} ${s.titre}</span></a>
         <a href="${lien}" class="rj-texte"><strong>${esc(r.titre)}</strong><small>${sous}</small></a>
-        ${avecAvis ? boutonsAvis(r.id) : ""}
+        ${avecAvis ? boutonsAvis(r.id, m.reste || slotPasse(j.date, s.id) ? null : j, s.id) : ""}
       </div>`;
     return `<div class="repas-jour">
-        <a href="${lien}" class="rj-ligne"><img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async"><span><em>${s.emoji} ${s.titre}${m.reste ? ' · <b class="mini-badge">Restes</b>' : ""}</em><strong>${esc(r.titre)}</strong><small>${sous}</small></span>${ICONE_CHEVRON}</a>
-        ${avecAvis ? boutonsAvis(r.id) : ""}
+        <a href="${lien}" class="rj-ligne ${m.plaisir ? "plaisir" : ""}"><img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async"><span><em>${s.emoji} ${s.titre}${m.reste ? ' · <b class="mini-badge">Restes</b>' : ""}</em><strong>${esc(r.titre)}</strong><small>${sous}</small></span>${ICONE_CHEVRON}</a>
+        ${avecAvis ? boutonsAvis(r.id, m.reste || slotPasse(j.date, s.id) ? null : j, s.id) : ""}
       </div>`;
   }
   // Ce qui manque pour un repas : ni dans Mon stock, ni coché dans la liste de courses (le placard est supposé là).
@@ -1500,10 +1527,16 @@
         <ul class="cdm">${pl.coupDeMain.items.map((it) => `<li>${esc(maj(it.nom))}${it.saison ? ' <span class="badge-saison">de saison</span>' : ""}</li>`).join("")}</ul>
         ${d ? `<p class="sous-section">Le dessert à faire ensemble</p>${ligneRecette(d)}` : ""}
       </section>` : ""}
+      ${pl.type === "moi" ? `<div class="bloc"><button class="gros-bouton secondaire" id="enfants-we">${avecEnfantsWE(lk) ? `👧 Ce week-end : avec les enfants (${(reglages() || {}).pourWE || 1} pers.) · changer` : "🙋 Ce week-end : sans les enfants · changer"}</button></div>` : ""}
       <div class="bloc"><button class="gros-bouton secondaire" id="refaire">🔄 Refaire toute la semaine</button></div>
       <p class="credits">« Pas réussi » et « J'aime pas » : je ne le repropose plus. <a href="#/reglages">Réglages</a></p>`;
     app.querySelectorAll("[data-sem]").forEach((b) => (b.onclick = () => { ecrireS("semaineVue", b.dataset.sem); semainePage(); }));
     brancherInter(lk, "type-sem", semainePage);
+    const be = document.getElementById("enfants-we"); if (be) be.onclick = () => {
+      const g = reglages(); const v = !avecEnfantsWE(lk); g.enfantsSemaine = Object.assign({}, g.enfantsSemaine, { [lk]: v }); ecrire("reglages", g);
+      const p = plans()[lk]; p.jours.forEach((j) => { if (!estWE(j.date) || j.passe) return; ["matin", "midi", "soir"].forEach((sl) => { const m = j.repas[sl]; if (m && !m.reste) m.n = v ? g.pourWE || 1 : 1; }); }); sauverPlan(lk, p);
+      toast(v ? "Ce week-end : avec les enfants ✓ (courses mises à jour)" : "Ce week-end : sans les enfants ✓ (courses mises à jour)", 3000); garderPosition(semainePage);
+    };
     document.getElementById("refaire").onclick = () => { if (confirm("Refaire toute la semaine ?")) { genererPlan(lk, pl); garderPosition(semainePage); toast("Nouvelle semaine prête ✓"); } };
     app.querySelectorAll("[data-changer]").forEach((b) => (b.onclick = () => {
       const [date, slot] = b.dataset.changer.split("|"); const r = changerRepas(lk, date, slot);
@@ -1539,9 +1572,14 @@
           <div class="puces jours-change">${[1, 2, 3, 4, 5, 6, 0].map((k) => `<button class="puce ${(g.jourChange != null ? g.jourChange : 1) === k ? "oui" : ""}" data-jc="${k}" aria-pressed="${(g.jourChange != null ? g.jourChange : 1) === k}">${maj(JOURS[k])}</button>`).join("")}</div>
         </section>`}
         <section class="bloc question">
-          <h2>2. Le week-end, combien à table ?</h2>
-          <p class="aide">Toi compris, avec tes enfants.</p>
-          <div class="compteur grand-compteur"><button id="moinsWE" aria-label="Moins">−</button><span>${g.pourWE} pers.</span><button id="plusWE" aria-label="Plus">+</button></div>
+          <h2>2. Le week-end avec les enfants ?</h2>
+          <p class="aide">Une semaine sur deux ou pas, tu pourras l'inverser pour un week-end précis dans « Ma semaine ».</p>
+          <div class="segment deux" role="group" aria-label="Week-end avec les enfants">
+            <button data-enfants="1" class="${g.enfantsWE !== false ? "oui" : ""}" aria-pressed="${g.enfantsWE !== false}">👧 Oui</button>
+            <button data-enfants="0" class="${g.enfantsWE === false ? "oui" : ""}" aria-pressed="${g.enfantsWE === false}">Non</button>
+          </div>
+          ${g.enfantsWE !== false ? `<p class="aide" style="margin-top:14px">Combien à table, toi compris ?</p>
+          <div class="compteur grand-compteur"><button id="moinsWE" aria-label="Moins">−</button><span>${g.pourWE} pers.</span><button id="plusWE" aria-label="Plus">+</button></div>` : ""}
         </section>
         <section class="bloc question">
           <h2>3. Ton ventre</h2>
@@ -1594,8 +1632,10 @@
         </section>
         <p class="credits"><a href="#/credits">Crédits photos</a> · Sans pub, sans compte. Tout reste dans ton téléphone.</p>`}`;
       app.querySelectorAll("[data-ici]").forEach((b) => (b.onclick = () => { ici = b.dataset.ici; garderPosition(dessiner); }));
-      document.getElementById("moinsWE").onclick = () => { if (g.pourWE > 1) { g.pourWE--; garderPosition(dessiner); } };
-      document.getElementById("plusWE").onclick = () => { if (g.pourWE < 8) { g.pourWE++; garderPosition(dessiner); } };
+      const mWE = document.getElementById("moinsWE"), pWE = document.getElementById("plusWE");
+      if (mWE) mWE.onclick = () => { if (g.pourWE > 1) { g.pourWE--; garderPosition(dessiner); } };
+      if (pWE) pWE.onclick = () => { if (g.pourWE < 8) { g.pourWE++; garderPosition(dessiner); } };
+      app.querySelectorAll("[data-enfants]").forEach((b) => (b.onclick = () => { g.enfantsWE = b.dataset.enfants === "1"; if (g.enfantsWE && g.pourWE < 2) g.pourWE = 3; garderPosition(dessiner); }));
       const enregistrerDegouts = () => { const r = reglages(); if (r) { r.nAimePas = g.nAimePas; r.autres = g.autres; ecrire("reglages", r); } toast("Il pourra revenir ✓"); garderPosition(dessiner); };
       app.querySelectorAll("[data-degout]").forEach((b) => (b.onclick = () => { g.nAimePas = g.nAimePas.filter((x) => x !== b.dataset.degout); enregistrerDegouts(); }));
       app.querySelectorAll("[data-autre]").forEach((b) => (b.onclick = () => { g.autres = g.autres.filter((x) => x !== b.dataset.autre); enregistrerDegouts(); }));

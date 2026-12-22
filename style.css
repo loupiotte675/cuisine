@@ -898,3 +898,4 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 :root[data-theme="dark"] .bouton-scan { background: #5fc98a; color: #0d2a19; }
 .etapes-aide { padding-left: 24px; font-size: 18px; line-height: 1.5; }
 .etapes-aide li { margin-bottom: 8px; }
+.avis-repas.trois button[data-changer-auj] { flex: 1 1 100%; }
