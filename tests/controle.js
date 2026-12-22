@@ -70,6 +70,21 @@ async function nouvellePage(b, theme) {
   await p.goto(URL + '#/r/dhal-lentilles'); await p.goto(URL + '#/r/dhal-lentilles/fin'); await p.waitForTimeout(300);
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('stock')));
   verif(st.some((x) => /pinards/.test(x.nom)), 'épinards gardés tant qu\'on n\'a pas dit « C\'est fini »');
+  // Mode « Je cuisine » : ingrédients de l'étape, minuteur, question.
+  await p.goto(URL + '#/r/dhal-lentilles/1'); await p.waitForTimeout(300);
+  verif(/150 g/.test(await p.innerText('.etape-ings').catch(() => '')), 'étape 1 : « 150 g de lentilles corail » affiché');
+  await p.goto(URL + '#/r/dhal-lentilles/2'); await p.waitForTimeout(300);
+  verif(await p.$('#lancer.lancer') !== null, 'étape 2 : gros bouton pour lancer le minuteur');
+  verif(await p.$('a[aria-label^="Avant"]') !== null, 'étape 2 : retour à l\'étape précédente');
+  await p.click('#question'); await p.waitForTimeout(200);
+  verif(await p.$$eval('details.question', (d) => d.length) === 5, '« Une question ? » : 5 questions');
+  await p.goto(URL + '#/r/dhal-lentilles'); await p.waitForTimeout(300);
+  verif(!(await p.innerText('body')).includes('Frais, surgelé ou en boîte ?'), 'fiche : plus de lien répété sous les ingrédients');
+  // Listes repliables
+  await p.goto(URL + '#/c/fetes'); await p.waitForTimeout(300);
+  verif(await p.$$eval('details.bloc-fete[open]', (d) => d.length) === 1, 'fêtes : une seule fête ouverte');
+  await p.goto(URL + '#/courses'); await p.waitForTimeout(300);
+  verif(await p.$$eval('details.rayon-bloc .compte-rayon', (d) => d.length) > 2, 'courses : rayons repliables avec compteur');
   // Semaine : un seul appui change le type, la liste suit.
   await p.goto(URL + '#/'); await p.waitForTimeout(300);
   verif(await p.$('.inter-semaine') !== null, 'accueil : interrupteur Chez moi / Chez ma copine');

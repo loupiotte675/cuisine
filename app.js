@@ -336,6 +336,22 @@
     const dedans = (f) => f.debut && (f.debut <= f.fin ? j >= f.debut && j <= f.fin : j >= f.debut || j <= f.fin);
     return FETES.find((x) => dedans(x) && R.some((r) => r.fete === x.id)) || null;
   }
+  // Nombre de jours avant la prochaine fois que la fête commence (0 si on est dedans). Sans date : tout à la fin.
+  function joursAvantFete(f) {
+    if (!f.debut) return 999;
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const [m1, j1] = f.debut.split("-").map(Number), [m2, j2] = f.fin.split("-").map(Number);
+    for (const an of [d.getFullYear() - 1, d.getFullYear(), d.getFullYear() + 1]) {
+      const deb = new Date(an, m1 - 1, j1), fin = new Date(an + (m2 < m1 ? 1 : 0), m2 - 1, j2);
+      if (d >= deb && d <= fin) return 0;
+      if (deb > d) return Math.round((deb - d) / 86400000);
+    }
+    return 999;
+  }
+  function feteProchaine() {
+    const l = FETES.filter((f) => f.debut && R.some((r) => r.fete === f.id));
+    return l.sort((a, b) => joursAvantFete(a) - joursAvantFete(b))[0] || null;
+  }
   // Recette d'une fête qui n'est pas en ce moment (ex. Halloween en décembre) : on ne la propose pas.
   function horsFete(r) {
     if (!["halloween", "paques", "noel", "nouvelan"].includes(r.fete)) return false;
@@ -364,12 +380,20 @@
     const liste = c.id === "bebe" ? toutes : appliquerFiltres(toutes);
     let corps, intro = "";
     if (c.id === "fetes") {
-      const f0 = feteEnCours();
-      const ordre = FETES.slice().sort((a, b) => (f0 && b.id === f0.id) - (f0 && a.id === f0.id));
+      const f0 = feteEnCours(), proche = feteProchaine();
+      const ouvertes = lireS("fetesOuvertes", null) || (proche ? [proche.id] : []);
+      const ordre = FETES.slice().sort((a, b) => joursAvantFete(a) - joursAvantFete(b));
       corps = ordre.map((f) => {
         const l = liste.filter((r) => r.fete === f.id);
-        return l.length ? `<h2 class="sous-titre">${f.emoji} ${f.titre}${f0 && f.id === f0.id ? ' <span class="bientot-fete">C\'est bientôt !</span>' : ""}</h2><section class="liste">${l.map(carteHTML).join("")}</section>` : "";
+        if (!l.length) return "";
+        const j = joursAvantFete(f);
+        const quand = f0 && f.id === f0.id ? "C'est bientôt !" : j < 400 ? (j <= 31 ? `dans ${j} jours` : "") : "";
+        return `<details class="bloc-fete" data-fete="${f.id}"${ouvertes.includes(f.id) ? " open" : ""}>
+          <summary><span class="bf-emoji" aria-hidden="true">${f.emoji}</span><span class="bf-titre">${f.titre}<small>${l.length} recette${l.length > 1 ? "s" : ""}${quand ? " · " + quand : ""}</small></span></summary>
+          <section class="liste">${l.map(carteHTML).join("")}</section>
+        </details>`;
       }).join("") || vide();
+      intro = `<p class="intro-coll">Touche une fête pour voir ses recettes. ${proche ? `La plus proche, ${proche.titre}, est déjà ouverte.` : ""}</p>`;
     } else if (c.id === "bebe") {
       intro = encartBebe(true);
       const ages = [...new Set(toutes.map((r) => r.age))].sort((a, b) => a - b);
@@ -390,6 +414,9 @@
       ${corps}
       ${c.id === "cocktail" ? '<p class="credits">L\'abus d\'alcool est dangereux pour la santé, à consommer avec modération. Pas d\'alcool pour les enfants ni pendant la grossesse.</p>' : ""}`;
     brancherFiltres(() => categorie(c));
+    app.querySelectorAll("details.bloc-fete").forEach((d) => d.addEventListener("toggle", () => {
+      ecrireS("fetesOuvertes", [...app.querySelectorAll("details.bloc-fete[open]")].map((x) => x.dataset.fete));
+    }));
   }
 
   function encartBebe(complet) {
@@ -557,16 +584,15 @@
               <button id="plus" aria-label="Plus">+</button>
             </div>
           </div>
+          ${ings.some((i) => legumeDe(i)) ? '<p class="aide-fsb">❄️ = touche pour savoir comment le cuire frais, surgelé ou en boîte.</p>' : ""}
           <ul class="ingredients">
             ${ings.map((i, k) => {
               const leg = legumeDe(i);
               return `<li class="${ingSaison(i) ? "saison" : ""}">
                 <span class="qte">${formatQte(i.q, i.u, portions / base)}</span>
-                <span class="nom">${esc(i.nom)}${ingSaison(i) ? ' <span class="badge-saison">de saison</span>' : ""}
-                  ${leg ? `<button class="lien-fsb" data-fsb="${k}">${ouvert === k ? "Masquer" : "Frais, surgelé ou en boîte ?"}</button>` : ""}
-                  ${leg && ouvert === k ? adaptationHTML(leg) : ""}
+                <span class="nom">${esc(i.nom)}${ingSaison(i) ? ' <span class="badge-saison">de saison</span>' : ""}${leg ? ` <button class="icone-fsb ${ouvert === k ? "oui" : ""}" data-fsb="${k}" aria-label="Frais, surgelé ou en boîte : temps de cuisson" aria-expanded="${ouvert === k}" title="Frais, surgelé ou en boîte ?">❄️</button>` : ""}
                 </span>
-              </li>`;
+              </li>${leg && ouvert === k ? `<li class="ligne-adaptation">${adaptationHTML(leg)}</li>` : ""}`;
             }).join("")}
             ${["plat", "entree"].includes(r.categorie) ? '<li><span class="qte">&nbsp;</span><span class="nom">sel, poivre</span></li>' : ""}
           </ul>
@@ -578,6 +604,7 @@
           ${["plat", "petitdej", "dessert", "entree"].includes(r.categorie) ? `<h2>Ton avis</h2>${boutonsAvis(r.id)}` : ""}
         </article>
         <div class="fiche actions-fiche" style="padding-top:0">
+          <button class="gros-bouton secondaire" id="question-fiche">❓ Une question ?</button>
           ${auPlanning && reglages() ? `<button class="gros-bouton secondaire" id="planifier">📅 Mettre dans ma semaine</button>` : ""}
           <button class="gros-bouton secondaire" id="courses">${dansCourses(r.id) ? "✓ Ingrédients dans mes courses" : "🛒 Ajouter les ingrédients à mes courses"}</button>
         </div>
@@ -586,12 +613,14 @@
         </div>
         ${c ? `<p class="credits">${c.fichier === "Illustration" ? "Illustration" : "Photo"} : ${esc(c.auteur)}, <a href="${c.page}" target="_blank" rel="noopener">${esc(c.licence)}</a></p>` : ""}`;
 
+      ecrireS("cuisine", { id: r.id, portions, alcool: avecAlcool });
       document.getElementById("moins").onclick = () => { if (portions > 1) { portions--; sauver(); } };
       document.getElementById("plus").onclick = () => { if (portions < 20) { portions++; sauver(); } };
       document.getElementById("coeur").onclick = () => { basculerFavori(r.id); garderPosition(dessiner); };
       app.querySelectorAll("[data-alcool]").forEach((b) => (b.onclick = () => { avecAlcool = b.dataset.alcool === "1"; ecrire("alcool", avecAlcool); garderPosition(dessiner); }));
       app.querySelectorAll("[data-fsb]").forEach((b) => (b.onclick = () => { const k = Number(b.dataset.fsb); ouvert = ouvert === k ? null : k; garderPosition(dessiner); }));
       brancherAvis(dessiner);
+      document.getElementById("question-fiche").onclick = () => feuilleQuestions(r);
       const pl = document.getElementById("planifier"); if (pl) pl.onclick = () => feuillePlanifier(r, () => garderPosition(dessiner));
       document.getElementById("courses").onclick = () => {
         if (!reglages()) { location.hash = "#/reglages"; return; }
@@ -662,10 +691,80 @@
     if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
   }
 
+  // Ingrédients utilisés à chaque étape : on cherche leur nom dans le texte de l'étape (première fois citée).
+  const MOTS_ETAPE = new Set("boite petite petit grosse gros frais fraiche fraiches surgele surgeles surgelee surgelees tranche tranches sachet pot brique morceau morceaux cuillere cuilleres pincee feuille feuilles bouquet gousse gousses botte filet filets bocal barquette paquet cuit cuite cuits cuites nature leger legere complet complete demi sel ecrase ecrasee rape rapee rapes doux douce".split(" "));
+  const racine = (w) => w.replace(/(es|s|x)$/, "");
+  function motsCles(nom) {
+    return norm(nom).replace(/\(.*?\)/g, " ").split(/[^a-z]+/).filter((w) => w.length >= 3 && !MOTS_ETAPE.has(w) && !/^(des|les|une|pour|avec|aux|ton|ses)$/.test(w)).map(racine);
+  }
+  const GENRES = [
+    [/emmental|comte|gruyere|parmesan|mozzarella|cheddar|raclette|rape/, / (fromage|rape|gratine)/],
+    [/boeuf|steak|porc|veau|hache/, / (viande|hache|boulettes|steaks?) /],
+    [/pomme|poire|banane|kiwi|clementine|fraise|ananas|mangue|raisin/, / (fruits?|morceaux) /],
+    [/carotte|pomme de terre|pommes de terre|potiron|butternut|courge|poireau|navet/, / (legumes?) /],
+    [/noix|amande|noisette/, / (noix|fruits secs|amandes?) /],
+    [/huile/, / (huile|poele|chauffer) /],
+    [/cannelle|muscade|cumin|paprika|ras el|curry|epice/, / (epices?) /],
+    [/salade/, / (salade|servir|sers) /],
+    [/rhum|vodka|gin|vin |prosecco|cointreau|aperol/, / (alcool|rhum|vin|verse) /],
+    [/lait/, / (lait|liquide) /],
+    [/tomates? concassees|coulis/, / (tomates?|sauce) /],
+    [/oeuf/, / (oeufs?|jaunes?|blancs?) /],
+  ];
+  function ingredientsParEtape(r, ings) {
+    const textes = r.etapes.map((e) => " " + norm(e.texte).replace(/[^a-z0-9]+/g, " ") + " ");
+    const res = r.etapes.map(() => []);
+    ings.forEach((i) => {
+      const mots = motsCles(i.nom);
+      if (!mots.length) return;
+      const trouve = (t) => mots.some((m, k) => (k === 0 || m.length >= 4) && new RegExp(" " + m + "(s|x|es)? ").test(t));
+      let k = textes.findIndex(trouve);
+      if (k < 0) { const g = GENRES.find(([re]) => re.test(norm(i.nom))); if (g) k = textes.findIndex((t) => g[1].test(t)); }
+      if (k < 0) k = textes.findIndex((t) => / (tout|tous|le reste|tous les ingredients) /.test(t));
+      if (k >= 0) res[k].push(i);
+    });
+    return res;
+  }
+  function texteIngredient(i, facteur) {
+    const q = formatQte(i.q, i.u, facteur);
+    if (!i.u) return `<b>${q}</b> ${esc(i.nom)}`;
+    return `<b>${q}</b> ${/^[aeiouyhâéèêîôœ]/i.test(i.nom) ? "d'" : "de "}${esc(i.nom)}`;
+  }
+  // Durée d'une étape : celle prévue, sinon celle écrite dans le texte (« 10 minutes »).
+  function minutesEtape(e) {
+    if (e.minutes) return e.minutes;
+    const m = norm(e.texte).match(/(\d+)\s*(?:a\s*\d+\s*)?min/);
+    const h = norm(e.texte).match(/(\d+)\s*h(?:eure)?s?\b/);
+    const v = m ? Number(m[1]) : h ? Number(h[1]) * 60 : 0;
+    return v >= 1 && v <= 240 ? v : 0;
+  }
+  // Une icône pour l'action principale de l'étape.
+  const ACTIONS = [
+    [/\b(enfourne|four|gratine|preche)/, "🔥", "Au four"],
+    [/\b(coupe|emince|hache|tranche|detaille|decoupe|cisele|en des|en rondelles|en morceaux)/, "🔪", "Couper"],
+    [/\b(epluche|pele)/, "🥔", "Éplucher"],
+    [/\b(rape)/, "🧀", "Râper"],
+    [/\b(mixe|mixer|blender)/, "🌀", "Mixer"],
+    [/\b(fouette|bats|battre|melange|remue|incorpore|mets tout|ajoute)/, "🥄", "Mélanger"],
+    [/\b(bouillir|bouillante|casserole|ebullition|pates|riz)/, "🍲", "Cuire dans l'eau"],
+    [/\b(poele|revenir|dore|saisis|fais cuire|cuis|cuire|wok|grille)/, "🍳", "Cuire"],
+    [/\b(rince|lave|egoutte|passoire)/, "💧", "Rincer"],
+    [/\b(repose|reposer|frigo|refrigerateur|congel|refroidir)/, "❄️", "Reposer"],
+    [/\b(verse|remplis|glacons|shaker)/, "🥤", "Verser"],
+    [/\b(sers|dresse|deguste|servir|garnis)/, "🍽️", "Servir"],
+    [/\b(etale|tartine|roule|forme|faconne)/, "🫓", "Étaler"],
+  ];
+  function actionDe(e) { const t = norm(e.texte); const a = ACTIONS.find(([re]) => re.test(t)); return a ? { icone: a[1], nom: a[2] } : null; }
+
   function etape(r, n) {
     document.body.classList.add("mode-etape");
     garderEcranAllume();
+    const cu = lireS("cuisine", {}), base = r.pour || 1;
+    const portions = cu.id === r.id ? cu.portions : lire("portionsRecette", {})[r.id] || base;
+    const ings = ingredientsDe(r, cu.id === r.id ? cu.alcool : r.alcool ? lire("alcool", false) : false);
+    const parEtape = ingredientsParEtape(r, ings);
     const e = r.etapes[n - 1], total = r.etapes.length, derniere = n === total;
+    const min = minutesEtape(e), act = actionDe(e), ici = parEtape[n - 1];
     app.innerHTML = `
       <section class="etape">
         <div class="etape-haut">
@@ -673,23 +772,77 @@
           <div class="progression"><div style="width:${(n / total) * 100}%"></div></div>
           <h1 class="cache-ecran">${esc(r.titre)}, étape ${n}</h1>
           <span class="num">${n}/${total}</span>
-          ${"wakeLock" in navigator ? '<span class="ecran-allume" title="L\'écran reste allumé">💡</span>' : ""}
+          ${"wakeLock" in navigator ? '<span class="ecran-allume" title="L\'écran reste allumé" aria-label="L\'écran reste allumé">💡</span>' : ""}
+        </div>
+        <div class="etape-recette">
+          <img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)">
+          <span>${esc(r.titre)}<small>${portions} ${r.categorie === "cocktail" ? (portions > 1 ? "verres" : "verre") : "pers."}</small></span>
         </div>
         <div class="etape-texte">
-          <p>${esc(e.texte)}</p>
-          ${e.minutes ? `
+          ${act ? `<div class="etape-action" aria-hidden="true"><span>${act.icone}</span>${act.nom}</div>` : ""}
+          <p class="${e.texte.length > 100 ? "long" : ""}">${esc(e.texte)}</p>
+          ${ici.length ? `<ul class="etape-ings" aria-label="Ingrédients de cette étape">${ici.map((i) => `<li>${texteIngredient(i, portions / base)}</li>`).join("")}</ul>` : ""}
+          ${min ? `
             <div class="minuteur" id="minuteur">
-              <span class="temps" id="temps">${String(e.minutes).padStart(2, "0")}:00</span>
-              <button class="plus" id="plus1" aria-label="Ajouter une minute">+1</button>
-              <button id="lancer">Lancer</button>
+              <div class="minuteur-ligne">
+                <span class="temps" id="temps">${String(min).padStart(2, "0")}:00</span>
+                <button class="plus" id="plus1" aria-label="Ajouter une minute">+1 min</button>
+              </div>
+              <button class="lancer" id="lancer">▶ Lancer le minuteur</button>
             </div>` : ""}
         </div>
+        <div class="etape-outils">
+          <button class="lien-outil" id="tous-ings">📋 Tous les ingrédients</button>
+          <button class="lien-outil" id="question">❓ Une question ?</button>
+        </div>
         <div class="etape-bas">
-          ${n > 1 ? `<a class="gros-bouton secondaire" href="#/r/${r.id}/${n - 1}" aria-label="Étape précédente">${ICONE_RETOUR}</a>` : `<span></span>`}
+          ${n > 1 ? `<a class="gros-bouton secondaire" href="#/r/${r.id}/${n - 1}" aria-label="Avant : étape précédente">${ICONE_RETOUR}<span class="txt-prec">Avant</span></a>` : `<a class="gros-bouton secondaire" href="#/r/${r.id}" aria-label="Fiche de la recette">${ICONE_RETOUR}<span class="txt-prec">Fiche</span></a>`}
           <a class="gros-bouton" href="${derniere ? "#/r/" + r.id + "/fin" : "#/r/" + r.id + "/" + (n + 1)}">${derniere ? "Terminé !" : "Suivant"}</a>
         </div>
       </section>`;
-    if (e.minutes) brancherMinuteur(r, n, e.minutes * 60); else etapeAffichee = null;
+    document.getElementById("tous-ings").onclick = () => feuille("Tous les ingrédients", `<ul class="liste-feuille">${ings.map((i) => `<li>${texteIngredient(i, portions / base)}</li>`).join("")}</ul>`);
+    document.getElementById("question").onclick = () => feuilleQuestions(r);
+    if (min) brancherMinuteur(r, n, min * 60); else etapeAffichee = null;
+  }
+  // Petite feuille simple en bas de l'écran.
+  function feuille(titre, html) {
+    const fond = document.createElement("div");
+    fond.className = "feuille-fond";
+    fond.innerHTML = `<div class="feuille" role="dialog" aria-label="${esc(titre)}"><h2>${esc(titre)}</h2><div class="feuille-corps">${html}</div><button class="gros-bouton secondaire" data-fermer>Fermer</button></div>`;
+    document.body.appendChild(fond);
+    const fermer = () => fond.remove();
+    fond.onclick = (e) => { if (e.target === fond || e.target.closest("[data-fermer]")) fermer(); };
+    return fond;
+  }
+  // « Une question ? » : réponses toutes prêtes, adaptées aux ingrédients de la recette.
+  function conservation(r) {
+    const t = norm(r.titre + " " + r.ingredients.map((i) => i.nom).join(" "));
+    if (r.categorie === "cocktail") return ["Non : un cocktail se boit tout de suite. Tu peux juste préparer les jus à l'avance au frigo.", "À boire tout de suite (le jus pressé tient 1 jour au frigo)."];
+    if (r.categorie === "bebe") return ["Oui : en petites portions (bacs à glaçons ou petits pots), jusqu'à 1 mois. Décongèle au frigo la veille.", "48 heures au frigo, dans un pot fermé. Ne garde pas un reste où la cuillère du bébé est passée."];
+    if (/tiramisu|mousse|cheesecake|panna|creme|flan|ile flottante|salade de fruits|fraises/.test(norm(r.titre))) return ["Plutôt non : la crème et les fruits frais deviennent aqueux en décongelant.", "2 jours au frigo, recouvert de film ou dans une boîte."];
+    if (/gateau|cake|brownie|banana bread|madeleine|muffin|cookie|sable|quatre-quarts|crepe|gaufre|pancake|energy/.test(t)) return ["Oui : en parts emballées une par une, jusqu'à 3 mois. 1 h à température ambiante pour décongeler.", "3 à 4 jours sous une cloche ou dans une boîte (crêpes : 2 jours au frigo, filmées)."];
+    if (/saumon|cabillaud|poisson|crevette|thon frais|colin/.test(t)) return ["Oui si le poisson n'avait pas déjà été congelé (un surgelé décongelé ne se recongèle pas cru, mais cuit c'est bon). 2 mois.", "1 jour au frigo seulement, dans une boîte fermée."];
+    if (/salade|crudite|carpaccio|gaspacho|tartine|sandwich|wrap/.test(norm(r.titre))) return ["Non : les crudités et la salade deviennent molles.", "1 jour au frigo. Garde la sauce à part jusqu'au moment de manger."];
+    if (/soupe|veloute|curry|chili|dhal|mijote|bolognaise|lasagne|parmentier|gratin|tajine|ragout|boeuf-carottes|minestrone|blanquette|sauce/.test(t)) return ["Oui, très bien : en boîtes fermées, jusqu'à 3 mois. Réchauffe jusqu'à ce que ça fume bien.", "3 jours au frigo, dans une boîte fermée. Laisse refroidir 1 h maximum avant de ranger."];
+    if (/omelette|tortilla|oeuf dur|oeufs mimosa|quiche/.test(t)) return ["Une quiche : oui (2 mois). Une omelette ou des œufs durs : non, ils deviennent caoutchouteux.", "2 jours au frigo."];
+    if (/\briz\b/.test(t)) return ["Oui : étale le riz cuit froid dans un sac, 1 mois. Réchauffe bien chaud.", "Riz cuit : au frigo dans l'heure, à manger sous 24 h (le riz qui traîne tiède peut rendre malade)."];
+    if (/pates|spaghetti|nouilles/.test(t)) return ["Possible (2 mois), mais les pâtes seront un peu plus molles. La sauce seule se congèle très bien.", "2 à 3 jours au frigo, dans une boîte fermée."];
+    return ["Oui pour un plat cuit, en boîte fermée, jusqu'à 2 mois. Non pour les crudités.", "2 à 3 jours au frigo, dans une boîte fermée."];
+  }
+  function feuilleQuestions(r) {
+    const Q = window.QUESTIONS || { remplacer: [], cuit: [], ustensiles: [] };
+    const t = norm(r.titre + " " + r.ingredients.map((i) => i.nom + " " + (i.achat || "")).join(" "));
+    const vus = new Set();
+    const pick = (liste) => liste.filter(([re, nom]) => re.test(t) && !vus.has(nom) && vus.add(nom));
+    const rem = pick(Q.remplacer), cuit = pick(Q.cuit), [cong, garde] = conservation(r);
+    const det = (titre, html, ouvert) => `<details class="question"${ouvert ? " open" : ""}><summary>${titre}</summary><div>${html}</div></details>`;
+    const lignes = (l) => `<ul>${l.map(([, nom, rep]) => `<li><b>${esc(nom)} :</b> ${esc(rep)}</li>`).join("")}</ul>`;
+    feuille("Une question ?", `
+      ${det("🔄 Par quoi remplacer un ingrédient ?", rem.length ? lignes(rem) : "<p>Pas de remplacement à prévoir : tous les ingrédients se trouvent facilement.</p>")}
+      ${det("🍳 Comment savoir si c'est cuit ?", cuit.length ? lignes(cuit) : "<p>Suis le temps de chaque étape et goûte : c'est cuit quand c'est chaud partout et tendre.</p>")}
+      ${det("❄️ Ça se congèle ?", `<p>${esc(cong)}</p>`)}
+      ${det("🕒 Ça se garde combien de temps ?", `<p>${esc(garde)}</p>`)}
+      ${det("🥄 Je n'ai pas tel ustensile", `<ul>${Q.ustensiles.map(([a, b]) => `<li><b>${esc(a)} :</b> ${esc(b)}</li>`).join("")}</ul>`)}`).classList.add("feuille-questions");
   }
   // Minuteur qui continue même si on change d'écran : il est gardé dans le téléphone.
   // { id, n, titre, fin (heure de fin), pause (secondes restantes si en pause), sonne }
@@ -737,9 +890,9 @@
       const temps = document.getElementById("temps"), lancer = document.getElementById("lancer");
       const mien = m && m.id === etapeAffichee.id && m.n === etapeAffichee.n ? m : null;
       boite.classList.toggle("fini", !!(mien && mien.sonne));
-      if (!mien) { temps.textContent = mmss(boite.majLocal ? boite.majLocal() : etapeAffichee.secondes); lancer.textContent = "Lancer"; }
-      else if (mien.sonne) { temps.textContent = "C'est l'heure !"; lancer.textContent = "OK"; }
-      else { temps.textContent = mmss(restant(mien)); lancer.textContent = mien.pause != null ? "Reprendre" : "Pause"; }
+      if (!mien) { temps.textContent = mmss(boite.majLocal ? boite.majLocal() : etapeAffichee.secondes); lancer.textContent = "▶ Lancer le minuteur"; }
+      else if (mien.sonne) { temps.textContent = "C'est l'heure !"; lancer.textContent = "✓ OK, c'est noté"; }
+      else { temps.textContent = mmss(restant(mien)); lancer.textContent = mien.pause != null ? "▶ Reprendre" : "⏸ Pause"; }
     }
     let p = document.getElementById("pastille-minuteur");
     const montrer = m && !(ici && m.id === etapeAffichee.id && m.n === etapeAffichee.n);
@@ -853,6 +1006,26 @@
   // Ventre fragile : on évite le gras, le très fromager, le piquant et les choux.
   const LOURD = /lardon|reblochon|raclette|creme fraiche(?! legere)|chorizo|saucisse|merguez|piment|chili|\bchou\b|chou-fleur|chou de bruxelles|pate brisee|pate feuilletee|friture|corn flakes|cheddar|mayonnaise|gigot|cornichon/;
   const lourd = (r) => !!r.plaisir || LOURD.test(texteRecette(r));
+  // Options de régime (Réglages) : léger, plus de protéines, végé. Jamais de calories.
+  const VIANDE_POISSON = /poulet|dinde|boeuf|porc|jambon|lardon|saucisse|chorizo|merguez|agneau|gigot|veau|canard|steak|viande|bacon|thon|saumon|cabillaud|colin|poisson|crevette|sardine|maquereau|surimi|filet mignon|anchois|moule|gelatine/;
+  const PROTEINES = /poulet|dinde|boeuf|porc|jambon|thon|saumon|cabillaud|colin|poisson|oeuf|lentille|pois chiche|haricots rouges|haricots blancs|flageolet|tofu|fromage blanc|skyr|yaourt grec|steak|crevette|sardine|feta|mozzarella|ricotta|chevre/;
+  const estVege = (r) => r.vege || !VIANDE_POISSON.test(norm(r.ingredients.map((i) => i.nom).join(" ")));
+  const regimes = () => (reglages() || {}).regimes || {};
+  const nbProteines = (r) => new Set(r.ingredients.filter((i) => i.rayon !== "placard").map((i) => (norm(i.nom).match(PROTEINES) || [])[0]).filter(Boolean)).size;
+  function bonusRegime(r) {
+    const g = regimes(); let s = 0;
+    if (g.leger) s += (r.leger ? 2 : 0) - (lourd(r) ? 2 : 0);
+    if (g.proteines) s += Math.min(2, nbProteines(r)) * 1.3;
+    if (g.vege && !estVege(r)) s -= 5;
+    return s;
+  }
+  function filtreRegime(l, min) {
+    const g = regimes();
+    if (g.vege) { const v = l.filter(estVege); if (v.length >= min) l = v; }
+    if (g.leger) { const v = l.filter((r) => !r.plaisir && !lourd(r)); if (v.length >= min) l = v; }
+    if (g.proteines) { const v = l.filter((r) => nbProteines(r) > 0); if (v.length >= min) l = v; }
+    return l;
+  }
   // Petits-déj qui calent jusqu'à midi et restent doux : pas de gras ni de très sucré.
   const PD_EXCLUS = ["muffins-banane", "pain-perdu-pommes", "granola-maison"];
   const cale = (r) => /oeuf|yaourt|fromage blanc|flocons|ricotta|fromage frais|jambon|saumon|muesli/.test(texteRecette(r));
@@ -868,13 +1041,13 @@
   }
   const contientRefus = (r, plan) => { const ref = (plan && plan.refus) || []; return ref.length > 0 && ingsCles(r).concat(ingredientsDe(r, false).map((i) => norm(i.achat || i.nom).replace(/s$/, ""))).some((n) => ref.includes(n)); };
 
-  function poolPetitDej() { return R.filter((r) => r.categorie === "petitdej" && !PD_EXCLUS.includes(r.id) && !exclue(r)); }
+  function poolPetitDej() { return filtreRegime(R.filter((r) => r.categorie === "petitdej" && !PD_EXCLUS.includes(r.id) && !exclue(r)), 5); }
   function poolPlats() {
     const g = reglages() || {};
     let l = R.filter((r) => r.categorie === "plat" && !r.fete && !horsFete(r) && !exclue(r));
     if (g.ventre !== false) { const doux = l.filter((r) => !lourd(r)); if (doux.length > 10) l = doux; }
     else l = l.filter((r) => !r.plaisir);
-    return l;
+    return filtreRegime(l, 10);
   }
   function choisirRepas(slot, date, utilises, dejaVu, plan) {
     const we = estWE(date);
@@ -885,7 +1058,7 @@
     const st = stock().filter((x) => x.n > 0 && (joursRestants(x.date) == null || joursRestants(x.date) >= 0));
     const score = (r) => {
       const a = avisDe(r.id);
-      let s = Math.min(4, bonusStock(r, st)) * 0.8 + Math.random() * 2.5 + (deSaison(r) ? 1 : 0) - (horsSaison(r) ? 1.5 : 0) + a.up * 1.5 - penaliteSimilaire(r) - (dejaVu.has(r.id) ? 2 : 0);
+      let s = bonusRegime(r) + Math.min(4, bonusStock(r, st)) * 0.8 + Math.random() * 2.5 + (deSaison(r) ? 1 : 0) - (horsSaison(r) ? 1.5 : 0) + a.up * 1.5 - penaliteSimilaire(r) - (dejaVu.has(r.id) ? 2 : 0);
       if (slot === "matin") s += (cale(r) ? 1.5 : 0) + (r.leger ? 0.5 : 0) + (we && r.duree >= 10 ? 0.5 : 0);
       else {
         s += (r.leger ? 0.8 : 0) + (equilibre(r) ? 0.8 : 0);
@@ -920,7 +1093,8 @@
     const g = reglages() || {};
     let l = R.filter((r) => r.categorie === "dessert" && !r.fete && !horsFete(r) && !exclue(r) && r.duree <= 45 && r.id !== sauf && !contientRefus(r, plan));
     if (g.ventre !== false) { const d = l.filter((r) => !LOURD.test(texteRecette(r)) && !/chocolat|cheesecake|tiramisu/.test(norm(r.titre))); if (d.length) l = d; }
-    l = melange(l).sort((a, b) => deSaison(b) - deSaison(a));
+    l = filtreRegime(l, 3);
+    l = melange(l).sort((a, b) => deSaison(b) - deSaison(a) || bonusRegime(b) - bonusRegime(a));
     return l[0] ? l[0].id : null;
   }
   function genererCoupDeMain(plan) {
@@ -1322,6 +1496,13 @@
             <button data-ventre="0" class="${!g.ventre ? "oui" : ""}">Pas de souci</button>
           </div>
         </section>
+        <section class="bloc question">
+          <h2>4. Tes envies</h2>
+          <p class="aide">Touche ce qui te va (plusieurs possibles). Ta semaine et tes idées du jour suivent. Jamais de calories.</p>
+          <div class="choix-regime">
+            ${[["leger", "🥗", "Léger", "Plus de légumes, moins de gras"], ["proteines", "💪", "Plus de protéines", "Œufs, poisson, légumineuses…"], ["vege", "🌱", "Végé", "Sans viande ni poisson"]].map(([id, em, t, d]) => `<button data-regime="${id}" class="${(g.regimes || {})[id] ? "oui" : ""}" aria-pressed="${!!(g.regimes || {})[id]}"><span class="cr-emoji" aria-hidden="true">${em}</span><span><strong>${t}</strong><small>${d}</small></span><span class="cr-coche" aria-hidden="true">${(g.regimes || {})[id] ? "✓" : ""}</span></button>`).join("")}
+          </div>
+        </section>
         <div class="bloc"><button class="gros-bouton" id="ok" ${ici ? "" : "disabled"}>${premiere ? "C'est parti !" : "Enregistrer"}</button>${ici ? "" : '<p class="aide" style="text-align:center">Choisis d\'abord où tu es cette semaine.</p>'}</div>
         ${premiere ? "" : `
         ${g.nAimePas.length + g.autres.length ? `<section class="bloc">
@@ -1365,6 +1546,7 @@
       app.querySelectorAll("[data-autre]").forEach((b) => (b.onclick = () => { g.autres = g.autres.filter((x) => x !== b.dataset.autre); enregistrerDegouts(); }));
       app.querySelectorAll("[data-jc]").forEach((b) => (b.onclick = () => { g.jourChange = Number(b.dataset.jc); garderPosition(dessiner); }));
       app.querySelectorAll("[data-ventre]").forEach((b) => (b.onclick = () => { g.ventre = b.dataset.ventre === "1"; garderPosition(dessiner); }));
+      app.querySelectorAll("[data-regime]").forEach((b) => (b.onclick = () => { g.regimes = Object.assign({}, g.regimes); g.regimes[b.dataset.regime] = !g.regimes[b.dataset.regime]; garderPosition(dessiner); }));
       document.getElementById("ok").onclick = () => {
         if (!ici) return;
         const changeJour = ancien && (ancien.jourChange != null ? ancien.jourChange : 1) !== (g.jourChange != null ? g.jourChange : 1);
@@ -1430,7 +1612,11 @@
         <p class="astuce">👈 Un article ne te plaît pas ? Glisse-le vers la gauche : je le remplace et j'adapte le repas.</p>
         ${ordreRayons(ici).map((ry) => {
           const l = aAcheter.filter((x) => x.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom));
-          return l.length ? `<h2 class="rayon">${ry.emoji} ${ry.titre}</h2><ul class="liste-courses">${l.map(ligneHTML).join("")}</ul>` : "";
+          if (!l.length) return "";
+          const ok = l.filter((x) => coches[x.cle]).length, fini = ok === l.length, manu = lireS("rayonsOuverts", {})[ry.id];
+          return `<details class="rayon-bloc ${fini ? "fini" : ""}" data-rayon="${ry.id}"${(manu != null ? manu : !fini) ? " open" : ""}>
+            <summary><span class="rayon">${ry.emoji} ${ry.titre}</span><span class="compte-rayon">${fini ? "✓ Fini" : `${ok}/${l.length}`}</span></summary>
+            <ul class="liste-courses">${l.map(ligneHTML).join("")}</ul></details>`;
         }).join("")}
       </section>
       ${dejaStock.length ? `<section class="bloc"><details class="placard"><summary>📦 Déjà dans ton stock (${dejaStock.length})</summary><p class="aide">Tu en as chez toi, je ne les compte pas. Il t'en faut plus ? Touche « J'en rachète ».</p>
@@ -1460,8 +1646,13 @@
     app.querySelectorAll("[data-annuler-subst]").forEach((b) => (b.onclick = () => { maj2((p) => { delete p.subst[b.dataset.annulerSubst]; }); garderPosition(courses); }));
     app.querySelectorAll("[data-forcer]").forEach((b) => (b.onclick = () => { maj2((p) => { p.forcer = p.forcer || {}; p.forcer[b.dataset.forcer] = true; }); toast("Remis dans ta liste ✓"); garderPosition(courses); }));
     app.querySelectorAll("[data-absent]").forEach((b) => (b.onclick = () => { basculerAbsent(b.dataset.absent, ici); toast("Remis dans ta liste ✓"); garderPosition(courses); }));
+    app.querySelectorAll("details.rayon-bloc").forEach((d) => d.addEventListener("toggle", () => {
+      const o = lireS("rayonsOuverts", {}); o[d.dataset.rayon] = d.open; ecrireS("rayonsOuverts", o);
+    }));
     app.querySelectorAll(".liste-courses input").forEach((c) => (c.onchange = () => {
       maj2((p) => { if (c.checked) p.coches[c.dataset.cle] = true; else delete p.coches[c.dataset.cle]; });
+      const bloc = c.closest("details.rayon-bloc");
+      if (bloc) { const o = lireS("rayonsOuverts", {}); delete o[bloc.dataset.rayon]; ecrireS("rayonsOuverts", o); if (c.checked && [...bloc.querySelectorAll("input")].every((x) => x.checked)) toast(`${bloc.querySelector(".rayon").textContent.trim()} : fini ✓`); }
       if (c.checked && navigator.vibrate) navigator.vibrate(20);
       setTimeout(() => garderPosition(courses), 250);
     }));
@@ -1651,11 +1842,12 @@
     const st = stock().filter((x) => x.n > 0 && (joursRestants(x.date) == null || joursRestants(x.date) >= 0));
     if (!st.length) return [];
     const cats = groupe ? GROUPES_STOCK[groupe] : null;
-    return R.filter((r) => r.categorie !== "bebe" && r.categorie !== "cocktail" && !r.fete && !exclue(r) && (!cats || cats.includes(r.categorie))).map((r) => {
+    const vege = regimes().vege;
+    return R.filter((r) => r.categorie !== "bebe" && r.categorie !== "cocktail" && !r.fete && !exclue(r) && (!vege || estVege(r)) && (!cats || cats.includes(r.categorie))).map((r) => {
       const besoin = ingredientsDe(r, false).filter((i) => i.rayon !== "placard");
       const ok = [], manque = []; let vite = 0;
       besoin.forEach((i) => { const x = produitPour(i, st); (x ? ok : manque).push(i); if (x && urgent(x)) vite++; });
-      return { r, ok, manque, vite, score: ok.length * 2 + vite * 3 - manque.length * 1.2 - (sucree(r) ? 1 : 0) };
+      return { r, ok, manque, vite, score: ok.length * 2 + vite * 3 - manque.length * 1.2 - (sucree(r) ? 1 : 0) + bonusRegime(r) * 0.5 };
     }).filter((x) => x.ok.length > 0 && (x.manque.length <= 1 || x.ok.length >= x.manque.length))
       // D'abord « Tu as tout », puis « il manque 1 ingrédient », puis le reste.
       .sort((a, b) => Math.min(a.manque.length, 2) - Math.min(b.manque.length, 2) || b.score - a.score).slice(0, max || 8);
@@ -1883,7 +2075,7 @@
   }
   function saisonPage() {
     const mois = moisActuel(), legFiche = (nom) => LEGUMES.find((l) => l.produit === nom);
-    const liste = melangeDuJour(R.filter((r) => deSaison(r) && r.categorie !== "bebe" && !exclue(r) && !horsFete(r)), "saison").slice(0, 16);
+    const liste = melangeDuJour(filtreRegime(R.filter((r) => deSaison(r) && r.categorie !== "bebe" && !exclue(r) && !horsFete(r)), 8), "saison").slice(0, 16);
     app.innerHTML = `
       ${entete("De saison en " + MOIS[mois - 1], "Meilleurs, moins chers, pleins de goût.", "#/explorer")}
       <section class="bloc">

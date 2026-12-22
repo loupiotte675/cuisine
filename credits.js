@@ -43,16 +43,16 @@ window.CREDITS = {
   "fichier": "La Complete - Le Triskel AUD9.50"
  },
  "galette-poireaux-chevre": {
-  "auteur": "Food Thinkers",
-  "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/43351991@N04/4207728279",
-  "fichier": "Ham & Cheese Galettes 4of4"
+  "auteur": "avlxyz",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/20778751186",
+  "fichier": "Le Bordeaux mushroom, spinach and bechemel buckwheat galette AUD14 - Le Petit Lapin, Elsternwick"
  },
  "crepes-epinards-jambon": {
-  "auteur": "oonhs",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/51903019@N05/14998189130",
-  "fichier": "Savory Spinach Ricotta Crepes"
+  "auteur": "MBK (Marjie)",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/32806640@N00/27284527705",
+  "fichier": "DSCN3802"
  },
  "pizza-jambon-champignons": {
   "auteur": "naotoj",
@@ -181,10 +181,10 @@ window.CREDITS = {
   "fichier": "Loveski Deli - April 2022 - Sarah Stierch 04.jpg"
  },
  "poulet-marrons": {
-  "auteur": "User:DJMCLAGER",
-  "licence": "CC BY-SA 3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:It_is_a_cooked_chicken_for_Christmas_2014-01-02_15-46.jpg",
-  "fichier": "It is a cooked chicken for Christmas 2014-01-02 15-46.jpg"
+  "auteur": "Rockies",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/35134960@N00/63046221",
+  "fichier": "Dinner"
  },
  "gratin-dauphinois": {
   "auteur": "Dreamyshade",
@@ -283,10 +283,10 @@ window.CREDITS = {
   "fichier": "Las Brisas at El Balazo"
  },
  "filet-mignon-moutarde": {
-  "auteur": "TheGirlsNY",
-  "licence": "CC BY-SA 2.0",
-  "page": "https://www.flickr.com/photos/55768440@N00/5002343239",
-  "fichier": "Pork Tenderloin"
+  "auteur": "B Tal",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/68634595@N00/136207352",
+  "fichier": "Pork Tenderloin a la SteveBot"
  },
  "fromage-blanc-fruits-rouges": {
   "auteur": "Jose C Silva",
@@ -295,10 +295,10 @@ window.CREDITS = {
   "fichier": "Post-workout meal"
  },
  "salade-carottes-orange": {
-  "auteur": "gorgeoux",
-  "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/77597743@N00/4033314644",
-  "fichier": "carrot orange salad"
+  "auteur": "timsackton",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/43581314@N08/6661277761",
+  "fichier": "Grated Carrot Salad"
  },
  "salade-endives-noix": {
   "auteur": "blmurch",
@@ -439,10 +439,10 @@ window.CREDITS = {
   "fichier": "Insides - Chocolate Fondant with Jones' Vanilla Bean Ice-Cream - baked to order - Jones The Grocer, Chadstone AUD10"
  },
  "gateau-yaourt": {
-  "auteur": "BellaGaia",
+  "auteur": "DocGeek",
   "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/35116063@N00/11949603025",
-  "fichier": "Lemon Yogurt Cake - PINTEREST FAIL!!!!"
+  "page": "https://www.flickr.com/photos/52193831@N07/6070166084",
+  "fichier": "Intro. Baking: Pound Cake Sliced"
  },
  "brochettes-fruits": {
   "auteur": "TheGirlsNY",
@@ -493,10 +493,10 @@ window.CREDITS = {
   "fichier": "tequila sunrise mocktail"
  },
  "margarita-fraise": {
-  "auteur": "Stacy Spensley",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/21001756@N06/4671841013",
-  "fichier": "homemade strawberry margaritas"
+  "auteur": "Chuckumentary",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/86533050@N00/2626784782",
+  "fichier": "fresh strawberry daiquiris"
  },
  "smoothie-fruits-rouges": {
   "auteur": "VegaTeam",
@@ -517,16 +517,16 @@ window.CREDITS = {
   "fichier": "Halloween3"
  },
  "gigot-flageolets": {
-  "auteur": "alphalim",
-  "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/44124365871@N01/2440345",
-  "fichier": "roast leg of lamb"
+  "auteur": "arnold | inuyaki",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/58819758@N00/3266267564",
+  "fichier": "Roast Leg of Lamb"
  },
  "gateau-anniversaire": {
-  "auteur": "Omer Wazir",
+  "auteur": "timlewisnm",
   "licence": "CC BY-SA 2.0",
-  "page": "https://www.flickr.com/photos/22270868@N08/4232029536",
-  "fichier": "Birthday Cake"
+  "page": "https://www.flickr.com/photos/10343926@N02/6132662173",
+  "fichier": "raspberry chocolate birthday cake"
  },
  "cake-sale": {
   "auteur": "Yukiko Matsuoka",
@@ -541,10 +541,10 @@ window.CREDITS = {
   "fichier": "Carrot baby food"
  },
  "compote-pomme-bebe": {
-  "auteur": "avlxyz",
-  "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/10559879@N00/14771334167",
-  "fichier": "Beef, barley, carrot, zucchini puree for Liam"
+  "auteur": "Linda, Fortuna future",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/53470892@N08/40233729691",
+  "fichier": "Apples and Applesauce"
  },
  "puree-patate-douce": {
   "auteur": "avlxyz",
@@ -565,10 +565,10 @@ window.CREDITS = {
   "fichier": "pasta salmone"
  },
  "ecrase-potiron-boeuf": {
-  "auteur": "Veganbaking.net",
-  "licence": "CC BY-SA 2.0",
-  "page": "https://www.flickr.com/photos/31104779@N02/4107746280",
-  "fichier": "Pumpkin Puree Drained"
+  "auteur": "dichohecho",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/8978957@N07/4113702088",
+  "fichier": "Gary soup!"
  },
  "salade-lentilles": {
   "auteur": "jules:stonesoup",
@@ -577,28 +577,28 @@ window.CREDITS = {
   "fichier": "green lentil salad with walnut dressing"
  },
  "poelee-poulet-legumes": {
-  "auteur": "moria",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/49503029034@N01/34173387",
-  "fichier": "Tricolore Tempeh"
+  "auteur": "divadea",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/85822720@N00/2190978257",
+  "fichier": "Stir Fry"
  },
  "tartiflette": {
-  "auteur": "Jon Juan",
+  "auteur": "dutchgrub",
   "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/96297851@N00/4004779029",
-  "fichier": "(another) Tartiflette"
+  "page": "https://www.flickr.com/photos/31919975@N06/2983821851",
+  "fichier": "Tartiflette Recipe"
  },
  "steak-hache-haricots": {
-  "auteur": "sarahstierch",
+  "auteur": "the_donald_fotos",
   "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/7633518@N08/52343676085",
-  "fichier": "Amtrak's Flat Iron Steak on the California Zephyr"
+  "page": "https://www.flickr.com/photos/94606204@N00/35021268832",
+  "fichier": "Simple American restaurant meal"
  },
  "dhal-lentilles": {
-  "auteur": "Miansari66",
-  "licence": "CC0",
-  "page": "https://commons.wikimedia.org/w/index.php?curid=27495047",
-  "fichier": "Lal Masoor Dal and Palak"
+  "auteur": "avlxyz",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/5317159151",
+  "fichier": "Red Lentil Dhal curry, Roti bread, appam, papadam, mint raita, cucumber"
  },
  "burger-poulet-croustillant": {
   "auteur": "Thomas Hawk",
@@ -607,10 +607,10 @@ window.CREDITS = {
   "fichier": "Popeye's Classic Fried Chicken Sandwich"
  },
  "burger-chevre-miel": {
-  "auteur": "jeffreyw",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/7927684@N03/6046720185",
-  "fichier": "Mmm... lamb burger with herbed goat cheese"
+  "auteur": "HKmPUA",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/74519410@N00/1461056972",
+  "fichier": "The 'Wicked' Burger"
  },
  "pates-petits-pois-oeuf": {
   "auteur": "avlxyz",
@@ -703,10 +703,10 @@ window.CREDITS = {
   "fichier": "Oatmeal Cookies"
  },
  "pina-colada": {
-  "auteur": "tomylees",
-  "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/71256895@N00/4942238325",
-  "fichier": "Mmm this is nice 040"
+  "auteur": "ChrisGoldNY",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/34325628@N05/16301649862",
+  "fichier": "Pina Colada at Harmony Hotel - Playa Guiones, Costa Rica"
  },
  "kir-cassis": {
   "auteur": "ReeseCLloyd",
@@ -841,10 +841,10 @@ window.CREDITS = {
   "fichier": "chocolate pot de creme"
  },
  "tarte-fine-pommes": {
-  "auteur": "Campobello Island",
-  "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/8350055@N07/6359876457",
-  "fichier": "Tarte aux Pommes Mapie"
+  "auteur": "biberfan",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/85954570@N00/5175334476",
+  "fichier": "French Apple Tart"
  },
  "cheesecake-speculoos": {
   "auteur": "zingyyellow...!",
@@ -877,10 +877,10 @@ window.CREDITS = {
   "fichier": "Breakfast"
  },
  "bircher-muesli": {
-  "auteur": "avlxyz",
-  "licence": "CC BY-NC 2.0",
-  "page": "https://www.flickr.com/photos/10559879@N00/19945285390",
-  "fichier": "Swiss Bircher muesli with yoghurt - Sokyo, Sydney"
+  "auteur": "snarkattack",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/36465870@N04/4678201674",
+  "fichier": "bircher muesli with pistachio, kiwi fruit, strawberries and pear"
  },
  "smoothie-bowl": {
   "auteur": "czdifabio",
@@ -997,10 +997,10 @@ window.CREDITS = {
   "fichier": "Pasta with zucchini, broccoli and bell peppers"
  },
  "poke-bowl-saumon": {
-  "auteur": "photoskate",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/44447572@N06/5442182933",
-  "fichier": "Mixed Poke Bowl"
+  "auteur": "Cesar's iPhoneography",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/105144895@N07/51378375413",
+  "fichier": "Poke California Bowl"
  },
  "salade-cesar": {
   "auteur": "avlxyz",
