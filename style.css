@@ -915,3 +915,14 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .etape-outils { flex-wrap: wrap; } .etape-outils .lien-outil { flex: 1 1 30%; min-width: 0; font-size: 15px; }
 #pastilles-minuteurs.dans-etape { position: static; align-items: stretch; margin: 0 0 12px; pointer-events: auto; }
 #pastilles-minuteurs.dans-etape .pastille-min { max-width: none; border-radius: 14px; box-shadow: none; }
+.menu-fete { margin: 4px 0 16px; padding: 16px; border-radius: 18px; background: var(--fond); border: 2px solid var(--ligne); }
+.menu-fete .menu-titre { margin: 0 0 8px; font-size: 21px; font-weight: 800; }
+.menu-liste { margin: 0 0 12px; padding-left: 22px; font-size: 18px; }
+.menu-liste li { margin-bottom: 6px; } .menu-liste a { color: var(--texte); font-weight: 700; } .menu-liste small { color: var(--texte-doux); font-size: 14px; }
+.menu-quand { margin-bottom: 12px; font-size: 17px; } .menu-quand ul { margin: 6px 0 0; padding-left: 20px; } .menu-quand li { margin-bottom: 4px; line-height: 1.4; }
+.carte-cuisson { display: flex; gap: 14px; padding: 16px; border-radius: 18px; background: var(--surface); margin-bottom: 12px; }
+.carte-cuisson > span { font-size: 34px; } .carte-cuisson h2 { margin: 0 0 6px; font-size: 20px; } .carte-cuisson p { margin: 0; font-size: 17px; line-height: 1.45; }
+.carte-cuisson .temp { margin-top: 8px; font-weight: 800; color: var(--tomate); }
+.encart-bebe ul { padding-left: 20px; font-size: 17px; } .encart-bebe li { margin-bottom: 6px; } .encart-bebe .source { font-size: 15px; color: var(--texte-doux); }
+.segment.deux button small { font-weight: 600; font-size: 14px; opacity: .8; }
+.segment.deux button.oui small { opacity: 1; }

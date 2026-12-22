@@ -2,7 +2,10 @@
   "use strict";
 
   const app = document.getElementById("app");
-  const R = window.RECETTES;
+  // Bébé : les recettes ne sont publiées qu'une fois vérifiées sur les recommandations officielles.
+  // Je n'ai pas pu lire la brochure officielle d'ici : elles restent de côté (rien n'est supprimé).
+  const BEBE_VERIFIE = false;
+  const R = BEBE_VERIFIE ? window.RECETTES : window.RECETTES.filter((r) => r.categorie !== "bebe");
   const CREDITS = window.CREDITS || {};
   const LEGUMES = window.LEGUMES || [];
 
@@ -386,6 +389,36 @@
   }
 
   /* ================= Pages de catégorie ================= */
+  // Menus de fêtes complets et simples, avec ce qu'on prépare la veille et le jour même.
+  const MENUS_FETES = {
+    noel: { recettes: ["veloute-potiron-chataigne", "poulet-marrons", "gratin-dauphinois", "buche-chocolat", "chocolat-chaud"],
+      veille: ["Fais la bûche : elle doit passer la nuit au frigo pour bien prendre.", "Prépare le velouté et garde-le au frigo dans une casserole fermée.", "Fais les courses de fruits frais et du pain."],
+      jour: ["Le matin : fais le gratin dauphinois (environ 1 h 15) ; il se réchauffe très bien.", "1 h 30 avant le repas : lance le poulet aux marrons.", "Pendant que le poulet repose : réchauffe le gratin au four et le velouté à feu doux.", "Au dessert : sors la bûche 15 min avant et fais le chocolat chaud."] },
+    nouvelan: { recettes: ["verrines-avocat-crevettes", "filet-mignon-moutarde", "risotto-champignons", "mousse-chocolat"],
+      veille: ["Fais la mousse au chocolat : elle a besoin d'une nuit au frigo.", "Coupe les champignons et l'oignon du risotto, garde-les dans une boîte au frigo."],
+      jour: ["Juste avant l'apéro : prépare les verrines (l'avocat noircit s'il attend).", "45 min avant le plat : lance le filet mignon.", "25 min avant : fais le risotto en remuant souvent."] },
+    chandeleur: { recettes: ["galette-complete", "crepes-sucrees"],
+      veille: ["Prépare la pâte à crêpes : elle est meilleure après une nuit au frigo (couverte)."],
+      jour: ["Sors la pâte 30 min avant et mélange-la.", "Fais d'abord les galettes complètes, puis les crêpes sucrées au dessert."] },
+    paques: { recettes: ["oeufs-mimosa", "gigot-flageolets", "nids-paques"],
+      veille: ["Fais cuire les œufs durs (10 min), refroidis-les et garde-les au frigo.", "Prépare les nids de Pâques : ils doivent durcir au frais."],
+      jour: ["2 h avant : sors le gigot du frigo.", "1 h 15 avant : enfourne le gigot (environ 1 h).", "30 min avant : prépare les œufs mimosa.", "Pendant que le gigot repose : réchauffe les flageolets."] },
+    halloween: { recettes: ["soupe-sorciere", "pizzas-momies", "mandarines-citrouilles"],
+      veille: ["Prépare la soupe de la sorcière et garde-la au frigo."],
+      jour: ["1 h avant : décore les mandarines-citrouilles avec les enfants.", "30 min avant : prépare et enfourne les pizzas momies.", "Réchauffe la soupe pendant la cuisson des pizzas."] },
+    anniversaire: { recettes: ["cake-sale", "rillettes-thon", "gateau-anniversaire", "brochettes-fruits"],
+      veille: ["Fais le gâteau d'anniversaire (sans la décoration) et le cake salé.", "Prépare les rillettes de thon et garde-les au frigo."],
+      jour: ["Le matin : décore le gâteau.", "1 h avant : coupe le cake salé en cubes.", "Juste avant : prépare les brochettes de fruits (sinon les fruits brunissent)."] },
+  };
+  function menuFeteHTML(id) {
+    const m = MENUS_FETES[id]; if (!m) return "";
+    const rs = m.recettes.map(parId).filter(Boolean); if (!rs.length) return "";
+    return `<div class="menu-fete"><p class="menu-titre">🍽️ Le menu complet</p>
+      <ol class="menu-liste">${rs.map((r) => `<li><a href="#/r/${r.id}">${esc(r.categorie === "cocktail" && r.titreSans ? r.titreSans : r.titre)}</a> <small>${({ entree: "Entrée", plat: "Plat", dessert: "Dessert", gouter: "Goûter", cocktail: "Boisson" })[r.categorie] || ""}</small></li>`).join("")}</ol>
+      <div class="menu-quand"><strong>📅 La veille</strong><ul>${m.veille.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+      <div class="menu-quand"><strong>⏰ Le jour même</strong><ul>${m.jour.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>
+      <button class="gros-bouton secondaire" data-menu-courses="${id}">🛒 Tout le menu dans mes courses</button></div>`;
+  }
   function categorie(c) {
     const toutes = R.filter(c.test);
     const liste = c.id === "bebe" ? toutes : appliquerFiltres(toutes);
@@ -401,10 +434,22 @@
         const quand = f0 && f.id === f0.id ? "C'est bientôt !" : j < 400 ? (j <= 31 ? `dans ${j} jours` : "") : "";
         return `<details class="bloc-fete" data-fete="${f.id}"${ouvertes.includes(f.id) ? " open" : ""}>
           <summary><span class="bf-emoji" aria-hidden="true">${f.emoji}</span><span class="bf-titre">${f.titre}<small>${l.length} recette${l.length > 1 ? "s" : ""}${quand ? " · " + quand : ""}</small></span></summary>
+          ${menuFeteHTML(f.id)}
           <section class="liste">${l.map(carteHTML).join("")}</section>
         </details>`;
       }).join("") || vide();
       intro = `<p class="intro-coll">Touche une fête pour voir ses recettes. ${proche ? `La plus proche, ${proche.titre}, est déjà ouverte.` : ""}</p>`;
+    } else if (c.id === "bebe" && !BEBE_VERIFIE) {
+      intro = `<div class="encart-bebe"><strong>👶 Recettes bébé : en cours de vérification</strong>
+        <p>Je veux que chaque âge, chaque texture et chaque aliment soit vérifié sur les recommandations officielles françaises avant de te proposer une recette. Je n'ai pas pu lire la brochure officielle pour l'instant : les recettes ne sont donc pas publiées.</p>
+        <p>Ce que dit Santé publique France (vérifié) :</p>
+        <ul><li>La diversification commence entre 4 et 6 mois révolus, selon le développement du bébé.</li>
+        <li>Depuis 2021, tous les groupes d'aliments, même ceux qui donnent des allergies, peuvent être proposés dès le début.</li>
+        <li>Les nouvelles textures (plus épaisses, petits morceaux) arrivent vers 6-8 mois, environ 2 mois après le début.</li>
+        <li>Privilégier les produits sans sucre ajouté.</li></ul>
+        <p>En cas de doute, demande à ton médecin ou à la PMI.</p>
+        <p class="source">Source : Santé publique France, brochure « Pas à pas, votre enfant mange comme un grand » (santepubliquefrance.fr) et fiches mémo diversification.</p></div>`;
+      corps = "";
     } else if (c.id === "bebe") {
       intro = encartBebe(true);
       const ages = [...new Set(toutes.map((r) => r.age))].sort((a, b) => a - b);
@@ -415,7 +460,15 @@
     } else {
       if (c.id === "flemme") intro = `<p class="intro-coll">15 minutes maximum, 5 ingrédients maximum, très peu de vaisselle. Et toujours une assiette équilibrée.</p>`;
       if (c.id === "burger") intro = `<p class="intro-coll">Des burgers qui changent du classique : pains, sauces et garnitures différents, toujours faciles.</p>`;
-      if (c.id === "cocktail") intro = `<p class="intro-coll">Chaque cocktail a la même base, avec ou sans alcool. Les versions sans alcool sont faites pour les enfants aussi.</p>`;
+      if (c.id === "cocktail") {
+        const avec = lire("alcool", false);
+        intro = `<div class="bloc-sem"><div class="segment deux" role="group" aria-label="Avec ou sans alcool">
+          <button data-alcool="0" class="${avec ? "" : "oui"}" aria-pressed="${!avec}">🧃 Sans alcool<br><small>enfants OK</small></button>
+          <button data-alcool="1" class="${avec ? "oui" : ""}" aria-pressed="${avec}">🍸 Avec alcool<br><small>adultes</small></button></div></div>
+          <p class="intro-coll">${avec ? "Pour les adultes. Chaque recette existe aussi sans alcool." : "Des vrais cocktails sans alcool, sympas pour les enfants aussi. « Léger » = peu sucré."}</p>`;
+        const l = avec ? liste.filter((r) => r.alcool) : liste;
+        corps = l.length ? `<section class="liste">${l.map((r) => carteHTML(Object.assign(Object.create(r), { titre: !avec && r.titreSans ? r.titreSans : r.titre }))).join("")}</section>` : vide();
+      } else
       corps = liste.length ? `<section class="liste">${liste.map(carteHTML).join("")}</section>` : vide();
     }
     app.innerHTML = `
@@ -425,6 +478,13 @@
       ${corps}
       ${c.id === "cocktail" ? '<p class="credits">L\'abus d\'alcool est dangereux pour la santé, à consommer avec modération. Pas d\'alcool pour les enfants ni pendant la grossesse.</p>' : ""}`;
     brancherFiltres(() => categorie(c));
+    app.querySelectorAll("[data-alcool]").forEach((b) => (b.onclick = () => { ecrire("alcool", b.dataset.alcool === "1"); garderPosition(() => categorie(c)); }));
+    app.querySelectorAll("[data-menu-courses]").forEach((b) => (b.onclick = () => {
+      const m = MENUS_FETES[b.dataset.menuCourses], lk = lundiCourses(), p = planDe(lk); if (!p) return;
+      const n = (reglages() || {}).pourWE || 4;
+      m.recettes.forEach((id) => { const r = parId(id); if (r && !(p.extras || []).some((x) => x.id === id)) p.extras = (p.extras || []).concat({ id, portions: r.categorie === "cocktail" ? n : Math.max(n, 2), alcool: false }); });
+      sauverPlan(lk, p); toast(`Menu ajouté à tes courses (${n} pers.) ✓`, 3000); garderPosition(() => categorie(c));
+    }));
     app.querySelectorAll("details.bloc-fete").forEach((d) => d.addEventListener("toggle", () => {
       ecrireS("fetesOuvertes", [...app.querySelectorAll("details.bloc-fete[open]")].map((x) => x.dataset.fete));
     }));
@@ -2335,7 +2395,7 @@
         ${gros("#/frigo", photoMini(photoDe("riz-cantonais")), "🧊", "Mon frigo", "Coche ce que tu as, je propose")}
         ${gros("#/c/fetes", photo(COLL.fetes), fe ? fe.emoji : "🎉", "Fêtes", fe ? `${fe.titre} : menus simples` : "Menus simples")}
         ${gros("#/c/cocktail", photo(COLL.cocktail), "🍹", "Cocktails", "Avec ou sans alcool")}
-        ${gros("#/c/bebe", photo(COLL.bebe), "👶", "Bébé", "Diversification, par âge")}
+        ${gros("#/c/bebe", BEBE_VERIFIE ? photo(COLL.bebe) : "img/m/puree-carotte.jpg", "👶", "Bébé", BEBE_VERIFIE ? "Diversification, par âge" : "En cours de vérification")}
       </nav>
       <h2 class="titre-section" style="margin:26px 20px 10px">Par type de repas</h2>
       <nav class="grille-coll" aria-label="Types de repas">
@@ -2345,9 +2405,27 @@
         <a href="#/saison"><span aria-hidden="true">🥕</span><span><strong>De saison</strong><small>Fruits et légumes de ${MOIS[moisActuel() - 1]}</small></span>${ICONE_CHEVRON}</a>
         <a href="#/avec"><span aria-hidden="true">📦</span><span><strong>Avec ce que j'ai chez moi</strong><small>D'après mon stock</small></span>${ICONE_CHEVRON}</a>
         <a href="#/favoris"><span aria-hidden="true">❤️</span><span><strong>Mes favoris</strong><small>${favoris().length} recette${favoris().length > 1 ? "s" : ""}</small></span>${ICONE_CHEVRON}</a>
+        <a href="#/cuissons"><span aria-hidden="true">🌡️</span><span><strong>Cuissons sûres</strong><small>Viandes, volailles, œufs, poissons</small></span>${ICONE_CHEVRON}</a>
         <a href="#/legumes"><span aria-hidden="true">🥫</span><span><strong>Frais, surgelé ou conserve ?</strong><small>Les légumes comparés</small></span>${ICONE_CHEVRON}</a>
       </nav>
       <p class="credits">Photos libres de droits · <a href="#/credits">crédits</a></p>`;
+  }
+  // Repères de cuisson pour manger sans risque. Le signe visuel d'abord ; la température si tu as un thermomètre.
+  const CUISSONS = [
+    ["🐔", "Poulet, dinde, canard", "Toujours bien cuit : plus de rose à l'intérieur, le jus qui coule est clair.", "74 °C à cœur"],
+    ["🍔", "Viande hachée, steak haché, boulettes, saucisses", "Bien cuit au centre, brun partout, sans rose. Indispensable pour les enfants, les femmes enceintes et les personnes âgées.", "70 °C à cœur"],
+    ["🐖", "Porc (rôti, côtes, filet mignon)", "Cuit jusqu'au centre : la chair est blanche ou à peine rosée, le jus est clair.", "70 °C à cœur"],
+    ["🥩", "Bœuf ou agneau en morceau (steak, rôti, gigot)", "Saignant possible pour un adulte en bonne santé : l'extérieur doit être bien saisi. Bien cuit pour les enfants et les femmes enceintes.", "55-60 °C saignant, 70 °C bien cuit"],
+    ["🐟", "Poisson", "La chair devient opaque et se détache en lamelles avec une fourchette.", "63 °C à cœur"],
+    ["🥚", "Œufs", "Pour les enfants, les femmes enceintes et les personnes âgées : blanc et jaune bien fermes. Pas de mousse ou de mayonnaise aux œufs crus pour eux.", "Jaune et blanc pris"],
+    ["🍲", "Restes réchauffés", "Réchauffe une seule fois, jusqu'à ce que ça fume et que ce soit brûlant au centre. Au frigo dans les 2 heures après la cuisson.", "74 °C"],
+    ["🧊", "Décongélation", "Au frigo (pas sur le plan de travail). Une viande ou un poisson décongelé cru ne se recongèle pas ; une fois cuit, oui.", ""],
+  ];
+  function cuissonsPage() {
+    app.innerHTML = `
+      ${entete("Cuissons sûres", "Pour manger sans risque.", "#/recettes")}
+      <section class="bloc">${CUISSONS.map(([e, t, v, temp]) => `<div class="carte-cuisson"><span aria-hidden="true">${e}</span><div><h2>${t}</h2><p>${v}</p>${temp ? `<p class="temp">🌡️ ${temp}</p>` : ""}</div></div>`).join("")}
+      <p class="aide">Le thermomètre se plante au plus épais, sans toucher l'os. Repères de sécurité alimentaire courants ; pour un bébé, suis l'avis de ton médecin.</p></section>`;
   }
   function saisonPage() {
     const mois = moisActuel(), legFiche = (nom) => LEGUMES.find((l) => l.produit === nom);
@@ -2556,6 +2634,7 @@
     else if (h[0] === "legumes") page(guideLegumes, "recettes");
     else if (h[0] === "surgele-congele") page(surgeleCongele, "recettes");
     else if (h[0] === "saison") page(saisonPage, "recettes");
+    else if (h[0] === "cuissons") page(cuissonsPage, "recettes");
     else if (h[0] === "recettes" || h[0] === "explorer") page(recettesPage, "recettes");
     else if (h[0] === "credits") page(credits, "plus");
     else page(accueil);
