@@ -410,7 +410,7 @@
       corps = liste.length ? `<section class="liste">${liste.map(carteHTML).join("")}</section>` : vide();
     }
     app.innerHTML = `
-      ${entete(c.titre, "", "#/explorer")}
+      ${entete(c.titre, "", "#/recettes")}
       ${intro}
       ${c.id === "bebe" ? "" : barreFiltres()}
       ${corps}
@@ -458,7 +458,7 @@
         ${l.length ? l.map((r) => ligneRecette(r)).join("") : vide("Rien trouvé. Essaie un autre mot, ou enlève un filtre.")}`;
     }
     app.innerHTML = `
-      ${entete("Rechercher", "", "#/explorer")}
+      ${entete("Rechercher", "", "#/recettes")}
       <div class="champ-recherche">${ICONE_LOUPE}<input id="q" type="search" placeholder="Pâtes, poulet, chocolat…" value="${esc(etat.q)}" autocomplete="off" enterkeyhint="search"></div>
       <div class="filtres colls">
         ${COLLECTIONS.map((c) => `<button class="puce ${etat.coll === c.id ? "oui" : ""}" data-coll="${c.id}">${etat.coll === c.id ? "✓ " : ""}${c.titre}</button>`).join("")}
@@ -480,7 +480,7 @@
   function pageFavoris() {
     const l = favoris().map(parId).filter(Boolean);
     app.innerHTML = `
-      ${entete("Mes favoris", "Touche le cœur sur une recette pour la garder ici.", "#/explorer")}
+      ${entete("Mes favoris", "Touche le cœur sur une recette pour la garder ici.", "#/recettes")}
       <section class="resultats">${l.length ? l.map((r) => ligneRecette(r)).join("") : vide("Pas encore de favori.")}</section>`;
   }
 
@@ -517,7 +517,7 @@
       }).filter((x) => x.ok > 0).sort((a, b) => (a.manque.length + (sucree(a.r) ? 1.5 : 0)) - (b.manque.length + (sucree(b.r) ? 1.5 : 0)) || b.ok - a.ok).slice(0, 20);
     }
     app.innerHTML = `
-      ${entete("Dans mon frigo", "Coche ce que tu as, je te propose des recettes.", "#/explorer")}
+      ${entete("Dans mon frigo", "Coche ce que tu as, je te propose des recettes.", "#/recettes")}
       ${(() => { const rs = recettesDuStock(5); return rs.length ? `<section class="bloc"><h2>📦 Avec mon stock</h2><p class="aide">D'après ce que tu as rangé dans <a href="#/stock">Mon stock</a>.</p>${rs.map(carteStock).join("")}<a class="lien-voir-tout" href="#/avec">Voir tout →</a></section><h2 class="titre-section">Ou coche ce que tu as</h2>` : ""; })()}
       ${FRIGO.map((g) => `<section class="bloc"><h2 class="rayon">${g.g}</h2><div class="puces">
         ${g.items.map(([n]) => `<button class="puce ${choisis.includes(n) ? "oui" : ""}" data-ing="${esc(n)}" aria-pressed="${choisis.includes(n)}">${choisis.includes(n) ? "✓ " : ""}${maj(n)}</button>`).join("")}
@@ -1399,13 +1399,16 @@
         <h2 class="titre-section">Aujourd'hui je mange</h2>
         ${slotsDuJour.map((s) => repasCarte(jour, s, actuel && s.id === actuel.id, true) + blocManque(jour, s)).join("")}
         ${plan.type === "copine" ? `<div class="encart-copine"><strong>💛 Midi et soir, c'est ta copine qui cuisine.</strong>Ton coup de main de la semaine (fruits, dessert, quelques produits) est dans ta liste.</div>` : ""}
+        ${(() => { const s = actuel || (rd && rd.jour && rd.jour.repas.matin ? SLOTS[0] : null), j = actuel ? jour : rd && rd.jour; const m = s && j && j.repas[s.id], r = m && parId(m.id);
+          return r ? `<button class="gros-bouton je-cuisine" data-je-cuisine="${r.id}|${m.n || 1}|${m.reste ? 1 : 0}"><span aria-hidden="true">👩‍🍳</span><span><strong>Je cuisine${m.reste ? " (je réchauffe)" : ""}</strong><small>${s.titre} : ${esc(r.titre)}</small></span></button>` : ""; })()}
         ${rd && rd.jour && rd.jour.repas.matin ? `<h2 class="titre-section petit">Demain matin</h2>${repasCarte(rd.jour, SLOTS[0], false, false)}` : ""}
+        <a class="gros-bouton secondaire" href="#/semaine" style="margin-top:12px">📅 Ma semaine</a>
       </section>
       ${(() => { const rs = recettesDuStock(4, h < 10 ? "petitdej" : "repas"); return rs.length ? `<section class="bloc"><div class="titre-lien"><h2>Avec ce que tu as</h2><a href="#/avec">Voir tout →</a></div>${rs.map(carteStock).join("")}</section>` : ""; })()}
       <section class="bloc">
         <a class="carte-liste" href="#/courses">
           <span class="cl-emoji">🛒</span>
-          <span><strong>Ma liste${lk !== lundiCette() ? " (semaine prochaine)" : ""}</strong>${lignes.length ? (reste ? `${reste} article${reste > 1 ? "s" : ""} à prendre` : "Tout est dans le panier ✓") : "Rien à acheter"}
+          <span><strong>Mes courses${lk !== lundiCette() ? " (semaine prochaine)" : ""}</strong>${lignes.length ? (reste ? `${reste} article${reste > 1 ? "s" : ""} à prendre` : "Tout est dans le panier ✓") : "Rien à acheter"}
           <span class="progression"><span style="width:${lignes.length ? ((lignes.length - reste) / lignes.length) * 100 : 100}%"></span></span></span>
           ${ICONE_CHEVRON}
         </a>
@@ -1413,15 +1416,18 @@
       </section>
       <nav class="raccourcis-accueil" aria-label="Raccourcis">
         <a href="#/c/flemme"><span>😴</span>Flemme</a>
-        <a href="#/stock"><span>📦</span>Mon stock</a>
+        <a href="#/frigo"><span>🧊</span>Mon frigo</a>
         <a href="#/c/fetes"><span>${fe ? fe.emoji : "🎉"}</span>${fe ? fe.titre : "Fêtes"}</a>
-        <a href="#/explorer"><span>📚</span>Tout voir</a>
+        <a href="#/scan"><span>📷</span>Scanner</a>
       </nav>
-      <p class="credits">Sans pub · <a href="#/reglages">Réglages</a></p>`;
+      ${(() => { const c = CONSEILS[conseilDuJour()]; return c ? `<section class="bloc"><div class="conseil-mini"><strong>💡 ${esc(c.titre)}</strong><p>${esc(c.texte)}</p></div></section>` : ""; })()}
+      <p class="credits">Sans pub, sans compte</p>`;
     brancherInter(lundiCette(), "type-auj", accueil);
     brancherManque();
     brancherAvis(accueil);
     brancherManqueRepas(accueil);
+    const jc = app.querySelector("[data-je-cuisine]");
+    if (jc) jc.onclick = () => { const [id, n, reste] = jc.dataset.jeCuisine.split("|"); const r = parId(id); ecrireS("cuisine", { id, portions: Number(n) || 1, alcool: false }); location.hash = reste === "1" ? `#/r/${id}` : `#/r/${id}/1`; };
   }
 
   /* ================= Ma semaine ================= */
@@ -1470,7 +1476,7 @@
     const fin = depuisCle(plusJours(lk, 6)), deb = depuisCle(lk);
     const d = pl.coupDeMain && parId(pl.coupDeMain.dessert);
     app.innerHTML = `
-      ${entete("Ma semaine", `Du ${deb.getDate()} ${deb.getMonth() !== fin.getMonth() ? MOIS[deb.getMonth()] + " " : ""}au ${fin.getDate()} ${MOIS[fin.getMonth()]}`)}
+      ${entete("Ma semaine", `Du ${deb.getDate()} ${deb.getMonth() !== fin.getMonth() ? MOIS[deb.getMonth()] + " " : ""}au ${fin.getDate()} ${MOIS[fin.getMonth()]}`, "#/")}
       <div class="bloc-sem">${segmentSemaine("semaineVue", quand)}</div>
       <div class="bloc-inter">${interSemaine(lk, "type-sem")}<p class="aide">${pl.type === "copine" ? "Tes petits-déj + un coup de main pour ta copine." : `Tout est prévu, week-end pour ${reglages().pourWE || 1}.`} Ensuite j'alterne tout seul.</p></div>
       ${q ? `<div class="bloc"><div class="encart">
@@ -1519,7 +1525,7 @@
     function dessiner() {
       const e = ecartes(), ec = Object.keys(e).filter((id) => parId(id));
       app.innerHTML = `
-        ${entete(premiere ? "Bienvenue 👋" : "Réglages", premiere ? "3 réglages, une seule fois. Ensuite je m'occupe de tout." : "Modifie quand tu veux.", premiere ? "" : "#/explorer")}
+        ${entete(premiere ? "Bienvenue 👋" : "Plus", premiere ? "3 réglages, une seule fois. Ensuite je m'occupe de tout." : "Tous les réglages, sur une seule page.")}
         <section class="bloc question">
           <h2>1. Cette semaine, tu es…</h2>
           <p class="aide">Ensuite j'alterne tout seul chaque ${JOURS[g.jourChange != null ? g.jourChange : 1]} : une semaine chez toi, une semaine chez ta copine.</p>
@@ -1683,6 +1689,7 @@
       <section class="bloc">
         <form class="ajout-manuel" id="ajout"><input id="nouvel" placeholder="Ajouter un article…" autocomplete="off" enterkeyhint="done" aria-label="Ajouter un article"><button class="gros-bouton" aria-label="Ajouter">+</button></form>
         <div class="raccourcis" style="margin-top:16px">
+          <a href="#/stock"><span>📦</span>Ce que j'ai chez moi</a>
           <a href="#/courses/flemme"><span>🥫</span>Stock flemme</a>
           <a href="#/courses/frigo"><span>🧺</span>Remplir mon frigo</a>
           <a href="#/courses/saison"><span>🥕</span>De saison</a>
@@ -2036,6 +2043,7 @@
       return nom;
     } catch (e) { return ""; }
   }
+  function scannerCourses() { scannerProduit(); }
   function scannerProduit() {
     scanner(async (code) => {
       toast("Je cherche le produit…", 2000);
@@ -2096,7 +2104,7 @@
       </div>`;
     };
     app.innerHTML = `
-      ${entete("Mon stock", "Ce que tu as déjà : je ne te le remets pas dans ta liste.", "#/explorer")}
+      ${entete("Ce que j'ai chez moi", "Ton stock : je ne te le remets pas dans ta liste.", "#/courses")}
       <section class="bloc">
         <button class="gros-bouton" id="scan">📷 Scanner un produit</button>
         <button class="gros-bouton secondaire" id="main" style="margin-top:12px">✍️ Ajouter à la main</button>
@@ -2143,40 +2151,39 @@
   }
 
   /* ================= Explorer : tout le reste, en un clic ================= */
-  function explorer() {
-    const fe = feteEnCours(), c = CONSEILS[conseilDuJour()];
-    const t = (href, emoji, titre, sous, fort) => `<a class="tuile-emoji ${fort ? "fort" : ""}" href="${href}"><span class="te-emoji">${emoji}</span><strong>${titre}</strong>${sous ? `<small>${sous}</small>` : ""}</a>`;
+  // Onglet « Recettes » : la recherche en haut, puis de gros boutons.
+  function recettesPage() {
+    const fe = feteProchaine ? feteProchaine() : null;
+    const photo = (c) => photoMini(photoDe(c.photo) || (R.find(c.test) || {}).photo);
+    const gros = (href, img, emoji, titre, sous) => `<a class="gros-choix" href="${href}">${img ? `<img src="${img}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">` : ""}<span class="gc-texte"><span class="gc-emoji" aria-hidden="true">${emoji}</span><strong>${titre}</strong><small>${sous}</small></span></a>`;
+    const nb = (id) => R.filter(COLL[id].test).length;
     app.innerHTML = `
-      ${entete("Explorer", "Tout le reste, quand tu en as envie.")}
-      <a class="recherche-barre" href="#/recherche">${ICONE_LOUPE}<span>Une recette, un ingrédient…</span></a>
-      <nav class="grille-emoji" aria-label="Rubriques">
-        ${t("#/c/fetes", fe ? fe.emoji : "🎉", "Noël et fêtes", fe ? `${fe.titre} approche !` : "", !!fe)}
-        ${t("#/c/cocktail", "🍹", "Cocktails", "Avec ou sans alcool")}
-        ${t("#/c/flemme", "😴", "J'ai la flemme", "15 min, 5 ingrédients")}
-        ${t("#/stock", "📦", "Mon stock", "Scan et dates de péremption")}
-        ${t("#/avec", "🧊", "Avec ce que tu as", "Recettes avec ton stock")}
-        ${t("#/saison", "🥕", "De saison", "En " + MOIS[moisActuel() - 1])}
-        ${t("#/legumes", "🥫", "Frais, surgelé ou conserve ?", "")}
-        ${t("#/c/bebe", "👶", "Recettes bébé", "Diversification")}
-        ${t("#/recettes", "📚", "Toutes les recettes", R.length + " recettes")}
-        ${t("#/favoris", "❤️", "Mes favoris", favoris().length + "")}
-        ${t("#/reglages", "⚙️", "Réglages", "Semaines, goûts, sauvegarde")}
+      ${entete("Recettes", R.length + " recettes faciles, sans pub.")}
+      <a class="recherche-barre" href="#/recherche">${ICONE_LOUPE}<span>Chercher une recette, un ingrédient…</span></a>
+      <nav class="gros-choix-liste" aria-label="Rubriques">
+        ${gros("#/c/flemme", photo(COLL.flemme), "😴", "J'ai la flemme", "10-15 min, placard et surgelés")}
+        ${gros("#/frigo", photoMini(photoDe("riz-cantonais")), "🧊", "Mon frigo", "Coche ce que tu as, je propose")}
+        ${gros("#/c/fetes", photo(COLL.fetes), fe ? fe.emoji : "🎉", "Fêtes", fe ? `${fe.titre} : menus simples` : "Menus simples")}
+        ${gros("#/c/cocktail", photo(COLL.cocktail), "🍹", "Cocktails", "Avec ou sans alcool")}
+        ${gros("#/c/bebe", photo(COLL.bebe), "👶", "Bébé", "Diversification, par âge")}
       </nav>
-      <section class="bloc"><div class="conseil-mini"><strong>💡 ${esc(c.titre)}</strong><p>${esc(c.texte)}</p></div></section>
-      <p class="credits">Photos libres de droits · <a href="#/credits">crédits</a> · Sans pub</p>`;
-  }
-  function toutesRecettes() {
-    app.innerHTML = `
-      ${entete("Toutes les recettes", "", "#/explorer")}
-      <nav class="grille-coll" aria-label="Catégories">
-        ${COLLECTIONS.map((c) => `<a class="tuile" href="#/c/${c.id}"><img src="${photoMini(photoDe(c.photo) || (R.find(c.test) || {}).photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy"><span>${c.titre}<small>${R.filter(c.test).length} recettes</small></span></a>`).join("")}
-      </nav>`;
+      <h2 class="titre-section" style="margin:26px 20px 10px">Par type de repas</h2>
+      <nav class="grille-coll" aria-label="Types de repas">
+        ${["petitdej", "entree", "plat", "dessert", "gouter", "burger"].map((id) => `<a class="tuile" href="#/c/${id}"><img src="${photo(COLL[id])}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async"><span>${COLL[id].titre}<small>${nb(id)} recettes</small></span></a>`).join("")}
+      </nav>
+      <nav class="liste-liens" aria-label="Aussi">
+        <a href="#/saison"><span aria-hidden="true">🥕</span><span><strong>De saison</strong><small>Fruits et légumes de ${MOIS[moisActuel() - 1]}</small></span>${ICONE_CHEVRON}</a>
+        <a href="#/avec"><span aria-hidden="true">📦</span><span><strong>Avec ce que j'ai chez moi</strong><small>D'après mon stock</small></span>${ICONE_CHEVRON}</a>
+        <a href="#/favoris"><span aria-hidden="true">❤️</span><span><strong>Mes favoris</strong><small>${favoris().length} recette${favoris().length > 1 ? "s" : ""}</small></span>${ICONE_CHEVRON}</a>
+        <a href="#/legumes"><span aria-hidden="true">🥫</span><span><strong>Frais, surgelé ou conserve ?</strong><small>Les légumes comparés</small></span>${ICONE_CHEVRON}</a>
+      </nav>
+      <p class="credits">Photos libres de droits · <a href="#/credits">crédits</a></p>`;
   }
   function saisonPage() {
     const mois = moisActuel(), legFiche = (nom) => LEGUMES.find((l) => l.produit === nom);
     const liste = melangeDuJour(filtreRegime(R.filter((r) => deSaison(r) && r.categorie !== "bebe" && !exclue(r) && !horsFete(r)), 8), "saison").slice(0, 16);
     app.innerHTML = `
-      ${entete("De saison en " + MOIS[mois - 1], "Meilleurs, moins chers, pleins de goût.", "#/explorer")}
+      ${entete("De saison en " + MOIS[mois - 1], "Meilleurs, moins chers, pleins de goût.", "#/recettes")}
       <section class="bloc">
         <div class="puces">
           ${legumesDuMois(mois).map((l) => legFiche(l) ? `<a class="puce saison-puce" href="#/legumes/${legFiche(l).id}">${maj(l)}</a>` : `<span class="puce saison-puce">${maj(l)}</span>`).join("")}
@@ -2269,7 +2276,7 @@
   /* ================= Guide frais / surgelé / boîte ================= */
   function guideLegumes() {
     app.innerHTML = `
-      ${entete("Frais, surgelé ou en boîte ?", "Comment cuire chaque légume, et lequel choisir.", "#/explorer")}
+      ${entete("Frais, surgelé ou en boîte ?", "Comment cuire chaque légume, et lequel choisir.", "#/recettes")}
       <a class="carte-action" href="#/surgele-congele" style="margin-bottom:20px">
         <span class="carte-action-emoji" aria-hidden="true">❄️</span>
         <span><strong>Surgelé ou congelé ?</strong>Ce n'est pas pareil : on t'explique.</span>
@@ -2363,25 +2370,24 @@
       else if (h[2]) etape(r, Math.min(Math.max(1, Number(h[2]) || 1), r.etapes.length));
       else { libererEcran(); fiche(r, Number(new URLSearchParams(requete || "").get("n")) || 0); }
       onglet = null;
-    } else if (h[0] === "c" && COLL[h[1]]) page(() => categorie(COLL[h[1]]), "explorer");
-    else if (h[0] === "recherche") page(recherche, "explorer");
-    else if (h[0] === "frigo") page(frigo, "explorer");
+    } else if (h[0] === "c" && COLL[h[1]]) page(() => categorie(COLL[h[1]]), "recettes");
+    else if (h[0] === "recherche") page(recherche, "recettes");
+    else if (h[0] === "frigo") page(frigo, "recettes");
     else if (h[0] === "avec") page(avecPage, "accueil");
-    else if (h[0] === "stock") page(stockPage, "explorer");
-    else if (h[0] === "scan") { history.replaceState(null, "", "#/stock"); page(stockPage, "explorer"); setTimeout(scannerProduit, 300); }
-    else if (h[0] === "favoris") page(pageFavoris, "explorer");
+    else if (h[0] === "stock") page(stockPage, "courses");
+    else if (h[0] === "scan") { history.replaceState(null, "", "#/courses"); page(courses, "courses"); setTimeout(scannerCourses, 300); }
+    else if (h[0] === "favoris") page(pageFavoris, "recettes");
     else if (h[0] === "courses" && h[1] === "magasin") page(magasin, "courses");
     else if (h[0] === "courses" && h[1]) page(() => coursesAjouter(h[1]), "courses");
     else if (h[0] === "courses") page(courses, "courses");
-    else if (h[0] === "semaine") page(semainePage, "semaine");
-    else if (h[0] === "reglages" || h[0] === "gouts") page(reglagesPage, "explorer");
-    else if (h[0] === "legumes" && h[1] && LEGUMES.find((l) => l.id === h[1])) page(() => ficheLegume(LEGUMES.find((l) => l.id === h[1])), "explorer");
-    else if (h[0] === "legumes") page(guideLegumes, "explorer");
-    else if (h[0] === "surgele-congele") page(surgeleCongele, "explorer");
-    else if (h[0] === "saison") page(saisonPage, "explorer");
-    else if (h[0] === "recettes") page(toutesRecettes, "explorer");
-    else if (h[0] === "explorer" || h[0] === "plus") page(explorer, "explorer");
-    else if (h[0] === "credits") page(credits, "explorer");
+    else if (h[0] === "semaine") page(semainePage, "accueil");
+    else if (h[0] === "reglages" || h[0] === "gouts" || h[0] === "plus") page(reglagesPage, "plus");
+    else if (h[0] === "legumes" && h[1] && LEGUMES.find((l) => l.id === h[1])) page(() => ficheLegume(LEGUMES.find((l) => l.id === h[1])), "recettes");
+    else if (h[0] === "legumes") page(guideLegumes, "recettes");
+    else if (h[0] === "surgele-congele") page(surgeleCongele, "recettes");
+    else if (h[0] === "saison") page(saisonPage, "recettes");
+    else if (h[0] === "recettes" || h[0] === "explorer") page(recettesPage, "recettes");
+    else if (h[0] === "credits") page(credits, "plus");
     else page(accueil);
     document.body.classList.toggle("sans-onglets", !reglages());
     document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("actif", a.dataset.tab === onglet));

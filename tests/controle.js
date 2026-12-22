@@ -9,7 +9,7 @@ const axeSrc = axeChemin ? fs.readFileSync(axeChemin, 'utf8') : null;
 const erreurs = [];
 const verif = (ok, msg) => { if (!ok) erreurs.push(msg); console.log((ok ? '  ok  ' : '  ÉCHEC  ') + msg); };
 const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-const ECRANS = ['', 'semaine', 'courses', 'courses/magasin', 'explorer', 'reglages', 'saison', 'recettes', 'c/fetes', 'c/cocktail', 'c/flemme', 'c/bebe', 'c/plat', 'frigo', 'legumes', 'legumes/epinards', 'surgele-congele', 'favoris', 'recherche', 'credits', 'courses/flemme', 'courses/frigo', 'courses/saison', 'stock', 'avec', 'r/dhal-lentilles', 'r/dhal-lentilles/1', 'r/mojito'];
+const ECRANS = ['', 'semaine', 'courses', 'courses/magasin', 'plus', 'reglages', 'saison', 'recettes', 'c/fetes', 'c/cocktail', 'c/flemme', 'c/bebe', 'c/plat', 'frigo', 'legumes', 'legumes/epinards', 'surgele-congele', 'favoris', 'recherche', 'credits', 'courses/flemme', 'courses/frigo', 'courses/saison', 'stock', 'avec', 'r/dhal-lentilles', 'r/dhal-lentilles/1', 'r/mojito'];
 
 async function nouvellePage(b, theme) {
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, colorScheme: theme, serviceWorkers: 'block' });
@@ -118,7 +118,7 @@ async function nouvellePage(b, theme) {
   verif(await p.$('.gps-mag') !== null, 'mode magasin s\'ouvre');
   // Raccourci scanner
   await p.goto(URL + '#/scan'); await p.waitForTimeout(600);
-  verif(/#\/stock$/.test(p.url()), 'raccourci « Scanner » ouvre Mon stock');
+  verif(/#\/courses$/.test(p.url()), 'raccourci « Scanner » ouvre les courses');
   verif(!p.erreurs.filter((e) => !/play\(\)/.test(e)).length, 'aucune erreur JavaScript ' + p.erreurs.join(' | '));
   await ctx.close();
 

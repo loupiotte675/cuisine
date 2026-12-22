@@ -859,3 +859,27 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .remplace { margin: -6px 0 10px 114px; font-size: 15px; color: var(--texte-doux); }
 /* Longues listes : le téléphone ne dessine que ce qui est à l'écran. */
 .resultats > .ligne-recette, .liste-courses > li, .grille-cartes > .carte { content-visibility: auto; contain-intrinsic-size: auto 100px; }
+/* Onglet Recettes : gros boutons avec photo */
+.gros-choix-liste { display: grid; gap: 12px; padding: 4px 20px 0; }
+.gros-choix { position: relative; display: block; height: 112px; border-radius: 20px; overflow: hidden; background: var(--surface); text-decoration: none; color: #fff; }
+.gros-choix img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gros-choix::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.35) 60%, rgba(0,0,0,.1) 100%); }
+.gros-choix .gc-texte { position: relative; z-index: 1; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; height: 100%; padding: 0 18px; }
+.gros-choix .gc-emoji { grid-row: span 2; font-size: 34px; }
+.gros-choix strong { font-size: 24px; line-height: 1.1; align-self: end; }
+.gros-choix small { font-size: 16px; opacity: .92; align-self: start; margin-top: 4px; }
+.gros-choix.sans-photo, .gros-choix:not(:has(img)) { background: linear-gradient(135deg, #2f6b45, #1d4a2f); }
+.liste-liens { margin: 22px 20px 0; border-radius: 18px; background: var(--surface); overflow: hidden; }
+.liste-liens a { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 16px; color: var(--texte); text-decoration: none; border-bottom: 1px solid var(--ligne); }
+.liste-liens a:last-child { border-bottom: 0; }
+.liste-liens a > span:first-child { font-size: 28px; }
+.liste-liens a > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.liste-liens strong { font-size: 19px; }
+.liste-liens small { font-size: 15px; color: var(--texte-doux); }
+.liste-liens svg { width: 22px; height: 22px; stroke: var(--texte-doux); fill: none; stroke-width: 2; }
+.gros-bouton.je-cuisine { margin-top: 14px; font-size: 20px; }
+.gros-bouton.je-cuisine { justify-content: flex-start; text-align: left; padding: 12px 18px; min-height: 76px; gap: 14px; }
+.gros-bouton.je-cuisine > span:first-child { font-size: 32px; }
+.gros-bouton.je-cuisine > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.gros-bouton.je-cuisine strong { font-size: 22px; }
+.gros-bouton.je-cuisine small { font-size: 16px; font-weight: 600; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
