@@ -26,6 +26,8 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 2
           node tests/controle.js
+      - name: Vérifier que les caches des autres applis survivent à la mise à jour
+        run: node tests/caches.js
   mise-en-ligne:
     needs: controle
     runs-on: ubuntu-latest
