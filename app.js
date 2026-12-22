@@ -1642,29 +1642,28 @@
     const { aAcheter, placard, dejaStock, ailleurs } = trierListe(pl), ici = magActuel();
     const faits = aAcheter.filter((l) => coches[l.cle]).length;
     const ligneHTML = (l) => `
-      <li class="article-ligne" data-ligne="${esc(l.cle)}">
-        <span class="fond-glisse" aria-hidden="true">⇄ Remplacer</span>
-        <div class="glisse">
-          <label class="case ${coches[l.cle] ? "fait" : ""}">
-            <input type="checkbox" data-cle="${esc(l.cle)}" ${coches[l.cle] ? "checked" : ""}>
-            <span class="coche" aria-hidden="true"></span>
-            <span class="texte">${esc(maj(l.nom))}${l.saison ? ' <span class="badge-saison">de saison</span>' : ""}${l.auLieuDe ? `<small class="au-lieu">au lieu de ${esc(l.auLieuDe)}</small>` : ""}</span>
-            ${qteLigne(l) ? `<span class="qte-droite">${qteLigne(l)}</span>` : ""}
-          </label>
-          <button class="remplacer" data-remplacer="${esc(l.cle)}" aria-label="Remplacer ${esc(l.nom)}">⇄</button>
-        </div>
-        ${l.rare && !coches[l.cle] ? `<div class="rare-lidl">⚠️ Pas toujours chez Lidl. Sinon : <button data-subst="${esc(l.cle)}|${esc(l.rare[1])}|${esc(l.rare[2])}">${esc(maj(l.rare[1]))}</button></div>` : ""}
-        ${l.auLieuDe ? `<div class="rare-lidl"><button data-annuler-subst="${esc(l.cle)}">↩ Reprendre ${esc(l.auLieuDe)}</button></div>` : ""}
+      <li class="article-ligne ${coches[l.cle] ? "coche-ok" : ""}" data-ligne="${esc(l.cle)}">
+        <label class="case ${coches[l.cle] ? "fait" : ""}">
+          <input type="checkbox" data-cle="${esc(l.cle)}" ${coches[l.cle] ? "checked" : ""}>
+          <span class="coche" aria-hidden="true"></span>
+          <span class="texte">${esc(maj(l.nom))}${l.saison ? ' <span class="badge-saison">de saison</span>' : ""}${l.auLieuDe ? `<small class="au-lieu">au lieu de ${esc(l.auLieuDe)}</small>` : ""}${!coches[l.cle] && absentIci(l, ici) ? `<small class="au-lieu">pas trouvé chez ${titreMag(ici)} la dernière fois</small>` : ""}</span>
+          ${qteLigne(l) ? `<span class="qte-droite">${qteLigne(l)}</span>` : ""}
+        </label>
+        ${l.rayon !== "placard" ? `<div class="actions-article">
+          <button data-jai="${esc(l.cle)}">✓ J'ai déjà</button>
+          ${l.sources && l.sources.length ? `<button data-remplacer="${esc(l.cle)}">⇄ Remplacer</button>` : ""}
+          ${l.auLieuDe ? `<button data-annuler-subst="${esc(l.cle)}">↩ ${esc(maj(l.auLieuDe))}</button>` : ""}
+          ${l.ajout ? `<button data-retirer-ajout="${esc(l.nom)}">✕ Retirer</button>` : ""}
+        </div>` : ""}
       </li>`;
     const deb = depuisCle(lk);
     app.innerHTML = `
       ${entete("Mes courses", aAcheter.length ? `${faits} sur ${aAcheter.length} dans le panier` : "Rien à acheter")}
-      <div class="choix-mag" role="group" aria-label="Magasin">${MAGASINS.map((m) => `<button data-mag="${m.id}" class="mag-${m.id} ${ici === m.id ? "oui" : ""}" aria-pressed="${ici === m.id}">${m.titre}</button>`).join("")}</div>
+      <div class="choix-mag collant" role="group" aria-label="Magasin">${MAGASINS.map((m) => `<button data-mag="${m.id}" class="mag-${m.id} ${ici === m.id ? "oui" : ""}" aria-pressed="${ici === m.id}">${m.titre}</button>`).join("")}</div>
       <div class="bloc-sem">${segmentSemaine("semaineCourses", quand)}</div>
       <p class="sous-section" style="margin:6px 20px 0">Semaine du ${deb.getDate()} ${MOIS[deb.getMonth()]} · ${pl.type === "copine" ? "💛 chez ta copine : tes petits-déj + le coup de main" : "🏠 chez toi : tous tes repas"}</p>
       <section class="bloc">
         ${aAcheter.length - faits ? `<a class="gros-bouton" href="#/courses/magasin">🛒 Je suis chez ${titreMag(ici)}</a>` : ""}
-        <p class="astuce">👈 Un article ne te plaît pas ? Glisse-le vers la gauche : je le remplace et j'adapte le repas.</p>
         ${ordreRayons(ici).map((ry) => {
           const l = aAcheter.filter((x) => x.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom));
           if (!l.length) return "";
@@ -1673,9 +1672,10 @@
             <summary><span class="rayon">${ry.emoji} ${ry.titre}</span><span class="compte-rayon">${fini ? "✓ Fini" : `${ok}/${l.length}`}</span></summary>
             <ul class="liste-courses">${l.map(ligneHTML).join("")}</ul></details>`;
         }).join("")}
+        ${aAcheter.length ? `<button class="gros-bouton secondaire" id="ordre-rayons" style="margin-top:14px">↕️ Changer l'ordre des rayons (${titreMag(ici)})</button>` : ""}
       </section>
-      ${dejaStock.length ? `<section class="bloc"><details class="placard"><summary>📦 Déjà dans ton stock (${dejaStock.length})</summary><p class="aide">Tu en as chez toi, je ne les compte pas. Il t'en faut plus ? Touche « J'en rachète ».</p>
-        ${dejaStock.map((l) => `<div class="ecarte"><span><strong>${esc(maj(l.nom))}</strong><small>Stock : ${esc(l.stock.nom)} · ${l.stock.n} · ${texteDate(l.stock.date)}</small></span><button class="petit-bouton" data-forcer="${esc(l.cle)}">J'en rachète</button></div>`).join("")}</details></section>` : ""}
+      ${dejaStock.length ? `<section class="bloc"><details class="placard"><summary>📦 Déjà chez toi (${dejaStock.length})</summary><p class="aide">Tu en as chez toi, je ne les compte pas. Il t'en faut plus ? Touche « J'en rachète ».</p>
+        ${dejaStock.map((l) => `<div class="ecarte"><span><strong>${esc(maj(l.nom))}</strong><small>${l.jaiDeja ? "Tu as dit : j'ai déjà" : `Stock : ${esc(l.stock.nom)} · ${l.stock.n} · ${texteDate(l.stock.date)}`}</small></span><button class="petit-bouton" data-forcer="${esc(l.cle)}">J'en rachète</button></div>`).join("")}</details></section>` : ""}
       ${ailleurs.length ? `<section class="bloc"><details class="placard"><summary>🏬 Plutôt chez ${titreMag(autreMag(ici))} (${ailleurs.length})</summary><p class="aide">Pas trouvé chez ${titreMag(ici)} la dernière fois. Touche ✕ s'il y en a finalement.</p>
         ${ailleurs.map((l) => `<div class="ecarte"><span><strong>${esc(maj(l.nom))}</strong><small>${qteLigne(l)}</small></span><button data-absent="${esc(l.nom)}" aria-label="Il y en a ici">✕</button></div>`).join("")}</details></section>` : ""}
       <section class="bloc bonus">
@@ -1700,7 +1700,7 @@
     app.querySelectorAll("[data-mag]").forEach((b) => (b.onclick = () => { const m = mags(); m.actuel = b.dataset.mag; sauverMags(m); garderPosition(courses); }));
     app.querySelectorAll("[data-subst]").forEach((b) => (b.onclick = () => { const [cle, nom, qte] = b.dataset.subst.split("|"); maj2((p) => { p.subst = p.subst || {}; p.subst[cle] = { nom, qte }; }); toast(`${maj(nom)} : dans ta liste ✓`); garderPosition(courses); }));
     app.querySelectorAll("[data-annuler-subst]").forEach((b) => (b.onclick = () => { maj2((p) => { delete p.subst[b.dataset.annulerSubst]; }); garderPosition(courses); }));
-    app.querySelectorAll("[data-forcer]").forEach((b) => (b.onclick = () => { maj2((p) => { p.forcer = p.forcer || {}; p.forcer[b.dataset.forcer] = true; }); toast("Remis dans ta liste ✓"); garderPosition(courses); }));
+    app.querySelectorAll("[data-forcer]").forEach((b) => (b.onclick = () => { maj2((p) => { p.forcer = p.forcer || {}; p.forcer[b.dataset.forcer] = true; if (p.jaiDeja) delete p.jaiDeja[b.dataset.forcer]; }); toast("Remis dans ta liste ✓"); garderPosition(courses); }));
     app.querySelectorAll("[data-absent]").forEach((b) => (b.onclick = () => { basculerAbsent(b.dataset.absent, ici); toast("Remis dans ta liste ✓"); garderPosition(courses); }));
     app.querySelectorAll("details.rayon-bloc").forEach((d) => d.addEventListener("toggle", () => {
       const o = lireS("rayonsOuverts", {}); o[d.dataset.rayon] = d.open; ecrireS("rayonsOuverts", o);
@@ -1713,6 +1713,7 @@
       // Mise à jour sur place (pas de rechargement de la page) : l'article coché descend en bas de son rayon.
       const li = c.closest("li"), ul = li && li.parentNode, lab = c.closest(".case");
       if (lab) lab.classList.toggle("fait", c.checked);
+      if (li) li.classList.toggle("coche-ok", c.checked);
       setTimeout(() => {
         if (ul) { if (c.checked) ul.appendChild(li); else ul.insertBefore(li, ul.firstChild); }
         if (bloc) {
@@ -1729,7 +1730,12 @@
       setTimeout(() => { const m = remplacerArticle(lk, cle); garderPosition(courses); if (m) toast(m, 3600); }, li ? 200 : 0);
     };
     app.querySelectorAll("[data-remplacer]").forEach((b) => (b.onclick = () => remplacer(b.dataset.remplacer, b.closest("li"))));
-    app.querySelectorAll(".article-ligne").forEach((li) => brancherGlisse(li, () => remplacer(li.dataset.ligne, li)));
+    app.querySelectorAll("[data-jai]").forEach((b) => (b.onclick = () => {
+      const li = b.closest("li"); li.classList.add("part");
+      setTimeout(() => { maj2((p) => { p.jaiDeja = Object.assign({}, p.jaiDeja, { [b.dataset.jai]: true }); }); toast("Ok, tu l'as déjà ✓ (en bas : « Déjà chez toi »)", 3000); garderPosition(courses); }, 200);
+    }));
+    app.querySelectorAll("[data-retirer-ajout]").forEach((b) => (b.onclick = () => { maj2((p) => { p.ajouts = (p.ajouts || []).filter((a) => a.nom !== b.dataset.retirerAjout); }); garderPosition(courses); }));
+    const bo = document.getElementById("ordre-rayons"); if (bo) bo.onclick = () => feuilleOrdreRayons(ici, () => garderPosition(courses));
     app.querySelectorAll("[data-bonus]").forEach((inp) => (inp.onchange = () => { maj2((p) => { p.bonus[Number(inp.dataset.bonus)] = inp.value.trim(); }); garderPosition(courses); }));
     app.querySelectorAll("[data-idee]").forEach((b) => (b.onclick = () => {
       let place = -1; maj2((p) => { place = p.bonus.findIndex((x) => !x); if (place < 0) place = 1; p.bonus[place] = b.dataset.idee; });
@@ -1741,6 +1747,28 @@
       maj2((p) => { p.ajouts = (p.ajouts || []).concat({ nom: v, rayon: "divers" }); }); garderPosition(courses);
       document.getElementById("nouvel").focus();
     };
+  }
+  // Changer l'ordre des rayons d'un magasin (gros boutons ↑ ↓, pas de glisser-déposer).
+  function feuilleOrdreRayons(id, apres) {
+    const fond = document.createElement("div"); fond.className = "feuille-fond";
+    const dessiner = () => {
+      const l = ordreRayons(id);
+      fond.innerHTML = `<div class="feuille" role="dialog" aria-label="Ordre des rayons">
+        <h2>Ordre des rayons chez ${titreMag(id)}</h2>
+        <p class="aide">Mets en haut le rayon où tu passes en premier.</p>
+        ${l.map((ry, k) => `<div class="ecarte ordre-ligne"><span><strong>${k + 1}. ${ry.emoji} ${ry.titre}</strong></span>
+          <button data-o="${k}|-1" ${k ? "" : "disabled"} aria-label="Monter ${ry.titre}">↑</button><button data-o="${k}|1" ${k < l.length - 1 ? "" : "disabled"} aria-label="Descendre ${ry.titre}">↓</button></div>`).join("")}
+        <button class="gros-bouton" data-fermer style="margin-top:14px">C'est bon</button>
+      </div>`;
+      fond.querySelectorAll("[data-o]").forEach((b) => (b.onclick = () => {
+        const [k, d] = b.dataset.o.split("|").map(Number), m = mags(), o = ordreRayons(id).map((r) => r.id);
+        [o[k], o[k + d]] = [o[k + d], o[k]]; m.ordre[id] = o; sauverMags(m); dessiner();
+      }));
+      fond.querySelector("[data-fermer]").onclick = () => { fond.remove(); apres(); };
+    };
+    dessiner();
+    fond.onclick = (e) => { if (e.target === fond) { fond.remove(); apres(); } };
+    document.body.appendChild(fond);
   }
   // Glisser vers la gauche avec le pouce.
   function brancherGlisse(li, action) {
@@ -1794,7 +1822,7 @@
           <button class="article ${coches[x.cle] ? "pris" : ""}" data-cle="${esc(x.cle)}" aria-pressed="${!!coches[x.cle]}"><span class="coche" aria-hidden="true"></span>
             <span class="nom">${esc(maj(x.nom))}${x.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
             ${qteLigne(x) ? `<span class="qte">${qteLigne(x)}</span>` : ""}</button>
-          ${coches[x.cle] ? "" : `<button class="pas-ici" data-pasici="${esc(x.nom)}">🚫 Pas trouvé ici</button>${x.rare ? `<span class="rare-m">⚠️ Pas toujours chez Lidl · sinon ${esc(x.rare[1])}</span>` : ""}`}</div>`).join("")}
+          ${coches[x.cle] ? "" : `<button class="pas-ici" data-pasici="${esc(x.nom)}">🚫 Pas trouvé ici</button>`}</div>`).join("")}
         <div class="gps-bas">
           ${idx > 0 ? `<button class="gros-bouton secondaire" data-aller="${idx - 1}" aria-label="Rayon précédent">${ICONE_RETOUR}</button>` : "<span></span>"}
           <button class="gros-bouton ${resteRayon ? "secondaire" : ""}" data-aller="${idx + 1}">${suivant ? `${resteRayon ? "Passer" : "Suivant"} : ${suivant.emoji} ${suivant.titre}` : "Fin des courses"} →</button>
@@ -1802,7 +1830,7 @@
       </section>`;
     app.querySelectorAll("[data-aller]").forEach((b) => (b.onclick = () => { ecrireS("rayonMagasin", Number(b.dataset.aller)); magasin(); scrollTo(0, 0); }));
     app.querySelectorAll("[data-pasici]").forEach((b) => (b.onclick = () => {
-      basculerAbsent(b.dataset.pasici, ici); toast(`Noté : à prendre chez ${titreMag(autreMag(ici))}`);
+      basculerAbsent(b.dataset.pasici, ici); toast(`Noté : pas trouvé chez ${titreMag(ici)}. Il reste dans ta liste.`, 3000);
       const reste = trierListe(plans()[lk]).aAcheter.filter((l) => l.rayon === ry.id && !plans()[lk].coches[l.cle]).length;
       if (!reste) { ecrireS("rayonMagasin", idx); }
       garderPosition(magasin);
@@ -1877,13 +1905,14 @@
   }
   // Tri de la liste pour le magasin choisi : à acheter, déjà en stock, plutôt dans l'autre magasin, chez toi.
   function trierListe(pl) {
-    const lignes = listeDuPlan(pl), forcer = pl.forcer || {}, ici = magActuel(), subst = pl.subst || {};
-    lignes.forEach((l) => { const x = subst[l.cle]; if (x) { l.auLieuDe = l.nom; l.nom = x.nom; l.txt = x.qte; } else if (ici === "lidl" && l.rayon !== "placard") l.rare = rareLidl(l); });
+    const lignes = listeDuPlan(pl), forcer = pl.forcer || {}, subst = pl.subst || {}, jai = pl.jaiDeja || {};
+    lignes.forEach((l) => { const x = subst[l.cle]; if (x) { l.auLieuDe = l.nom; l.nom = x.nom; l.txt = x.qte; } });
+    // La liste est la même dans les deux magasins : seul l'ordre des rayons change.
     const r = { lignes, aAcheter: [], dejaStock: [], ailleurs: [], placard: [] };
     lignes.forEach((l) => {
       if (l.rayon === "placard") r.placard.push(l);
+      else if (jai[l.cle] && !pl.coches[l.cle]) { l.jaiDeja = true; r.dejaStock.push(l); }
       else if (!forcer[l.cle] && !pl.coches[l.cle] && (l.stock = enStock(l))) r.dejaStock.push(l);
-      else if (absentIci(l, ici) && !pl.coches[l.cle]) r.ailleurs.push(l);
       else r.aAcheter.push(l);
     });
     return r;

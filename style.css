@@ -883,3 +883,14 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .gros-bouton.je-cuisine > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 .gros-bouton.je-cuisine strong { font-size: 22px; }
 .gros-bouton.je-cuisine small { font-size: 16px; font-weight: 600; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Courses : magasin toujours visible, actions visibles sous chaque article */
+.choix-mag.collant { position: sticky; top: 0; z-index: 20; margin: 0; padding: 8px 20px 10px; background: var(--fond); box-shadow: 0 6px 10px -8px rgba(0,0,0,.25); }
+.actions-article { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 12px 52px; }
+.actions-article button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--ligne); background: var(--surface); color: var(--texte); font-size: 15px; font-weight: 700; cursor: pointer; }
+.ordre-ligne button { width: 52px; height: 52px; font-size: 22px; }
+.ordre-ligne button:disabled { opacity: .3; }
+.article-ligne.coche-ok .actions-article { display: none; }
+.liste-courses .article-ligne { border-bottom: 1px solid var(--ligne); }
+.liste-courses .article-ligne .case { border-bottom: 0; }
+.actions-article { padding: 0 0 10px 50px; margin-top: -6px; }
+.actions-article button { min-height: 38px; font-size: 15px; }
