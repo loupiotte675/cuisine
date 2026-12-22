@@ -87,6 +87,8 @@ async function nouvellePage(b, theme) {
   await p.goto(URL + '#/c/fetes'); await p.waitForTimeout(300);
   verif(await p.$$eval('details.bloc-fete[open]', (d) => d.length) === 1, 'fêtes : une seule fête ouverte');
   await p.goto(URL + '#/courses'); await p.waitForTimeout(300);
+  verif(await p.$('#scanner-courses') !== null, 'courses : gros bouton « Scanner »');
+  verif(await p.$$eval('.choix-mag.collant button', (d) => d.length) === 2, 'courses : Lidl | Leclerc en haut');
   verif(await p.$$eval('details.rayon-bloc .compte-rayon', (d) => d.length) > 2, 'courses : rayons repliables avec compteur');
   // Semaine : un seul appui change le type, la liste suit.
   await p.goto(URL + '#/'); await p.waitForTimeout(300);

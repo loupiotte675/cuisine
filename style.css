@@ -894,3 +894,7 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .liste-courses .article-ligne .case { border-bottom: 0; }
 .actions-article { padding: 0 0 10px 50px; margin-top: -6px; }
 .actions-article button { min-height: 38px; font-size: 15px; }
+.bouton-scan { background: #1f6f43; }
+:root[data-theme="dark"] .bouton-scan { background: #5fc98a; color: #0d2a19; }
+.etapes-aide { padding-left: 24px; font-size: 18px; line-height: 1.5; }
+.etapes-aide li { margin-bottom: 8px; }

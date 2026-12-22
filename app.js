@@ -1663,7 +1663,8 @@
       <div class="bloc-sem">${segmentSemaine("semaineCourses", quand)}</div>
       <p class="sous-section" style="margin:6px 20px 0">Semaine du ${deb.getDate()} ${MOIS[deb.getMonth()]} · ${pl.type === "copine" ? "💛 chez ta copine : tes petits-déj + le coup de main" : "🏠 chez toi : tous tes repas"}</p>
       <section class="bloc">
-        ${aAcheter.length - faits ? `<a class="gros-bouton" href="#/courses/magasin">🛒 Je suis chez ${titreMag(ici)}</a>` : ""}
+        <button class="gros-bouton bouton-scan" id="scanner-courses">📷 Scanner un produit</button>
+        ${aAcheter.length - faits ? `<a class="gros-bouton secondaire" href="#/courses/magasin" style="margin-top:12px">🛒 Je suis chez ${titreMag(ici)} : un rayon à la fois</a>` : ""}
         ${ordreRayons(ici).map((ry) => {
           const l = aAcheter.filter((x) => x.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom));
           if (!l.length) return "";
@@ -1735,6 +1736,7 @@
       setTimeout(() => { maj2((p) => { p.jaiDeja = Object.assign({}, p.jaiDeja, { [b.dataset.jai]: true }); }); toast("Ok, tu l'as déjà ✓ (en bas : « Déjà chez toi »)", 3000); garderPosition(courses); }, 200);
     }));
     app.querySelectorAll("[data-retirer-ajout]").forEach((b) => (b.onclick = () => { maj2((p) => { p.ajouts = (p.ajouts || []).filter((a) => a.nom !== b.dataset.retirerAjout); }); garderPosition(courses); }));
+    document.getElementById("scanner-courses").onclick = scannerCourses;
     const bo = document.getElementById("ordre-rayons"); if (bo) bo.onclick = () => feuilleOrdreRayons(ici, () => garderPosition(courses));
     app.querySelectorAll("[data-bonus]").forEach((inp) => (inp.onchange = () => { maj2((p) => { p.bonus[Number(inp.dataset.bonus)] = inp.value.trim(); }); garderPosition(courses); }));
     app.querySelectorAll("[data-idee]").forEach((b) => (b.onclick = () => {
@@ -2040,7 +2042,7 @@
 
   // Lecture du code-barres avec l'appareil photo (Chrome sur Android).
   function scanner(quandCode) {
-    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) { toast("Ton téléphone ne lit pas les codes-barres ici : tape le nom à la place", 3500); feuilleProduit({}); return; }
+    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) { aideCamera("lecteur", () => quandCode("")); return; }
     const fond = document.createElement("div");
     fond.className = "scan-fond";
     fond.innerHTML = `<video playsinline muted></video><div class="scan-cadre"></div><p>Vise le code-barres du produit</p><button class="gros-bouton secondaire" id="scan-annuler">Annuler</button>`;
@@ -2050,14 +2052,27 @@
     fond.querySelector("#scan-annuler").onclick = fermer;
     const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
     navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then((f) => {
-      flux = f; video.srcObject = f; video.play();
+      flux = f; video.srcObject = f; video.play().catch(() => {});
       const boucle = async () => {
         if (fini) return;
         try { const c = await det.detect(video); if (c.length) { if (navigator.vibrate) navigator.vibrate(60); fermer(); quandCode(c[0].rawValue); return; } } catch (e) {}
         setTimeout(boucle, 250);
       };
       boucle();
-    }).catch(() => { fermer(); toast("Autorise l'appareil photo pour scanner", 3000); });
+    }).catch(() => { fermer(); aideCamera("bloque", () => quandCode("")); });
+  }
+  // Appareil photo refusé ou téléphone qui ne lit pas les codes : on explique simplement, et on peut taper le nom.
+  function aideCamera(cas, taper) {
+    const installee = matchMedia("(display-mode: standalone)").matches;
+    feuille(cas === "bloque" ? "📷 L'appareil photo est bloqué" : "📷 Le scan ne marche pas ici", `
+      ${cas === "bloque" ? `<p>Pour scanner, l'appli doit pouvoir utiliser l'appareil photo.</p>
+      <ol class="etapes-aide">${installee
+        ? "<li>Ouvre les <b>Paramètres</b> du téléphone.</li><li>Touche <b>Applis</b>, puis <b>Chrome</b>.</li><li>Touche <b>Autorisations</b>, puis <b>Appareil photo</b>.</li><li>Choisis <b>Autoriser</b>, puis reviens ici et touche Scanner.</li>"
+        : "<li>En haut, touche le <b>petit symbole</b> à gauche de l'adresse.</li><li>Touche <b>Autorisations</b> (ou Paramètres du site).</li><li>Mets <b>Appareil photo</b> sur <b>Autoriser</b>.</li><li>Recharge la page et touche Scanner.</li>"}</ol>`
+      : `<p>Ce navigateur ne sait pas lire les codes-barres. Ouvre l'appli dans <b>Chrome</b> sur Android (ou l'appli installée) pour scanner.</p>`}
+      <p>En attendant, tu peux taper le nom du produit.</p>
+      <button class="gros-bouton" id="taper-nom">⌨️ Taper le nom</button>`);
+    const b = document.getElementById("taper-nom"); if (b) b.onclick = () => { document.querySelectorAll(".feuille-fond").forEach((f) => f.remove()); taper(); };
   }
   // Nom du produit via Open Food Facts (gardé dans le téléphone pour la prochaine fois).
   async function nomDuCode(code) {
@@ -2072,9 +2087,67 @@
       return nom;
     } catch (e) { return ""; }
   }
-  function scannerCourses() { scannerProduit(); }
+  // Scan depuis les courses : si l'article est dans la liste, il se coche ; sinon on propose de l'ajouter.
+  function articlePourProduit(nom, lignes) {
+    const alias = lire("codesAlias", {});
+    const mp = mots(nom); if (!mp.length) return null;
+    const fp = familleDe(nom);
+    return lignes.find((l) => alias[norm(nom)] === l.cle)
+      || lignes.find((l) => { const ml = mots(l.nom); return ml.length && ml.every((w) => mp.includes(w)); })
+      || lignes.find((l) => { const ml = mots(l.nom); return ml.length && mp.includes(ml[0]) && composeDe(l.nom) === composeDe(nom); })
+      || (fp ? lignes.find((l) => familleDe(l.nom) === fp && familleDe(l.nom) !== "matière grasse") : null) || null;
+  }
+  function scannerCourses() {
+    scanner(async (code) => {
+      let nom = "";
+      if (code) { toast("Je cherche le produit…", 2500); nom = await nomDuCode(code); }
+      resultatScanCourses(code, nom);
+    });
+  }
+  function resultatScanCourses(code, nom) {
+    const lk = lundiCourses(), pl = planDe(lk), coches = pl.coches || {};
+    const restants = trierListe(pl).aAcheter.filter((l) => !coches[l.cle]);
+    const cocher = (l, nomProduit) => {
+      const p = plans()[lk]; p.coches[l.cle] = true; sauverPlan(lk, p);
+      if (nomProduit) { const a = lire("codesAlias", {}); a[norm(nomProduit)] = l.cle; ecrire("codesAlias", a); }
+      if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+      document.querySelectorAll(".feuille-fond").forEach((f) => f.remove());
+      toast(`✓ ${maj(l.nom)} : coché`, 2500); if (location.hash.startsWith("#/courses")) garderPosition(courses);
+    };
+    const trouve = nom ? articlePourProduit(nom, restants) : null;
+    if (trouve) { cocher(trouve, nom); return; }
+    const noms = [...new Set(R.flatMap((r) => r.ingredients.map((i) => i.achat || i.nom)))].sort();
+    document.querySelectorAll(".toast").forEach((t) => t.remove());
+    restants.sort((a, b) => a.nom.localeCompare(b.nom));
+    feuille(nom ? `📦 ${nom}` : code ? "Produit inconnu" : "Quel produit ?", `
+      ${nom ? `<p>Pas dans ta liste de cette semaine.</p>` : `<p>${code ? (navigator.onLine ? "Je ne connais pas ce code-barres." : "Pas de connexion pour trouver le nom.") + " " : ""}Écris son nom : je m'en souviendrai la prochaine fois.</p>`}
+      <input class="champ-bonus" id="scan-nom" list="scan-noms" value="${esc(nom)}" placeholder="Nom (ex. : pâtes, yaourts…)" autocomplete="off" aria-label="Nom du produit">
+      <datalist id="scan-noms">${noms.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+      <button class="gros-bouton" id="scan-liste" style="margin-top:12px">🛒 Ajouter à ma liste</button>
+      <button class="gros-bouton secondaire" id="scan-stock" style="margin-top:10px">📦 Ajouter à ce que j'ai chez moi</button>
+      ${restants.length ? `<p class="sous-section" style="margin:18px 0 8px">Ou c'est un article de ta liste ? Touche-le pour le cocher :</p>
+      <div class="puces">${restants.slice(0, 40).map((l, k) => `<button class="puce" data-coche-scan="${k}">${esc(maj(l.nom))}</button>`).join("")}</div>` : ""}`);
+    const champ = document.getElementById("scan-nom");
+    const nomFinal = () => { const v = champ.value.trim(); if (!v) { champ.focus(); return ""; } if (code) { const c = lire("codes", {}); c[code] = v; ecrire("codes", c); } return v; };
+    if (!nom) setTimeout(() => champ.focus(), 100);
+    document.getElementById("scan-liste").onclick = () => {
+      const v = nomFinal(); if (!v) return;
+      const p = plans()[lk]; p.ajouts = (p.ajouts || []).concat({ nom: v, rayon: "divers" }); sauverPlan(lk, p);
+      document.querySelectorAll(".feuille-fond").forEach((f) => f.remove()); toast(`${maj(v)} : dans ta liste ✓`);
+      if (location.hash.startsWith("#/courses")) garderPosition(courses);
+    };
+    document.getElementById("scan-stock").onclick = () => {
+      const v = nomFinal(); if (!v) return;
+      const st = stock(), ex = st.find((x) => norm(x.nom) === norm(v));
+      if (ex) ex.n = (ex.n || 0) + 1; else st.push({ id: Date.now().toString(36), nom: v, n: 1, date: "", code: code || "" });
+      sauverStock(st); document.querySelectorAll(".feuille-fond").forEach((f) => f.remove()); toast(`${maj(v)} : dans ce que tu as chez toi ✓`);
+      if (location.hash.startsWith("#/courses")) garderPosition(courses);
+    };
+    document.querySelectorAll("[data-coche-scan]").forEach((b) => (b.onclick = () => cocher(restants[Number(b.dataset.cocheScan)], champ.value.trim() || nom)));
+  }
   function scannerProduit() {
     scanner(async (code) => {
+      if (!code) { feuilleProduit({}); return; }
       toast("Je cherche le produit…", 2000);
       const nom = await nomDuCode(code);
       feuilleProduit({ nom, code }, !nom);
@@ -2109,6 +2182,7 @@
       fond.querySelector("#p-annuler").onclick = () => fond.remove();
       fond.querySelector("#p-ok").onclick = () => {
         e.nom = nomEl.value.trim(); if (!e.nom) { nomEl.focus(); return; }
+        if (e.code) { const connus = lire("codes", {}); connus[e.code] = e.nom; ecrire("codes", connus); } // la prochaine fois, je le reconnais
         const s = stock();
         if (existant) { const k = s.findIndex((x) => x.id === existant.id); s[k] = Object.assign(s[k], { nom: e.nom, n: e.n, date: e.date }); }
         else s.push({ id: Date.now().toString(36), nom: e.nom, n: e.n, date: e.date, code: e.code || "" });
