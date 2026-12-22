@@ -1,26 +1,26 @@
 :root {
-  --tomate: #c4301f;
-  --tomate-fonce: #a32617;
-  --vert: #24763b;
-  --vert-clair: #e5f4e8;
-  --fond: #ffffff;
-  --surface: #f2f0ed;
-  --texte: #1c1b1a;
-  --texte-doux: #4f4b46;
-  --ligne: #dcd8d3;
-  --ombre: 0 2px 10px rgba(0, 0, 0, .07);
+  --tomate: #b8431c;
+  --tomate-fonce: #96350f;
+  --vert: #276b43;
+  --vert-clair: #e4f1e7;
+  --fond: #fffaf5;
+  --surface: #f5ede4;
+  --texte: #2a1f18;
+  --texte-doux: #66554a;
+  --ligne: #e6dacd;
+  --ombre: 0 4px 18px rgba(90, 50, 20, .08);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --tomate: #ff6b5a;
-  --tomate-fonce: #ff8576;
-  --vert: #6fd08a;
-  --vert-clair: #1d3324;
-  --fond: #121212;
-  --surface: #222120;
-  --texte: #f3f1ee;
-  --texte-doux: #c4bfb8;
-  --ligne: #3a3836;
+  --tomate: #ff9466;
+  --tomate-fonce: #ffae8a;
+  --vert: #7fd39b;
+  --vert-clair: #1c3125;
+  --fond: #16120f;
+  --surface: #241d18;
+  --texte: #f6efe8;
+  --texte-doux: #c9bcb0;
+  --ligne: #3b322b;
   --ombre: none;
   color-scheme: dark;
 }
@@ -924,3 +924,13 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .encart-bebe ul { padding-left: 20px; font-size: 17px; } .encart-bebe li { margin-bottom: 6px; } .encart-bebe .source { font-size: 15px; color: var(--texte-doux); }
 .segment.deux button small { font-weight: 600; font-size: 14px; opacity: .8; }
 .segment.deux button.oui small { opacity: 1; }
+
+/* ---------- Nouveau look : tons chauds, cartes douces ---------- */
+.entete h1 { font-weight: 850; letter-spacing: -.8px; }
+.gros-bouton { background: linear-gradient(135deg, #cf5a2c, var(--tomate)); box-shadow: 0 6px 16px rgba(184, 67, 28, .25); font-weight: 800; }
+:root[data-theme="dark"] .gros-bouton { background: var(--tomate); color: #1b0d06; box-shadow: none; }
+.gros-bouton.secondaire { box-shadow: none; }
+.tabbar { background: color-mix(in srgb, var(--fond) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--ligne); }
+.tabbar a.actif svg { background: color-mix(in srgb, var(--tomate) 14%, transparent); border-radius: 14px; padding: 0 14px; box-sizing: content-box; }
+.segment button.oui { background: var(--fond); }
+.bouton-rond { background: var(--surface); }

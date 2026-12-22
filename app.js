@@ -2,10 +2,8 @@
   "use strict";
 
   const app = document.getElementById("app");
-  // Bébé : les recettes ne sont publiées qu'une fois vérifiées sur les recommandations officielles.
-  // Je n'ai pas pu lire la brochure officielle d'ici : elles restent de côté (rien n'est supprimé).
-  const BEBE_VERIFIE = false;
-  const R = BEBE_VERIFIE ? window.RECETTES : window.RECETTES.filter((r) => r.categorie !== "bebe");
+  // Pas de recettes bébé dans cette appli.
+  const R = window.RECETTES.filter((r) => r.categorie !== "bebe");
   const CREDITS = window.CREDITS || {};
   const LEGUMES = window.LEGUMES || [];
 
@@ -72,7 +70,6 @@
     { id: "cocktail", titre: "Cocktails", photo: "mojito", test: (r) => r.categorie === "cocktail" },
     { id: "fetes", titre: "Fêtes", photo: "buche-chocolat", test: (r) => !!r.fete },
     { id: "flemme", titre: "J'ai la flemme", photo: "omelette-champignons", test: (r) => !!r.flemme },
-    { id: "bebe", titre: "Bébé", photo: "puree-carotte", test: (r) => r.categorie === "bebe" },
   ];
   const COLL = Object.fromEntries(COLLECTIONS.map((c) => [c.id, c]));
   const FILTRES = [
@@ -461,17 +458,6 @@
         </details>`;
       }).join("") || vide();
       intro = `<p class="intro-coll">Touche une fête pour voir ses recettes. ${proche ? `La plus proche, ${proche.titre}, est déjà ouverte.` : ""}</p>`;
-    } else if (c.id === "bebe" && !BEBE_VERIFIE) {
-      intro = `<div class="encart-bebe"><strong>👶 Recettes bébé : en cours de vérification</strong>
-        <p>Je veux que chaque âge, chaque texture et chaque aliment soit vérifié sur les recommandations officielles françaises avant de te proposer une recette. Je n'ai pas pu lire la brochure officielle pour l'instant : les recettes ne sont donc pas publiées.</p>
-        <p>Ce que dit Santé publique France (vérifié) :</p>
-        <ul><li>La diversification commence entre 4 et 6 mois révolus, selon le développement du bébé.</li>
-        <li>Depuis 2021, tous les groupes d'aliments, même ceux qui donnent des allergies, peuvent être proposés dès le début.</li>
-        <li>Les nouvelles textures (plus épaisses, petits morceaux) arrivent vers 6-8 mois, environ 2 mois après le début.</li>
-        <li>Privilégier les produits sans sucre ajouté.</li></ul>
-        <p>En cas de doute, demande à ton médecin ou à la PMI.</p>
-        <p class="source">Source : Santé publique France, brochure « Pas à pas, votre enfant mange comme un grand » (santepubliquefrance.fr) et fiches mémo diversification.</p></div>`;
-      corps = "";
     } else if (c.id === "bebe") {
       intro = encartBebe(true);
       const ages = [...new Set(toutes.map((r) => r.age))].sort((a, b) => a - b);
@@ -2401,7 +2387,6 @@
         ${gros("#/frigo", photoMini(photoDe("riz-cantonais")), "🧊", "Mon frigo", "Coche ce que tu as, je propose")}
         ${gros("#/c/fetes", photo(COLL.fetes), fe ? fe.emoji : "🎉", "Fêtes", fe ? `${fe.titre} : menus simples` : "Menus simples")}
         ${gros("#/c/cocktail", photo(COLL.cocktail), "🍹", "Cocktails", "Avec ou sans alcool")}
-        ${gros("#/c/bebe", BEBE_VERIFIE ? photo(COLL.bebe) : "img/m/puree-carotte.jpg", "👶", "Bébé", BEBE_VERIFIE ? "Diversification, par âge" : "En cours de vérification")}
       </nav>
       <h2 class="titre-section" style="margin:26px 20px 10px">Par type de repas</h2>
       <nav class="grille-coll" aria-label="Types de repas">

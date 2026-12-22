@@ -27,7 +27,7 @@ Tout ce qui sert souvent est à 2 appuis maximum. Aucun appui long ni geste cach
 
 ## Recettes
 - Recherche
-- Gros boutons : J'ai la flemme, Mon frigo, Fêtes (10 fêtes, menus veille / jour même, dont galette des rois, Saint-Valentin, fête des mères et des pères, repas d'été), Cocktails (sans / avec alcool), Bébé
+- Gros boutons : J'ai la flemme, Mon frigo, Fêtes (10 fêtes, menus veille / jour même, dont galette des rois, Saint-Valentin, fête des mères et des pères, repas d'été), Cocktails (sans / avec alcool)
 - Par type : petits-déjeuners, entrées, plats, desserts, goûters, burgers
 - De saison, Avec ce que j'ai chez moi, Mes favoris, Cuissons sûres, Frais / surgelé / conserve
 - Fiche recette : portions, ❄️ frais-surgelé-boîte, Une question ?, ajouter aux courses, favoris

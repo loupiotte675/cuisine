@@ -1,7 +1,7 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v28";
+const VERSION = "cuisine-v29";
 const PHOTOS = "cuisine-photos-2"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
@@ -21,7 +21,6 @@ const FICHIERS = [
   "recettes-desserts.js",
   "recettes-fetes2.js",
   "recettes-cocktails.js",
-  "recettes-bebe.js",
   "recettes-sucre2.js",
   "recettes-sale2.js",
   "questions.js",
