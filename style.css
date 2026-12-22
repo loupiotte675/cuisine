@@ -675,8 +675,6 @@ body.sans-onglets { padding-bottom: 20px; }
 .astuce { font-size: 16px; color: var(--texte-doux); margin: 12px 0 0; }
 .article-ligne { position: relative; overflow: hidden; list-style: none; transition: opacity .2s; }
 .article-ligne.part { opacity: 0; }
-.fond-glisse { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 20px; background: #c9782a; color: #fff; font-weight: 800; font-size: 18px; }
-.article-ligne.pret .fond-glisse { background: var(--tomate); }
 .glisse { position: relative; display: flex; align-items: center; background: var(--fond); transition: transform .2s; touch-action: pan-y; }
 .glisse .case { flex: 1; min-width: 0; }
 .remplacer { width: 48px; height: 48px; flex: none; border: 0; background: none; color: var(--texte-doux); font-size: 22px; cursor: pointer; border-radius: 50%; }

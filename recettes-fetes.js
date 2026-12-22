@@ -194,5 +194,28 @@ window.RECETTES.push(
       { texte: "Ajoute les blancs au chocolat en 3 fois, en soulevant doucement avec une spatule." },
       { texte: "Répartis dans 4 verrines et mets au frigo au moins 3 heures.", minutes: 180 },
     ],
+    },
+  {
+    id: "galette-des-rois", categorie: "dessert", fete: "epiphanie", difficulte: 2, vege: true, pour: 8,
+    titre: "Galette des rois à la frangipane", photo: "img/galette-des-rois.jpg", duree: 60,
+    pourquoi: "Avec de la pâte feuilletée toute prête, c'est bien plus facile qu'on croit. Et le plaisir de trouver la fève. Pour un petit enfant : enlève la fève de sa part (risque d'étouffement) et attention à l'allergie aux amandes.",
+    materiel: "Une plaque du four, du papier cuisson, un pinceau (ou le dos d'une cuillère), une fève.",
+    ingredients: [
+      { q: 2, u: "", nom: "pâtes feuilletées rondes", achat: "pâte feuilletée", rayon: "frais" },
+      { q: 100, u: "g", nom: "poudre d'amande", achat: "poudre d'amande", rayon: "epicerie" },
+      { q: 80, u: "g", nom: "sucre", rayon: "placard" },
+      { q: 70, u: "g", nom: "beurre mou", achat: "beurre", rayon: "frais" },
+      { q: 2, u: "", nom: "œufs (+ 1 jaune pour dorer)", achat: "œufs", rayon: "frais" },
+      { q: 1, u: "", nom: "fève", rayon: "placard" },
+    ],
+    etapes: [
+      { texte: "Sors le beurre du frigo 1 heure avant pour qu'il soit mou. Allume le four à 200 °C." },
+      { texte: "Frangipane : mélange 70 g de beurre mou et 80 g de sucre. Ajoute 2 œufs, puis 100 g de poudre d'amande. Mélange bien." },
+      { texte: "Pose une pâte sur la plaque avec son papier. Étale la frangipane au milieu en laissant 3 cm de bord libre. Cache la fève près du bord." },
+      { texte: "Mouille le bord avec un peu d'eau. Pose la 2e pâte dessus et appuie fort tout autour avec les doigts pour bien fermer." },
+      { texte: "Badigeonne le dessus avec le jaune d'œuf. Dessine des traits avec le dos d'un couteau, sans percer. Fais 3 petits trous au milieu pour la vapeur." },
+      { texte: "Enfourne. C'est prêt quand la galette est bien dorée et gonflée.", minutes: 30 },
+      { texte: "Laisse tiédir 15 minutes avant de couper. Le plus jeune se met sous la table pour dire à qui va chaque part." },
+    ],
   }
 );

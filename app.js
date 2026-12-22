@@ -84,8 +84,12 @@
   const FETES = [
     { id: "noel", titre: "Noël", emoji: "🎄", debut: "11-20", fin: "12-25" },
     { id: "nouvelan", titre: "Nouvel An", emoji: "🥂", debut: "12-26", fin: "01-02" },
+    { id: "epiphanie", titre: "Galette des rois", emoji: "👑", debut: "01-03", fin: "01-19" },
     { id: "chandeleur", titre: "Chandeleur", emoji: "🥞", debut: "01-20", fin: "02-02" },
+    { id: "saintvalentin", titre: "Saint-Valentin", emoji: "💝", debut: "02-03", fin: "02-14" },
     { id: "paques", titre: "Pâques", emoji: "🐣", debut: "03-20", fin: "04-25" },
+    { id: "fetemeres", titre: "Fête des mères et des pères", emoji: "💐", debut: "05-10", fin: "06-21" },
+    { id: "ete", titre: "Repas d'été entre amis", emoji: "☀️", debut: "06-22", fin: "08-31" },
     { id: "halloween", titre: "Halloween", emoji: "🎃", debut: "10-15", fin: "10-31" },
     { id: "anniversaire", titre: "Anniversaires", emoji: "🎂", debut: "", fin: "" },
   ];
@@ -281,6 +285,11 @@
   function etiquettesCarte(r) {
     if (r.categorie === "bebe") return r.texture ? [r.texture] : [];
     const t = [];
+    if (r.categorie === "cocktail") {
+      if (r.leger) t.push("🍃 Peu sucré");
+      if (r.vueCocktail === "sans" || !r.alcool) t.push("🧒 Enfants OK"); else if (r.vueCocktail === "avec") t.push("🍸 Adultes"); else t.push("Avec ou sans alcool");
+      return t;
+    }
     if (r.flemme) t.push("Flemme");
     if (r.duree <= 20) t.push("Rapide");
     if (r.vege && r.categorie !== "cocktail") t.push("Végé");
@@ -397,12 +406,24 @@
     nouvelan: { recettes: ["verrines-avocat-crevettes", "filet-mignon-moutarde", "risotto-champignons", "mousse-chocolat"],
       veille: ["Fais la mousse au chocolat : elle a besoin d'une nuit au frigo.", "Coupe les champignons et l'oignon du risotto, garde-les dans une boîte au frigo."],
       jour: ["Juste avant l'apéro : prépare les verrines (l'avocat noircit s'il attend).", "45 min avant le plat : lance le filet mignon.", "25 min avant : fais le risotto en remuant souvent."] },
+    epiphanie: { recettes: ["galette-des-rois", "chocolat-chaud"],
+      veille: ["Prépare la frangipane et garde-la au frigo dans une boîte fermée.", "Vérifie que tu as une fève (ou un haricot sec, ou une amande entière)."],
+      jour: ["1 h avant : sors la frangipane et la pâte feuilletée.", "45 min avant : monte la galette et enfourne-la.", "Sers la galette tiède avec un chocolat chaud. N'oublie pas la couronne !"] },
     chandeleur: { recettes: ["galette-complete", "crepes-sucrees"],
       veille: ["Prépare la pâte à crêpes : elle est meilleure après une nuit au frigo (couverte)."],
       jour: ["Sors la pâte 30 min avant et mélange-la.", "Fais d'abord les galettes complètes, puis les crêpes sucrées au dessert."] },
     paques: { recettes: ["oeufs-mimosa", "gigot-flageolets", "nids-paques"],
       veille: ["Fais cuire les œufs durs (10 min), refroidis-les et garde-les au frigo.", "Prépare les nids de Pâques : ils doivent durcir au frais."],
       jour: ["2 h avant : sors le gigot du frigo.", "1 h 15 avant : enfourne le gigot (environ 1 h).", "30 min avant : prépare les œufs mimosa.", "Pendant que le gigot repose : réchauffe les flageolets."] },
+    saintvalentin: { recettes: ["salade-chevre-chaud", "pates-saumon-epinards", "fondant-chocolat", "cosmopolitan"],
+      veille: ["Fais les courses, et le fondant au chocolat : il est encore meilleur le lendemain (garde-le au frigo, sors-le 30 min avant).", "Prépare la vinaigrette de la salade dans un petit pot fermé."],
+      jour: ["30 min avant : lave la salade, mets les toasts de chèvre sur une plaque.", "20 min avant : lance les pâtes au saumon.", "Juste avant de passer à table : passe le chèvre au four (5 min).", "Au dessert : réchauffe le fondant 10 secondes au micro-ondes si tu l'aimes coulant."] },
+    fetemeres: { recettes: ["salade-betterave-feta", "poulet-roti-legumes", "fraises-menthe", "limonade-maison"],
+      veille: ["Fais la limonade maison et garde-la au frigo.", "Épluche et coupe les légumes du poulet, garde-les dans une boîte fermée au frigo."],
+      jour: ["1 h 30 avant : enfourne le poulet et ses légumes.", "30 min avant : prépare la salade betterave-feta.", "Pendant le repas : coupe les fraises avec la menthe (pas trop tôt, sinon elles ramollissent)."] },
+    ete: { recettes: ["gaspacho", "taboule", "burger-mexicain", "clafoutis-cerises", "sangria"],
+      veille: ["Fais le gaspacho : il doit être bien froid.", "Fais le taboulé : la semoule gonfle et prend le goût pendant la nuit.", "Fais le clafoutis, il se mange froid ou tiède.", "Prépare la sangria (avec ou sans alcool) et laisse les fruits macérer au frigo."],
+      jour: ["1 h avant : forme les steaks des burgers et coupe les garnitures.", "Quand les invités arrivent : sers le gaspacho bien frais.", "15 min avant le plat : cuis les burgers (poêle, plancha ou barbecue) jusqu'à ce qu'il n'y ait plus de rose au centre.", "Sors le clafoutis du frigo en début de repas."] },
     halloween: { recettes: ["soupe-sorciere", "pizzas-momies", "mandarines-citrouilles"],
       veille: ["Prépare la soupe de la sorcière et garde-la au frigo."],
       jour: ["1 h avant : décore les mandarines-citrouilles avec les enfants.", "30 min avant : prépare et enfourne les pizzas momies.", "Réchauffe la soupe pendant la cuisson des pizzas."] },
@@ -428,7 +449,8 @@
       const ouvertes = lireS("fetesOuvertes", null) || (proche ? [proche.id] : []);
       const ordre = FETES.slice().sort((a, b) => joursAvantFete(a) - joursAvantFete(b));
       corps = ordre.map((f) => {
-        const l = liste.filter((r) => r.fete === f.id);
+        const duMenu = (MENUS_FETES[f.id] || { recettes: [] }).recettes;
+        const l = appliquerFiltres(R.filter((r) => r.fete === f.id || duMenu.includes(r.id))).sort((a, b) => (duMenu.indexOf(a.id) + 1 || 99) - (duMenu.indexOf(b.id) + 1 || 99));
         if (!l.length) return "";
         const j = joursAvantFete(f);
         const quand = f0 && f.id === f0.id ? "C'est bientôt !" : j < 400 ? (j <= 31 ? `dans ${j} jours` : "") : "";
@@ -467,7 +489,7 @@
           <button data-alcool="1" class="${avec ? "oui" : ""}" aria-pressed="${avec}">🍸 Avec alcool<br><small>adultes</small></button></div></div>
           <p class="intro-coll">${avec ? "Pour les adultes. Chaque recette existe aussi sans alcool." : "Des vrais cocktails sans alcool, sympas pour les enfants aussi. « Léger » = peu sucré."}</p>`;
         const l = avec ? liste.filter((r) => r.alcool) : liste;
-        corps = l.length ? `<section class="liste">${l.map((r) => carteHTML(Object.assign(Object.create(r), { titre: !avec && r.titreSans ? r.titreSans : r.titre }))).join("")}</section>` : vide();
+        corps = l.length ? `<section class="liste">${l.map((r) => carteHTML(Object.assign(Object.create(r), { titre: !avec && r.titreSans ? r.titreSans : r.titre, vueCocktail: avec ? "avec" : "sans" }))).join("")}</section>` : vide();
       } else
       corps = liste.length ? `<section class="liste">${liste.map(carteHTML).join("")}</section>` : vide();
     }
@@ -1899,22 +1921,6 @@
     fond.onclick = (e) => { if (e.target === fond) { fond.remove(); apres(); } };
     document.body.appendChild(fond);
   }
-  // Glisser vers la gauche avec le pouce.
-  function brancherGlisse(li, action) {
-    const el = li.querySelector(".glisse"); let x0 = null, y0 = 0, dx = 0, horiz = null;
-    li.addEventListener("touchstart", (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; horiz = null; el.style.transition = "none"; }, { passive: true });
-    li.addEventListener("touchmove", (e) => {
-      if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
-      if (horiz == null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) horiz = Math.abs(dx) > Math.abs(dy);
-      if (horiz) { e.preventDefault(); el.style.transform = `translateX(${Math.min(0, dx)}px)`; li.classList.toggle("pret", dx < -90); }
-    }, { passive: false });
-    li.addEventListener("touchend", () => {
-      if (x0 == null) return; el.style.transition = ""; x0 = null;
-      if (horiz && dx < -90) { el.style.transform = "translateX(-100%)"; action(); }
-      else { el.style.transform = ""; li.classList.remove("pret"); }
-    });
-  }
-
   // Mode magasin : comme un GPS, un seul rayon à la fois, dans l'ordre du parcours.
   function magasin() {
     document.body.classList.add("mode-magasin");

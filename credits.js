@@ -1229,5 +1229,11 @@ window.CREDITS = {
   "licence": "CC0",
   "page": "https://www.flickr.com/photos/37996646802@N01/53479662988",
   "fichier": "Pear Sauce Made"
+ },
+ "galette-des-rois": {
+  "auteur": "Gaël Chardon",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/26294314@N00/3187918792",
+  "fichier": "Galette des Rois maison !"
  }
 };
