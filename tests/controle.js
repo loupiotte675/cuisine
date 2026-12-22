@@ -128,6 +128,8 @@ async function nouvellePage(b, theme) {
   liste.forEach((f) => verif(fs.existsSync(__dirname + '/../' + f), `fichier ${f} présent`));
   const credits = fs.readFileSync(__dirname + '/../credits.js', 'utf8');
   const sansCredit = fs.readdirSync(__dirname + '/../img').filter((f) => f.endsWith('.jpg') && !credits.includes(`"${f.replace('.jpg', '')}"`));
+  const sansVignette = fs.readdirSync(__dirname + '/../img').filter((f) => f.endsWith('.jpg') && (!fs.existsSync(__dirname + '/../img/t/' + f) || !fs.existsSync(__dirname + '/../img/m/' + f)));
+  verif(!sansVignette.length, 'chaque photo a sa vignette et sa miniature ' + sansVignette.slice(0, 5).join(', '));
   verif(!sansCredit.length, 'chaque photo a son crédit ' + sansCredit.slice(0, 5).join(', '));
 
   await b.close();

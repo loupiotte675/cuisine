@@ -90,7 +90,7 @@
   const etiquettes = (r) => FILTRES.filter((f) => f.test(r)).map((f) => f.titre).concat(r.alcool ? ["Avec ou sans alcool"] : []);
   const texteRecette = (r) => norm(r.titre + " " + (r.titreSans || "") + " " + r.ingredients.map((i) => i.nom + " " + (i.achat || "")).join(" "));
   // Si la miniature manque, on prend la grande photo ; sinon on cache l'image.
-  window.pasDePhoto = (img) => { if (/\/img\/m\//.test(img.src)) { img.src = img.src.replace("/img/m/", "/img/"); return; } const p = img.parentNode; if (p) p.classList.add("sans-photo"); img.remove(); };
+  window.pasDePhoto = (img) => { if (/\/img\/[mt]\//.test(img.src)) { img.src = img.src.replace(/\/img\/[mt]\//, "/img/"); return; } const p = img.parentNode; if (p) p.classList.add("sans-photo"); img.remove(); };
   const photoDe = (id) => { const r = parId(id); return r ? r.photo : ""; };
 
   const filtresActifs = () => lireS("filtres", []);
@@ -301,9 +301,11 @@
   }
   // Miniature légère (480 px) pour les listes ; la grande photo reste pour la fiche.
   const photoMini = (p) => (p && /^img\/[^/]+\.jpg$/.test(p) ? p.replace("img/", "img/m/") : p);
+  // Vignette carrée très légère (240 px, ~8 Ko) pour les listes.
+  const photoPetite = (p) => (p && /^img\/[^/]+\.jpg$/.test(p) ? p.replace("img/", "img/t/") : p);
   function ligneRecette(r, sous) {
     return `<a class="ligne-recette" href="#/r/${r.id}">
-      <img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">
+      <img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">
       <span><strong>${esc(r.titre)}</strong><small>${sous || meta(r)}</small></span>
       ${ICONE_CHEVRON}
     </a>`;
@@ -775,7 +777,7 @@
           ${"wakeLock" in navigator ? '<span class="ecran-allume" title="L\'écran reste allumé" aria-label="L\'écran reste allumé">💡</span>' : ""}
         </div>
         <div class="etape-recette">
-          <img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)">
+          <img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)">
           <span>${esc(r.titre)}<small>${portions} ${r.categorie === "cocktail" ? (portions > 1 ? "verres" : "verre") : "pers."}</small></span>
         </div>
         <div class="etape-texte">
@@ -1323,7 +1325,7 @@
         ${avecAvis ? boutonsAvis(r.id) : ""}
       </div>`;
     return `<div class="repas-jour">
-        <a href="${lien}" class="rj-ligne"><img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async"><span><em>${s.emoji} ${s.titre}${m.reste ? ' · <b class="mini-badge">Restes</b>' : ""}</em><strong>${esc(r.titre)}</strong><small>${sous}</small></span>${ICONE_CHEVRON}</a>
+        <a href="${lien}" class="rj-ligne"><img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async"><span><em>${s.emoji} ${s.titre}${m.reste ? ' · <b class="mini-badge">Restes</b>' : ""}</em><strong>${esc(r.titre)}</strong><small>${sous}</small></span>${ICONE_CHEVRON}</a>
         ${avecAvis ? boutonsAvis(r.id) : ""}
       </div>`;
   }
@@ -1701,7 +1703,19 @@
       const bloc = c.closest("details.rayon-bloc");
       if (bloc) { const o = lireS("rayonsOuverts", {}); delete o[bloc.dataset.rayon]; ecrireS("rayonsOuverts", o); if (c.checked && [...bloc.querySelectorAll("input")].every((x) => x.checked)) toast(`${bloc.querySelector(".rayon").textContent.trim()} : fini ✓`); }
       if (c.checked && navigator.vibrate) navigator.vibrate(20);
-      setTimeout(() => garderPosition(courses), 250);
+      // Mise à jour sur place (pas de rechargement de la page) : l'article coché descend en bas de son rayon.
+      const li = c.closest("li"), ul = li && li.parentNode, lab = c.closest(".case");
+      if (lab) lab.classList.toggle("fait", c.checked);
+      setTimeout(() => {
+        if (ul) { if (c.checked) ul.appendChild(li); else ul.insertBefore(li, ul.firstChild); }
+        if (bloc) {
+          const ins = [...bloc.querySelectorAll("input")], ok = ins.filter((x) => x.checked).length, fini = ok === ins.length;
+          bloc.classList.toggle("fini", fini); bloc.querySelector(".compte-rayon").textContent = fini ? "✓ Fini" : `${ok}/${ins.length}`;
+          if (fini) bloc.open = false;
+        }
+        const tous = [...app.querySelectorAll("details.rayon-bloc input")], n = tous.filter((x) => x.checked).length;
+        const sous = app.querySelector(".entete p, .entete .sous-titre"); if (sous && tous.length) sous.textContent = `${n} sur ${tous.length} dans le panier`;
+      }, 220);
     }));
     const remplacer = (cle, li) => {
       if (li) li.classList.add("part");
@@ -1942,7 +1956,7 @@
     const dejaListe = (i) => (liste.ajouts || []).some((a) => norm(a.nom) === norm(i.achat || i.nom));
     return `<div class="carte-stock ${x.manque.length ? "" : "tout"}">
       <a class="ligne-recette" href="#/r/${r.id}">
-        <img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">
+        <img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">
         <span><strong>${esc(r.titre)}</strong><small>${x.manque.length ? `${fmtDuree(r.duree)}${x.vite ? " · ⏰ finit ce qui périme" : ""}` : `<b class="tu-as-tout">✓ Tu as tout</b>${x.vite ? " · ⏰ finit ce qui périme" : ""}`}</small></span>
         ${ICONE_CHEVRON}
       </a>
@@ -2293,7 +2307,7 @@
       <section class="bloc">${SURGELE_CONGELE.map((s) => `<div class="carte-info"><h2>${esc(s.titre)}</h2><p>${esc(s.texte)}</p></div>`).join("")}</section>`;
   }
   /* ================= Photos hors ligne ================= */
-  const toutesPhotos = () => { const l = [...new Set(R.map((r) => r.photo).concat(LEGUMES.map((l) => l.photo)))]; return l.concat(l.map(photoMini)); };
+  const toutesPhotos = () => { const l = [...new Set(R.map((r) => r.photo).concat(LEGUMES.map((l) => l.photo)))]; return l.concat(l.map(photoMini), l.map(photoPetite)); };
   async function photosGardees() {
     if (!("caches" in window)) return 0;
     const c = await caches.open("cuisine-photos-2");
@@ -2372,11 +2386,33 @@
     document.body.classList.toggle("sans-onglets", !reglages());
     document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("actif", a.dataset.tab === onglet));
   }
+  // Bouton retour d'Android : s'il y a une fenêtre ouverte (feuille, scan), il la ferme d'abord.
+  const FENETRES = ".feuille-fond, .scan-fond";
+  let fenetreDansHistorique = false;
+  new MutationObserver(() => {
+    const ouverte = !!document.querySelector(FENETRES);
+    if (ouverte && !fenetreDansHistorique) { history.pushState({ fenetre: 1 }, "", location.href); fenetreDansHistorique = true; }
+    else if (!ouverte && fenetreDansHistorique) { fenetreDansHistorique = false; if (history.state && history.state.fenetre) history.back(); }
+  }).observe(document.body, { childList: true });
+  addEventListener("popstate", () => {
+    if (!fenetreDansHistorique) return;
+    fenetreDansHistorique = false;
+    document.querySelectorAll(FENETRES).forEach((f) => { const b = f.querySelector("#scan-annuler"); if (b) b.click(); else f.remove(); });
+  });
   let posAvant = 0;
   addEventListener("scroll", () => { posAvant = scrollY; }, { passive: true });
-  addEventListener("hashchange", () => { document.querySelectorAll(".toast").forEach((t) => t.remove()); router(); posAvant = scrollY; });
+  addEventListener("hashchange", () => { document.querySelectorAll(".toast").forEach((t) => t.remove()); router(); });
   router();
   verifierMinuteur();
+  // Les vignettes (2,5 Mo en tout) sont gardées en arrière-plan : les listes s'affichent même hors ligne.
+  setTimeout(async () => {
+    if (!("caches" in window) || !navigator.onLine || lire("cuisineVignettes", 0) === R.length) return;
+    try {
+      const c = await caches.open("cuisine-photos-2");
+      for (const p of [...new Set(R.map((r) => photoPetite(r.photo)))]) { if (p && !(await c.match(p))) { const rep = await fetch(p); if (rep.ok) await c.put(p, rep); } }
+      ecrire("cuisineVignettes", R.length);
+    } catch (e) {}
+  }, 4000);
 
   // Mise à jour automatique : à chaque ouverture, on regarde s'il y a une nouvelle version ;
   // si oui, elle s'installe et l'appli se recharge toute seule.

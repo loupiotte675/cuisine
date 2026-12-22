@@ -857,3 +857,5 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .repas-ok { margin: -4px 0 14px; font-size: 16px; font-weight: 700; color: var(--vert); }
 :root[data-theme="dark"] .rm-boutons button:first-child { color: #2a0b06; }
 .remplace { margin: -6px 0 10px 114px; font-size: 15px; color: var(--texte-doux); }
+/* Longues listes : le téléphone ne dessine que ce qui est à l'écran. */
+.resultats > .ligne-recette, .liste-courses > li, .grille-cartes > .carte { content-visibility: auto; contain-intrinsic-size: auto 100px; }
