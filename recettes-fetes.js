@@ -13,7 +13,7 @@ window.RECETTES.push(
       { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "placard" },
     ],
     etapes: [
-      { texte: "Épluche la courge et coupe-la en cubes. Émince l'oignon." },
+      { texte: "Épluche la courge et coupe-la en cubes. Coupe l'oignon en fines lamelles." },
       { texte: "Fais revenir l'oignon dans une grande casserole avec l'huile.", minutes: 3 },
       { texte: "Ajoute la courge, les châtaignes (garde-en 4 pour la déco), le cube et de l'eau à hauteur. Couvre.", minutes: 25 },
       { texte: "Mixe avec la crème. Goûte et sale." },
@@ -171,7 +171,7 @@ window.RECETTES.push(
       { q: 1, u: "c. à soupe", nom: "huile d'olive", rayon: "placard" },
     ],
     etapes: [
-      { texte: "Fais chauffer 1 litre d'eau avec le cube. Émince l'oignon et les champignons." },
+      { texte: "Fais chauffer 1 litre d'eau avec le cube. Coupe l'oignon et les champignons en fines lamelles." },
       { texte: "Fais revenir l'oignon et les champignons dans une sauteuse avec l'huile.", minutes: 5 },
       { texte: "Ajoute le riz, remue 1 minute jusqu'à ce qu'il devienne transparent." },
       { texte: "Ajoute une louche de bouillon, remue jusqu'à ce qu'elle soit absorbée. Recommence, louche après louche.", minutes: 18 },

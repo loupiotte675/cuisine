@@ -620,7 +620,7 @@
           <button class="gros-bouton secondaire" id="courses">${dansCourses(r.id) ? "✓ Ingrédients dans mes courses" : "🛒 Ajouter les ingrédients à mes courses"}</button>
         </div>
         <div class="barre-action">
-          <a class="gros-bouton" href="#/r/${r.id}/1">👩‍🍳 Je cuisine</a>
+          ${(() => { const enc = enCours(); return enc && enc.id === r.id && enc.n > 1 ? `<a class="gros-bouton" href="#/r/${r.id}/${enc.n}">👩‍🍳 Reprendre à l'étape ${enc.n}</a><a class="lien-recommencer" href="#/r/${r.id}/1">Recommencer depuis le début</a>` : `<a class="gros-bouton" href="#/r/${r.id}/1">👩‍🍳 Je cuisine</a>`; })()}
         </div>
         ${c ? `<p class="credits">${c.fichier === "Illustration" ? "Illustration" : "Photo"} : ${esc(c.auteur)}, <a href="${c.page}" target="_blank" rel="noopener">${esc(c.licence)}</a></p>` : ""}`;
 
@@ -767,11 +767,15 @@
   ];
   function actionDe(e) { const t = norm(e.texte); const a = ACTIONS.find(([re]) => re.test(t)); return a ? { icone: a[1], nom: a[2] } : null; }
 
+  // Recette commencée il y a moins de 12 h et pas terminée.
+  function enCours() { const e = lire("cuisineEnCours", null); return e && parId(e.id) && Date.now() - e.t < 12 * 3600000 && e.n <= parId(e.id).etapes.length ? e : null; }
   function etape(r, n) {
     document.body.classList.add("mode-etape");
     garderEcranAllume();
-    const cu = lireS("cuisine", {}), base = r.pour || 1;
+    const enc = lire("cuisineEnCours", null);
+    const cu = Object.assign({}, enc && enc.id === r.id ? enc : {}, lireS("cuisine", {})), base = r.pour || 1;
     const portions = cu.id === r.id ? cu.portions : lire("portionsRecette", {})[r.id] || base;
+    ecrire("cuisineEnCours", { id: r.id, n, t: Date.now(), portions, alcool: !!cu.alcool }); // si tu quittes, tu reprends ici
     const ings = ingredientsDe(r, cu.id === r.id ? cu.alcool : r.alcool ? lire("alcool", false) : false);
     const parEtape = ingredientsParEtape(r, ings);
     const e = r.etapes[n - 1], total = r.etapes.length, derniere = n === total;
@@ -793,6 +797,7 @@
           ${act ? `<div class="etape-action" aria-hidden="true"><span>${act.icone}</span>${act.nom}</div>` : ""}
           <p class="${e.texte.length > 100 ? "long" : ""}">${esc(e.texte)}</p>
           ${ici.length ? `<ul class="etape-ings" aria-label="Ingrédients de cette étape">${ici.map((i) => `<li>${texteIngredient(i, portions / base)}</li>`).join("")}</ul>` : ""}
+          ${derniere && r.categorie !== "cocktail" ? (() => { const p = signesPret(r); return p.length ? `<div class="pret-quand"><strong>👀 C'est prêt quand…</strong><ul>${p.map(([, nom, rep]) => `<li><b>${esc(nom)} :</b> ${esc(rep)}</li>`).join("")}</ul></div>` : ""; })() : ""}
           ${min ? `
             <div class="minuteur" id="minuteur">
               <div class="minuteur-ligne">
@@ -805,6 +810,7 @@
         <div class="etape-outils">
           <button class="lien-outil" id="tous-ings">📋 Tous les ingrédients</button>
           <button class="lien-outil" id="question">❓ Une question ?</button>
+          <button class="lien-outil" id="rate">🆘 C'est raté ?</button>
         </div>
         <div class="etape-bas">
           ${n > 1 ? `<a class="gros-bouton secondaire" href="#/r/${r.id}/${n - 1}" aria-label="Avant : étape précédente">${ICONE_RETOUR}<span class="txt-prec">Avant</span></a>` : `<a class="gros-bouton secondaire" href="#/r/${r.id}" aria-label="Fiche de la recette">${ICONE_RETOUR}<span class="txt-prec">Fiche</span></a>`}
@@ -813,6 +819,7 @@
       </section>`;
     document.getElementById("tous-ings").onclick = () => feuille("Tous les ingrédients", `<ul class="liste-feuille">${ings.map((i) => `<li>${texteIngredient(i, portions / base)}</li>`).join("")}</ul>`);
     document.getElementById("question").onclick = () => feuilleQuestions(r);
+    document.getElementById("rate").onclick = () => feuille("🆘 C'est raté ? Pas de panique", listeRates(r));
     if (min) brancherMinuteur(r, n, min * 60); else etapeAffichee = null;
   }
   // Petite feuille simple en bas de l'écran.
@@ -840,6 +847,18 @@
     if (/pates|spaghetti|nouilles/.test(t)) return ["Possible (2 mois), mais les pâtes seront un peu plus molles. La sauce seule se congèle très bien.", "2 à 3 jours au frigo, dans une boîte fermée."];
     return ["Oui pour un plat cuit, en boîte fermée, jusqu'à 2 mois. Non pour les crudités.", "2 à 3 jours au frigo, dans une boîte fermée."];
   }
+  const texteQ = (r) => norm(r.titre + " " + r.ingredients.map((i) => i.nom + " " + (i.achat || "")).join(" "));
+  function signesPret(r) {
+    const t = texteQ(r), vus = new Set();
+    const l = ((window.QUESTIONS || {}).cuit || []).filter(([re, nom]) => re.test(t) && !vus.has(nom) && vus.add(nom));
+    if (!l.length && /gratin|four/.test(norm(r.etapes.map((e) => e.texte).join(" ")))) l.push([null, "Au four", "Le dessus est bien doré et ça bouillonne sur les bords."]);
+    return l.slice(0, 3);
+  }
+  function listeRates(r) {
+    const t = texteQ(r), l = ((window.QUESTIONS || {}).rates || []).filter(([re]) => re.test(t));
+    const spe = l.filter(([re]) => String(re) !== "/./"), gen = l.filter(([re]) => String(re) === "/./");
+    return `<ul class="liste-rates">${spe.concat(gen).map(([, pb, sol]) => `<li><b>${esc(pb)} :</b> ${esc(sol)}</li>`).join("")}</ul>`;
+  }
   function feuilleQuestions(r) {
     const Q = window.QUESTIONS || { remplacer: [], cuit: [], ustensiles: [] };
     const t = norm(r.titre + " " + r.ingredients.map((i) => i.nom + " " + (i.achat || "")).join(" "));
@@ -853,75 +872,81 @@
       ${det("🍳 Comment savoir si c'est cuit ?", cuit.length ? lignes(cuit) : "<p>Suis le temps de chaque étape et goûte : c'est cuit quand c'est chaud partout et tendre.</p>")}
       ${det("❄️ Ça se congèle ?", `<p>${esc(cong)}</p>`)}
       ${det("🕒 Ça se garde combien de temps ?", `<p>${esc(garde)}</p>`)}
+      ${det("🆘 C'est raté, je fais quoi ?", listeRates(r))}
       ${det("🥄 Je n'ai pas tel ustensile", `<ul>${Q.ustensiles.map(([a, b]) => `<li><b>${esc(a)} :</b> ${esc(b)}</li>`).join("")}</ul>`)}`).classList.add("feuille-questions");
   }
-  // Minuteur qui continue même si on change d'écran : il est gardé dans le téléphone.
-  // { id, n, titre, fin (heure de fin), pause (secondes restantes si en pause), sonne }
-  const minLire = () => lire("minuteur", null);
-  const minEcrire = (m) => (m ? ecrire("minuteur", m) : localStorage.removeItem("minuteur"));
+  // Minuteurs qui continuent même si on change d'écran : gardés dans le téléphone. Plusieurs à la fois.
+  // [{ id, n, titre, fin (heure de fin), pause (secondes restantes si en pause), sonne }]
+  const minTous = () => { const l = lire("minuteurs", null); if (l) return l; const v = lire("minuteur", null); return v ? [v] : []; };
+  const minSauver = (l) => { localStorage.removeItem("minuteur"); if (l.length) ecrire("minuteurs", l); else localStorage.removeItem("minuteurs"); };
+  const minDe = (id, n) => minTous().find((m) => m.id === id && m.n === n) || null;
+  const minPoser = (m) => minSauver(minTous().filter((x) => !(x.id === m.id && x.n === m.n)).concat(m));
+  const minRetirer = (id, n) => minSauver(minTous().filter((x) => !(x.id === id && x.n === n)));
   const restant = (m) => (m.pause != null ? m.pause : (m.fin - Date.now()) / 1000);
-  const mmss = (x) => { const s = Math.max(0, Math.ceil(x)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+  const mmss = (x) => { const s = Math.max(0, Math.ceil(x)); const h = Math.floor(s / 3600); return (h ? h + ":" : "") + String(Math.floor((s % 3600) / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
   let etapeAffichee = null; // { id, n, secondes } de l'étape à l'écran
   function brancherMinuteur(r, n, secondes) {
     etapeAffichee = { id: r.id, n, secondes };
     let local = secondes; // avant de lancer
     const boite = document.getElementById("minuteur");
-    const aMoi = () => { const m = minLire(); return m && m.id === r.id && m.n === n ? m : null; };
     document.getElementById("lancer").onclick = () => {
-      const m = aMoi();
-      if (m && m.sonne) { minEcrire(null); local = secondes; }
-      else if (m && m.pause != null) { m.fin = Date.now() + m.pause * 1000; m.pause = null; minEcrire(m); }
-      else if (m) { m.pause = restant(m); minEcrire(m); }
+      const m = minDe(r.id, n);
+      if (m && m.sonne) { minRetirer(r.id, n); local = secondes; }
+      else if (m && m.pause != null) { m.fin = Date.now() + m.pause * 1000; m.pause = null; minPoser(m); }
+      else if (m) { m.pause = restant(m); minPoser(m); }
       else {
-        const autre = minLire();
-        if (autre && !autre.sonne) toast("L'ancien minuteur est remplacé");
-        minEcrire({ id: r.id, n, titre: r.titre, fin: Date.now() + local * 1000, pause: null, sonne: false });
+        minPoser({ id: r.id, n, titre: r.titre, fin: Date.now() + local * 1000, pause: null, sonne: false });
+        if (minTous().length > 1) toast(`${minTous().length} minuteurs tournent en même temps`, 2500);
         demanderNotifications();
       }
       majMinuteur();
     };
     document.getElementById("plus1").onclick = () => {
-      const m = aMoi();
-      if (m && m.sonne) minEcrire({ ...m, fin: Date.now() + 60000, pause: null, sonne: false });
-      else if (m && m.pause != null) minEcrire({ ...m, pause: m.pause + 60 });
-      else if (m) minEcrire({ ...m, fin: m.fin + 60000 });
+      const m = minDe(r.id, n);
+      if (m && m.sonne) minPoser({ ...m, fin: Date.now() + 60000, pause: null, sonne: false });
+      else if (m && m.pause != null) minPoser({ ...m, pause: m.pause + 60 });
+      else if (m) minPoser({ ...m, fin: m.fin + 60000 });
       else local += 60;
       majMinuteur();
     };
-    boite.dataset.local = "1";
     boite.majLocal = () => local;
     majMinuteur();
   }
-  // Affichage : dans l'étape si on y est, sinon une pastille en bas de l'écran.
+  // Affichage : dans l'étape si on y est ; les autres minuteurs en pastilles en bas de l'écran.
   function majMinuteur() {
-    const m = minLire();
+    const tous = minTous();
     const boite = document.getElementById("minuteur");
     const ici = boite && etapeAffichee && document.body.classList.contains("mode-etape");
+    const mien = ici ? tous.find((m) => m.id === etapeAffichee.id && m.n === etapeAffichee.n) : null;
     if (ici) {
       const temps = document.getElementById("temps"), lancer = document.getElementById("lancer");
-      const mien = m && m.id === etapeAffichee.id && m.n === etapeAffichee.n ? m : null;
       boite.classList.toggle("fini", !!(mien && mien.sonne));
       if (!mien) { temps.textContent = mmss(boite.majLocal ? boite.majLocal() : etapeAffichee.secondes); lancer.textContent = "▶ Lancer le minuteur"; }
       else if (mien.sonne) { temps.textContent = "C'est l'heure !"; lancer.textContent = "✓ OK, c'est noté"; }
       else { temps.textContent = mmss(restant(mien)); lancer.textContent = mien.pause != null ? "▶ Reprendre" : "⏸ Pause"; }
     }
-    let p = document.getElementById("pastille-minuteur");
-    const montrer = m && !(ici && m.id === etapeAffichee.id && m.n === etapeAffichee.n);
-    if (!montrer) { if (p) p.remove(); return; }
-    if (!p) { p = document.createElement("a"); p.id = "pastille-minuteur"; document.body.appendChild(p); }
-    p.href = `#/r/${m.id}/${m.n}`;
-    p.classList.toggle("sonne", !!m.sonne);
-    p.innerHTML = m.sonne ? `⏰ <b>C'est l'heure !</b><span>${esc(m.titre)} · étape ${m.n}</span>`
-      : `⏱ <b>${mmss(restant(m))}</b><span>${m.pause != null ? "En pause · " : ""}${esc(m.titre)}</span>`;
+    const autres = tous.filter((m) => m !== mien).sort((a, b) => restant(a) - restant(b));
+    let zone = document.getElementById("pastilles-minuteurs");
+    const vieille = document.getElementById("pastille-minuteur"); if (vieille) vieille.remove();
+    if (!autres.length) { if (zone) zone.remove(); return; }
+    if (!zone) { zone = document.createElement("div"); zone.id = "pastilles-minuteurs"; }
+    // Pendant une recette, les autres minuteurs se mettent en haut de l'étape (ils ne cachent rien) ; ailleurs, ils flottent en bas.
+    const place = document.body.classList.contains("mode-etape") ? document.querySelector(".etape-recette") : null;
+    if (place) { if (zone.previousElementSibling !== place) place.after(zone); zone.classList.add("dans-etape"); }
+    else { if (zone.parentNode !== document.body) document.body.appendChild(zone); zone.classList.remove("dans-etape"); }
+    zone.innerHTML = autres.slice(0, 3).map((m) => `<a class="pastille-min ${m.sonne ? "sonne" : ""}" href="#/r/${m.id}/${m.n}">${m.sonne
+      ? `⏰ <b>C'est l'heure !</b><span>Étape ${m.n} · ${esc(m.titre)}</span>`
+      : `⏱ <b>${mmss(restant(m))}</b><span>${m.pause != null ? "En pause · " : ""}Étape ${m.n} · ${esc(m.titre)}</span>`}</a>`).join("")
+      + (autres.length > 3 ? `<span class="pastille-min plus">+${autres.length - 3} minuteur${autres.length > 4 ? "s" : ""}</span>` : "");
   }
   let derniereSonnerie = 0;
   function verifierMinuteur() {
-    const m = minLire();
-    if (m && !m.sonne && m.pause == null && restant(m) <= 0) {
-      m.sonne = true; minEcrire(m); derniereSonnerie = Date.now(); sonnerie(); notifier(m);
-    } else if (m && m.sonne && Date.now() - derniereSonnerie > 20000 && Date.now() - m.fin < 3 * 60000) {
-      derniereSonnerie = Date.now(); sonnerie(); // on rappelle pendant 3 minutes
-    }
+    const tous = minTous(); let change = false;
+    tous.forEach((m) => {
+      if (!m.sonne && m.pause == null && restant(m) <= 0) { m.sonne = true; change = true; derniereSonnerie = Date.now(); sonnerie(); notifier(m); }
+    });
+    if (change) minSauver(tous);
+    else if (tous.some((m) => m.sonne && Date.now() - m.fin < 3 * 60000) && Date.now() - derniereSonnerie > 20000) { derniereSonnerie = Date.now(); sonnerie(); } // on rappelle pendant 3 minutes
     majMinuteur();
   }
   setInterval(verifierMinuteur, 500);
@@ -933,13 +958,14 @@
     try {
       if (!("Notification" in window) || Notification.permission !== "granted" || !navigator.serviceWorker) return;
       navigator.serviceWorker.ready.then((reg) => reg.showNotification("⏰ C'est l'heure !", {
-        body: `${m.titre} · étape ${m.n}`, tag: "minuteur", renotify: true, requireInteraction: true,
+        body: `${m.titre} · étape ${m.n}`, tag: "minuteur-" + m.id + "-" + m.n, renotify: true, requireInteraction: true,
         vibrate: [400, 200, 400, 200, 400], icon: "icones/icone-192.png", data: { url: `#/r/${m.id}/${m.n}` },
       }));
     } catch (e) {}
   }
   function bravo(r) {
     document.body.classList.add("mode-etape");
+    localStorage.removeItem("cuisineEnCours");
     app.innerHTML = `
       <section class="etape">
         <h1 class="cache-ecran">${esc(r.titre)} : terminé</h1>
@@ -1420,6 +1446,7 @@
           <h1>${salutation()} !</h1>
         </div>
       </header>
+      ${(() => { const e = enCours(), r = e && parId(e.id); return r ? `<section class="bloc"><a class="carte-reprendre" href="#/r/${r.id}/${e.n}"><span aria-hidden="true">👩‍🍳</span><span><strong>Reprendre à l'étape ${e.n}/${r.etapes.length}</strong><small>${esc(r.titre)}</small></span>${ICONE_CHEVRON}</a></section>` : ""; })()}
       <div class="bloc-inter">${interSemaine(lundiCette(), "type-auj")}</div>
       ${vite.length ? `<section class="bloc"><a class="carte-vite" href="#/stock"><span class="cl-emoji">⏰</span><span><strong>À finir vite</strong>${vite.slice(0, 3).map((s) => `${esc(maj(s.nom))} (${texteDate(s.date).toLowerCase()})`).join(", ")}${vite.length > 3 ? "…" : ""}</span>${ICONE_CHEVRON}</a></section>` : ""}
       <section class="bloc-jour">

@@ -596,15 +596,16 @@ body.mode-magasin .tabbar { display: none; }
 .magasin-fini p { font-size: 26px; font-weight: 700; }
 
 /* ---------- Minuteur qui continue ---------- */
-#pastille-minuteur { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 55;
-  display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 999px;
+#pastilles-minuteurs { position: fixed; left: 0; right: 0; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 55; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.pastille-min { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 9px 18px; border-radius: 999px;
   background: var(--texte); color: var(--fond); text-decoration: none; font-size: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
-#pastille-minuteur b { font-variant-numeric: tabular-nums; font-size: 20px; }
-#pastille-minuteur span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; opacity: .85; }
-#pastille-minuteur.sonne { background: var(--tomate); color: #fff; animation: pulse 1s infinite; }
-body.mode-etape #pastille-minuteur, body.mode-magasin #pastille-minuteur { bottom: calc(110px + env(safe-area-inset-bottom)); }
+.pastille-min b { font-variant-numeric: tabular-nums; font-size: 20px; }
+.pastille-min span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; opacity: .85; }
+.pastille-min.sonne { background: var(--tomate); color: #fff; animation: pulse 1s infinite; }
+.pastille-min.plus { font-size: 15px; padding: 4px 14px; }
+body.mode-etape #pastilles-minuteurs, body.mode-magasin #pastilles-minuteurs { bottom: calc(110px + env(safe-area-inset-bottom)); }
 label.gros-bouton { display: flex; align-items: center; justify-content: center; cursor: pointer; }
-body:has(#pastille-minuteur) .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
+body:has(#pastilles-minuteurs) .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
 
 /* ===== Coach : accueil ===== */
 body.sans-onglets .tabbar { display: none; }
@@ -899,3 +900,18 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .etapes-aide { padding-left: 24px; font-size: 18px; line-height: 1.5; }
 .etapes-aide li { margin-bottom: 8px; }
 .avis-repas.trois button[data-changer-auj] { flex: 1 1 100%; }
+.carte-reprendre { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: #fde6e3; color: var(--tomate-fonce); text-decoration: none; border: 2px solid var(--tomate); }
+:root[data-theme="dark"] .carte-reprendre { background: #3a1d18; color: #ffb4a6; }
+.carte-reprendre > span:first-child { font-size: 32px; }
+.carte-reprendre > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.carte-reprendre strong { font-size: 20px; }
+.carte-reprendre small { font-size: 16px; opacity: .9; }
+.carte-reprendre svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
+.lien-recommencer { display: block; text-align: center; margin-top: 10px; color: var(--texte-doux); font-size: 17px; }
+.pret-quand { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border-left: 5px solid var(--vert); font-size: 18px; }
+.pret-quand ul, .liste-rates { margin: 8px 0 0; padding-left: 20px; }
+.pret-quand li, .liste-rates li { margin-bottom: 6px; line-height: 1.4; }
+.liste-rates { font-size: 18px; }
+.etape-outils { flex-wrap: wrap; } .etape-outils .lien-outil { flex: 1 1 30%; min-width: 0; font-size: 15px; }
+#pastilles-minuteurs.dans-etape { position: static; align-items: stretch; margin: 0 0 12px; pointer-events: auto; }
+#pastilles-minuteurs.dans-etape .pastille-min { max-width: none; border-radius: 14px; box-shadow: none; }

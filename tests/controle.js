@@ -80,7 +80,7 @@ async function nouvellePage(b, theme) {
   verif(await p.$('#lancer.lancer') !== null, 'étape 2 : gros bouton pour lancer le minuteur');
   verif(await p.$('a[aria-label^="Avant"]') !== null, 'étape 2 : retour à l\'étape précédente');
   await p.click('#question'); await p.waitForTimeout(200);
-  verif(await p.$$eval('details.question', (d) => d.length) === 5, '« Une question ? » : 5 questions');
+  verif(await p.$$eval('details.question', (d) => d.length) === 6, '« Une question ? » : 6 questions (dont « C\'est raté »)');
   await p.goto(URL + '#/r/dhal-lentilles'); await p.waitForTimeout(300);
   verif(!(await p.innerText('body')).includes('Frais, surgelé ou en boîte ?'), 'fiche : plus de lien répété sous les ingrédients');
   // Listes repliables

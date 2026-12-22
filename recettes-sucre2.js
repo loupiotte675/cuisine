@@ -16,8 +16,8 @@ window.RECETTES.push(
       { q: 1, u: "", nom: "citron (le zeste)", achat: "citrons", rayon: "legumes", produit: "citron" },
     ],
     etapes: [
-      { texte: "Fais fondre le beurre. Fouette les œufs et le sucre jusqu'à ce que ça blanchisse." },
-      { texte: "Ajoute la farine, la levure, le zeste râpé du citron, puis le beurre fondu." },
+      { texte: "Fais fondre le beurre. Fouette les œufs et le sucre jusqu'à ce que le mélange devienne plus clair et mousseux." },
+      { texte: "Ajoute la farine, la levure, la peau jaune râpée du citron (le zeste), puis le beurre fondu." },
       { texte: "Mets la pâte au frigo (c'est ce qui fait la bosse).", minutes: 30 },
       { texte: "Préchauffe le four à 220 °C. Remplis les moules beurrés aux trois quarts." },
       { texte: "Enfourne, puis baisse à 180 °C dès que la bosse apparaît.", minutes: 10 },
@@ -368,7 +368,7 @@ window.RECETTES.push(
     ],
     etapes: [
       { texte: "Lave les fraises avant de les équeuter (sinon elles prennent l'eau), coupe-les en deux." },
-      { texte: "Ajoute la menthe ciselée, le jus du citron vert et le sucre. Laisse reposer 10 minutes au frais." },
+      { texte: "Ajoute la menthe coupée très finement aux ciseaux, le jus du citron vert et le sucre. Laisse reposer 10 minutes au frais." },
     ],
   },
   {

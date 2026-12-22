@@ -101,7 +101,7 @@ window.RECETTES.push(
     ],
     etapes: [
       { texte: "Fais cuire les pommes de terre entières, avec la peau, dans l'eau salée.", minutes: 20 },
-      { texte: "Préchauffe le four à 200 °C. Émince les oignons et fais-les revenir avec les lardons.", minutes: 8 },
+      { texte: "Préchauffe le four à 200 °C. Coupe les oignons en fines lamelles et fais-les revenir avec les lardons.", minutes: 8 },
       { texte: "Épluche les pommes de terre (attention, c'est chaud) et coupe-les en rondelles." },
       { texte: "Dans un plat : pommes de terre, lardons-oignons, crème. Pose le reblochon coupé en deux, croûte vers le haut." },
       { texte: "Enfourne jusqu'à ce que ce soit bien doré.", minutes: 20 },

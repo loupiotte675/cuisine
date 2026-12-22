@@ -19,7 +19,7 @@ window.RECETTES.push(
       { q: 1, u: "c. à soupe", nom: "huile", rayon: "placard" },
     ],
     etapes: [
-      { texte: "Émince l'oignon et coupe le poivron en dés. Fais-les revenir dans l'huile.", minutes: 5 },
+      { texte: "Coupe l'oignon en fines lamelles et coupe le poivron en dés. Fais-les revenir dans l'huile.", minutes: 5 },
       { texte: "Ajoute la viande et les épices, et fais dorer en émiettant.", minutes: 5 },
       { texte: "Ajoute les tomates et les haricots rincés. Laisse mijoter à couvert.", minutes: 25 },
       { texte: "Pendant ce temps, fais cuire le riz.", minutes: 11 },
@@ -42,7 +42,7 @@ window.RECETTES.push(
     ],
     etapes: [
       { texte: "Lance la cuisson du riz.", minutes: 11 },
-      { texte: "Coupe le poulet en morceaux et émince l'oignon. Fais-les dorer dans l'huile avec le curry.", minutes: 6 },
+      { texte: "Coupe le poulet en morceaux et coupe l'oignon en fines lamelles. Fais-les dorer dans l'huile avec le curry.", minutes: 6 },
       { texte: "Ajoute les épinards encore surgelés et le lait de coco. Laisse mijoter.", minutes: 10 },
       { texte: "Goûte, sale, et sers avec le riz." },
     ],
@@ -201,7 +201,7 @@ window.RECETTES.push(
     etapes: [
       { texte: "Lance les pâtes dans l'eau salée.", minutes: 10 },
       { texte: "Coupe la courgette en fines demi-rondelles et fais-la dorer dans l'huile.", minutes: 7 },
-      { texte: "Mélange la ricotta, le zeste et le jus de citron avec une louche d'eau de cuisson." },
+      { texte: "Mélange la ricotta, la peau râpée et le jus de citron avec une louche d'eau de cuisson." },
       { texte: "Mélange pâtes, courgette et crème de ricotta. Parmesan et poivre." },
     ],
   },
@@ -346,7 +346,7 @@ window.RECETTES.push(
     etapes: [
       { texte: "Fais cuire les endives entières à couvert dans une poêle avec un fond d'eau, puis égoutte-les bien.", minutes: 15 },
       { texte: "Béchamel : fais fondre le beurre, ajoute la farine, puis le lait petit à petit en fouettant jusqu'à épaississement.", minutes: 5 },
-      { texte: "Roule chaque endive dans une tranche de jambon, range dans un plat, nappe de béchamel et de fromage." },
+      { texte: "Roule chaque endive dans une tranche de jambon, range dans un plat, recouvre de béchamel et de fromage." },
       { texte: "Enfourne à 200 °C jusqu'à ce que ce soit gratiné. Sers avec le pain.", minutes: 20 },
     ],
   },
@@ -488,7 +488,7 @@ window.RECETTES.push(
       { q: 1, u: "c. à soupe", nom: "farine", rayon: "placard" },
     ],
     etapes: [
-      { texte: "Émince finement les oignons et fais-les fondre dans le beurre, feu doux, jusqu'à ce qu'ils soient bien dorés.", minutes: 25 },
+      { texte: "Coupe les oignons en fines lamelles et fais-les fondre dans le beurre, feu doux, jusqu'à ce qu'ils soient bien dorés.", minutes: 25 },
       { texte: "Saupoudre de farine, mélange, puis ajoute 1 litre d'eau et le bouillon.", minutes: 15 },
       { texte: "Verse dans des bols qui vont au four, pose le pain dessus et le fromage." },
       { texte: "Passe sous le grill jusqu'à ce que ce soit gratiné.", minutes: 5 },

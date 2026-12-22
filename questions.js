@@ -56,6 +56,23 @@ window.QUESTIONS = {
     [/\boeuf/, "Œufs", "Coque : 3 minutes après l'ébullition. Mollet : 6 minutes. Dur : 9 minutes. Au plat : le blanc est tout blanc."],
     [/\bquiche|tarte|gratin|clafoutis|flan/, "Quiche, gratin, flan", "Le dessus est doré et le centre ne tremble presque plus quand tu bouges le plat."],
   ],
+  // Rattraper les ratés courants : [mot à chercher, problème, solution]. /./ = pour toutes les recettes.
+  rates: [
+    [/./, "Trop salé", "Ajoute un peu de crème, de yaourt, de riz ou de pommes de terre cuites (ou de l'eau pour une soupe). Ne rajoute plus de sel."],
+    [/./, "Fade", "Une pincée de sel, un filet de citron ou de vinaigre, du poivre : goûte entre chaque ajout."],
+    [/./, "Ça a attaché au fond", "Ne gratte pas ! Verse le dessus dans une autre casserole sans racler le fond, et continue à feu plus doux."],
+    [/./, "Pas assez cuit", "Remets 5 minutes et vérifie (voir « C'est prêt quand… »). Au four : couvre d'aluminium si le dessus brunit trop."],
+    [/\bsoupe|veloute|sauce|curry|dhal|mijote|creme|bechamel/, "Trop liquide", "Laisse bouillir doucement sans couvercle 5 à 10 minutes, ou ajoute 1 cuillère de maïzena délayée dans un peu d'eau froide."],
+    [/\bsoupe|veloute|sauce|puree|curry|dhal/, "Trop épais", "Ajoute un peu d'eau chaude, de bouillon ou de lait, petit à petit."],
+    [/\bcrepe|pancake|gaufre|bechamel|pate a|farine/, "Des grumeaux", "Passe un coup de mixeur plongeant, ou filtre dans une passoire en écrasant avec une cuillère."],
+    [/\bpates|spaghetti|nouilles|tagliatelles/, "Les pâtes collent", "Ajoute une louche d'eau de cuisson ou un filet d'huile et mélange. La prochaine fois : beaucoup d'eau et remue au début."],
+    [/\briz\b/, "Le riz est pâteux", "Étale-le sur une plaque pour qu'il sèche un peu, ou transforme-le en riz sauté à la poêle."],
+    [/\bgateau|cake|banana bread|muffin|quatre-quarts|brownie|madeleine/, "Le gâteau est cru au milieu mais brûlé dessus", "Couvre d'aluminium et remets 10 minutes à four un peu moins chaud (160 °C)."],
+    [/\bgateau|cake|banana bread|quatre-quarts|brownie/, "Le gâteau s'est cassé au démoulage", "Coupe-le en morceaux et sers-le en verrines avec du yaourt ou de la compote : personne ne verra rien."],
+    [/\boeuf|omelette|quiche/, "Les œufs sont trop secs", "Sers avec un peu de crème, de fromage frais ou une sauce tomate. La prochaine fois, coupe le feu un peu avant."],
+    [/\bpoulet|dinde|boeuf|porc|steak|viande/, "La viande est sèche", "Coupe-la en fines tranches et nappe de sauce ou de jus de cuisson chaud."],
+    [/\bsaumon|cabillaud|poisson|colin/, "Le poisson s'effrite", "Pas grave : sers-le en morceaux sur le riz ou les légumes, avec un filet de citron."],
+  ],
   ustensiles: [
     ["Pas de balance", "1 cuillère à soupe = 10 g de farine, 15 g de sucre ou 15 g de beurre. 1 verre (20 cl) = 120 g de farine ou 150 g de sucre. Un paquet de beurre fait 250 g : coupe-le à l'œil."],
     ["Pas de verre doseur", "1 verre à moutarde = 20 cl. 1 cuillère à soupe = 1,5 cl. 1 tasse à café = 10 cl."],

@@ -80,7 +80,7 @@ window.RECETTES.push(
       { q: 1, u: "poignée", nom: "salade verte", achat: "salade", rayon: "legumes", produit: "mâche" },
     ],
     etapes: [
-      { texte: "Émince l'oignon. Fais-le fondre doucement à la poêle avec un peu d'huile, en remuant.", minutes: 12 },
+      { texte: "Coupe l'oignon en fines lamelles. Fais-le fondre doucement à la poêle avec un peu d'huile, en remuant.", minutes: 12 },
       { texte: "Retire l'oignon, fais cuire le steak dans la même poêle, 2 minutes par face.", minutes: 4 },
       { texte: "Pose la raclette sur le steak, couvre 1 minute pour la faire fondre.", minutes: 1 },
       { texte: "Toaste le pain, empile : steak-raclette, oignons, cornichons en lamelles. La salade à côté." },
