@@ -54,14 +54,33 @@ async function nouvellePage(b, theme) {
   await p.goto(URL + '#/'); await p.waitForTimeout(300);
   verif(await p.$('.carte-vite') !== null, 'accueil : carte « À finir vite »');
   await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
-  const titres = await p.$$eval('h2', (h) => h.map((x) => x.textContent));
-  verif(titres.some((t) => /Avec ton stock/.test(t)), 'stock : recettes proposées avec le stock');
+  verif(await p.$('[data-vue="faire"].oui') !== null && await p.$$eval('.carte-stock', (c) => c.length) > 0, 'stock : recettes proposées avec le stock');
+  verif(await p.$('.tabbar a.actif[data-tab="stock"]') !== null, 'onglet « Mon stock » dans la barre du bas');
+  // Un appui ajoute vraiment au stock, un deuxième enlève ; un produit daté n'est jamais effacé d'un appui.
   await p.goto(URL + '#/frigo'); await p.waitForTimeout(300);
-  verif((await p.$$eval('h2', (h) => h.map((x) => x.textContent))).some((t) => /Avec mon stock/.test(t)), '« Avec ce que j\'ai » utilise le stock');
+  const noms = () => p.evaluate(() => JSON.parse(localStorage.getItem('stock')).map((x) => x.nom));
+  await p.evaluate(() => { document.getElementById('ajout-vite').open = true; });
+  await p.click('[data-rapide="riz"]'); await p.waitForTimeout(150);
+  verif((await noms()).includes('riz') && await p.$('[data-rapide="riz"].oui') !== null, 'un appui sur « Riz » l\'ajoute au stock');
+  await p.click('[data-rapide="riz"]'); await p.waitForTimeout(150);
+  verif(!(await noms()).includes('riz'), 'un deuxième appui l\'enlève');
+  await p.click('[data-rapide="œufs"]'); await p.waitForTimeout(200);
+  verif(await p.$('.feuille #p-retirer') !== null && (await noms()).includes('Œufs'), 'œufs datés : la fiche s\'ouvre, rien n\'est effacé');
+  await p.click('#p-annuler'); await p.waitForTimeout(200);
+  // Accueil : les recettes faisables sont en haut, visibles sans défiler ; stock vide = invitation à le remplir.
+  await p.goto(URL + '#/'); await p.waitForTimeout(300);
+  verif(await p.$eval('.bloc-faisable', (b) => b.getBoundingClientRect().top) < 300, 'accueil : « Tu peux faire » tout en haut');
+  await p.evaluate(() => { sessionStorage.setItem('garde', localStorage.getItem('stock')); localStorage.setItem('stock', '[]'); }); await p.reload(); await p.waitForTimeout(300);
+  verif(await p.$('.bloc-faisable.vide-stock a[href="#/frigo"]') !== null, 'accueil : stock vide, bouton « Remplir mon stock »');
+  await p.evaluate(() => localStorage.setItem('stock', sessionStorage.getItem('garde'))); await p.reload(); await p.waitForTimeout(300);
+  // Menu ⋯ d'un repas : changer le repas.
+  const menu = await p.$('[data-menu-repas]');
+  verif(menu !== null, 'accueil : menu ⋯ sur les repas');
+  if (menu) { await menu.click(); await p.waitForTimeout(200); verif(await p.$('.feuille [data-ecarter]') !== null, 'menu ⋯ : Pas réussi / J\'aime pas'); await p.click('.feuille [data-fermer]'); await p.waitForTimeout(200); }
   // Scan simulé : la feuille s'ouvre avec le nom trouvé.
   await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
   await p.evaluate(() => { localStorage.setItem('codes', JSON.stringify({ '3017620422003': 'Pâte à tartiner' })); });
-  await p.click('[data-rapide]'); await p.waitForTimeout(300);
+  await p.click('[data-vue="ai"]'); await p.click('[data-main]'); await p.waitForTimeout(300); await p.fill('#p-nom', 'Farine');
   verif(await p.$('.feuille') !== null, 'stock : la feuille d\'ajout s\'ouvre');
   await p.click('#p-ok'); await p.waitForTimeout(300);
   // Fin de recette : le stock est décompté une seule fois.

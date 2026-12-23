@@ -934,3 +934,41 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .tabbar a.actif svg { background: color-mix(in srgb, var(--tomate) 14%, transparent); border-radius: 14px; padding: 0 14px; box-sizing: content-box; }
 .segment button.oui { background: var(--fond); }
 .bouton-rond { background: var(--surface); }
+
+/* ===== v30 : le stock en avant ===== */
+.tabbar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tabbar a { font-size: 13px; }
+.bloc-faisable { margin: 12px 20px 16px; padding: 16px; border-radius: 22px; background: var(--vert-clair); }
+.bloc-faisable h2 { margin: 0 0 12px; font-size: 23px; line-height: 1.2; color: var(--vert); }
+.bloc-faisable p { margin: 0 0 14px; font-size: 18px; }
+.bloc-faisable.presque, .bloc-faisable.vide-stock { background: var(--surface); }
+.bloc-faisable.presque h2, .bloc-faisable.vide-stock h2 { color: var(--texte); }
+.bf-recette { display: flex; align-items: center; gap: 12px; padding: 8px; margin-bottom: 8px; border-radius: 16px; background: var(--fond); text-decoration: none; }
+.bf-recette img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex: none; }
+.bf-recette > span { flex: 1; min-width: 0; }
+.bf-recette strong { display: block; font-size: 18px; line-height: 1.2; }
+.bf-recette small { display: block; margin-top: 3px; font-size: 15px; color: var(--texte-doux); }
+.bf-recette svg, .bf-tout svg { width: 24px; height: 24px; flex: none; }
+.bf-tout { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 4px; font-size: 17px; font-weight: 800; color: var(--vert); text-decoration: none; }
+.presque .bf-tout { color: var(--tomate); }
+.bloc-jour .bloc-inter { margin: 0 0 14px; }
+.repas-jour.avec-menu { display: flex; align-items: center; border-radius: 18px; background: var(--surface); margin-bottom: 10px; }
+.avec-menu .rj-ligne { flex: 1; min-width: 0; }
+.rj-menu { width: 52px; height: 64px; flex: none; border: 0; background: none; font-size: 28px; font-weight: 800; color: var(--texte-doux); cursor: pointer; }
+.rj-ligne small.repas-manque { margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--tomate); font-size: 15px; font-weight: 600; }
+.rj-ligne small.repas-ok { margin: 4px 0 0; color: var(--vert); font-size: 15px; font-weight: 700; }
+.menu-repas > button, .menu-repas .avis-repas button { display: block; width: 100%; flex: 1 1 100%; min-height: 56px; margin: 0 0 10px; padding: 0 16px; border-radius: 16px; border: 2px solid var(--ligne); background: var(--fond); color: var(--texte); font-size: 18px; font-weight: 700; text-align: left; cursor: pointer; }
+.menu-repas .avis-repas { gap: 0; margin: 0; }
+.menu-repas .avis-repas button.actif { border-color: var(--tomate); }
+.deux-ajouts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.deux-ajouts .gros-bouton { font-size: 18px; padding: 0 8px; }
+.ajout-vite { margin-top: 14px; padding: 4px 14px; border-radius: 18px; background: var(--surface); }
+.ajout-vite summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; font-size: 19px; font-weight: 800; cursor: pointer; list-style: none; }
+.ajout-vite summary::-webkit-details-marker { display: none; }
+.ajout-vite summary::after { content: "▾"; color: var(--texte-doux); }
+.ajout-vite[open] summary::after { content: "▴"; }
+.ajout-vite h2 { margin: 12px 0 8px; font-size: 16px; color: var(--texte-doux); }
+.ajout-vite .puces { gap: 8px; }
+.ajout-vite .puce { font-size: 17px; min-height: 48px; padding: 0 14px; }
+.ajout-vite .puces:last-child { margin-bottom: 14px; }
+@media (max-width: 400px) { .tabbar a { font-size: 12px; letter-spacing: -.2px; } .bloc-sem .segment.deux button { font-size: 17px; } }

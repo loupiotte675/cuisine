@@ -561,56 +561,27 @@
       <section class="resultats">${l.length ? l.map((r) => ligneRecette(r)).join("") : vide("Pas encore de favori.")}</section>`;
   }
 
-  /* ================= Frigo ================= */
+  /* ================= Produits à ajouter au stock en un appui ================= */
   const FRIGO = [
     { g: "Légumes et fruits", items: [
       ["carottes", /carotte/], ["courgette", /courgette/], ["tomates", /\btomates?\b(?! concass| en boite)/], ["poireaux", /poireau/], ["brocoli", /brocoli/],
       ["épinards", /epinard/], ["champignons", /champignon/], ["pommes de terre", /pommes? de terre/], ["oignon", /oignon|echalote/], ["courge", /courge|potiron|butternut/],
-      ["poivron", /poivron/], ["salade", /salade|mache|roquette|laitue/], ["avocat", /avocat/], ["pommes", /\bpommes?\b(?! de terre)/], ["bananes", /banane/], ["citron", /citron/], ["oranges, clémentines", /orange|clementine/],
+      ["poivron", /poivron/], ["salade", /salade|mache|roquette|laitue/], ["avocat", /avocat/], ["pommes", /\bpommes?\b(?! de terre)/], ["bananes", /banane/], ["citron", /citron/], ["oranges", /\boranges?\b/], ["clémentines", /clementine/],
     ] },
     { g: "Viande, poisson, œufs", items: [
-      ["œufs", /oeuf/], ["poulet", /poulet/], ["steak haché, bœuf", /steak|boeuf/], ["jambon", /jambon/], ["lardons", /lardon/], ["thon", /thon/], ["saumon", /saumon/], ["poisson blanc", /poisson blanc|cabillaud|colin/],
+      ["œufs", /oeuf/], ["poulet", /poulet/], ["steak haché", /steak|boeuf/], ["jambon", /jambon/], ["lardons", /lardon/], ["thon", /\bthon\b/, "thon au naturel"], ["saumon", /saumon/], ["poisson blanc", /poisson blanc|cabillaud|colin/],
     ] },
     { g: "Crèmerie", items: [
-      ["fromage râpé", /fromage rape|emmental|parmesan|cheddar|raclette/], ["mozzarella", /mozzarella/], ["chèvre", /chevre/], ["crème", /creme fraiche|creme liquide/],
-      ["lait", /\blait\b(?! de coco)/], ["yaourt", /yaourt/], ["fromage blanc", /fromage blanc/], ["fromage frais", /fromage frais/], ["beurre", /beurre/],
+      ["fromage râpé", /fromage rape|emmental|parmesan|cheddar|raclette/], ["mozzarella", /mozzarella/], ["chèvre", /chevre/], ["crème", /\bcreme\b/, "crème fraîche"],
+      ["lait", /\blait\b(?! de coco)/], ["yaourts", /yaourt/, "yaourts nature"], ["fromage blanc", /fromage blanc/], ["fromage frais", /fromage frais/], ["beurre", /beurre/],
     ] },
     { g: "Placard et surgelés", items: [
-      ["pâtes", /\bpates\b|spaghetti/], ["riz", /\briz\b/], ["semoule", /semoule/], ["nouilles", /nouilles/], ["wraps, tortillas", /tortilla|wrap/], ["pain", /\bpain|baguette|bagel/],
-      ["lentilles", /lentille/], ["haricots rouges", /haricots rouges/], ["maïs", /\bmais\b/], ["tomates en boîte", /tomates concassees|sauce tomate/], ["farine", /farine/],
+      ["pâtes", /\bpates\b|spaghetti/], ["riz", /\briz\b/], ["semoule", /semoule/], ["nouilles", /nouilles/], ["wraps", /tortilla|wrap/, "tortillas (wraps)"], ["pain", /\bpains?\b|baguette|bagel/, "pain complet"],
+      ["lentilles", /lentille/], ["haricots rouges", /haricots rouges/], ["maïs", /\bmais\b/], ["tomates en boîte", /tomates concassees|sauce tomate|tomates? en boite/, "tomates concassées"], ["farine", /farine/],
       ["chocolat", /chocolat/], ["flocons d'avoine", /flocons d'avoine/], ["légumes surgelés", /surgele/], ["gnocchis", /gnocchi/],
     ] },
   ];
   const FRIGO_ITEMS = FRIGO.flatMap((g) => g.items);
-  function frigo() {
-    const choisis = lireS("frigo", []);
-    const actifs = FRIGO_ITEMS.filter(([n]) => choisis.includes(n));
-    let res = [];
-    if (actifs.length) {
-      res = R.filter((r) => r.categorie !== "bebe" && !exclue(r)).map((r) => {
-        const besoin = ingredientsDe(r, false).filter((i) => i.rayon !== "placard");
-        const ok = besoin.filter((i) => actifs.some(([, re]) => re.test(norm(i.nom + " " + (i.achat || "")))));
-        return { r, ok: ok.length, manque: besoin.filter((i) => !ok.includes(i)) };
-      }).filter((x) => x.ok > 0).sort((a, b) => (a.manque.length + (sucree(a.r) ? 1.5 : 0)) - (b.manque.length + (sucree(b.r) ? 1.5 : 0)) || b.ok - a.ok).slice(0, 20);
-    }
-    app.innerHTML = `
-      ${entete("Dans mon frigo", "Coche ce que tu as, je te propose des recettes.", "#/recettes")}
-      ${(() => { const rs = recettesDuStock(5); return rs.length ? `<section class="bloc"><h2>📦 Avec mon stock</h2><p class="aide">D'après ce que tu as rangé dans <a href="#/stock">Mon stock</a>.</p>${rs.map(carteStock).join("")}<a class="lien-voir-tout" href="#/avec">Voir tout →</a></section><h2 class="titre-section">Ou coche ce que tu as</h2>` : ""; })()}
-      ${FRIGO.map((g) => `<section class="bloc"><h2 class="rayon">${g.g}</h2><div class="puces">
-        ${g.items.map(([n]) => `<button class="puce ${choisis.includes(n) ? "oui" : ""}" data-ing="${esc(n)}" aria-pressed="${choisis.includes(n)}">${choisis.includes(n) ? "✓ " : ""}${maj(n)}</button>`).join("")}
-      </div></section>`).join("")}
-      <section class="bloc" id="propositions">
-        <h2>${actifs.length ? "Tu peux faire" : "Coche au moins un ingrédient"}</h2>
-        ${actifs.length ? (res.length ? res.map((x) => ligneRecette(x.r, x.manque.length ? "Il te manque : " + x.manque.slice(0, 3).map((i) => i.achat || i.nom).join(", ") + (x.manque.length > 3 ? "…" : "") : "✓ Tu as tout !")).join("") : vide("Aucune recette avec ces ingrédients.")) : ""}
-        ${choisis.length ? '<button class="gros-bouton secondaire" id="raz" style="margin-top:16px">Tout décocher</button>' : ""}
-      </section>`;
-    app.querySelectorAll("[data-ing]").forEach((b) => (b.onclick = () => {
-      const n = b.dataset.ing, l = lireS("frigo", []);
-      ecrireS("frigo", l.includes(n) ? l.filter((x) => x !== n) : l.concat(n)); garderPosition(frigo);
-    }));
-    const raz = document.getElementById("raz"); if (raz) raz.onclick = () => { ecrireS("frigo", []); frigo(); };
-    brancherManque();
-  }
 
   /* ================= Fiche recette ================= */
   function fiche(r, nPlan) {
@@ -1427,14 +1398,26 @@
       <button class="${e === "jaimePas" ? "actif" : ""}" data-ecarter="${id}|jaimePas" aria-pressed="${e === "jaimePas"}">👎 J'aime pas</button>
     </div>`;
   }
-  function brancherAvis(redessiner) {
-    app.querySelectorAll("[data-changer-auj]").forEach((b) => (b.onclick = () => {
+  function brancherAvis(redessiner, racine) {
+    const zone = racine || app, apres = () => { if (racine) racine.remove(); garderPosition(redessiner); };
+    zone.querySelectorAll("[data-changer-auj]").forEach((b) => (b.onclick = () => {
       const [date, slot] = b.dataset.changerAuj.split("|"); const r = changerRepas(cleLundi(depuisCle(date)), date, slot);
-      toast(r ? `À la place : ${r.titre} ✓` : "Changé ✓", 3000); garderPosition(redessiner);
+      toast(r ? `À la place : ${r.titre} ✓` : "Changé ✓", 3000); apres();
     }));
-    app.querySelectorAll("[data-ecarter]").forEach((b) => (b.onclick = (ev) => {
-      ev.preventDefault(); const [id, raison] = b.dataset.ecarter.split("|"); ecarter(id, raison); garderPosition(redessiner);
+    zone.querySelectorAll("[data-ecarter]").forEach((b) => (b.onclick = (ev) => {
+      ev.preventDefault(); const [id, raison] = b.dataset.ecarter.split("|"); ecarter(id, raison); apres();
     }));
+  }
+  // Les actions d'un repas sont rangées derrière ⋯ : l'accueil reste court.
+  function menuRepas(date, slot, redessiner) {
+    const { jour } = repasDuJour(date), m = jour && jour.repas[slot], r = m && parId(m.id); if (!r) return;
+    const s = SLOTS.find((x) => x.id === slot), manque = manquePour(jour, s);
+    const fond = feuille(r.titre, `<div class="menu-repas">
+      ${manque && manque.length ? `<p class="aide">🛒 Il te manque : ${esc(nomsManque(manque, 8))}</p>
+        <button data-faisable="${date}|${slot}">🍳 Un repas faisable avec mon stock</button>
+        <button data-jai-tout="${date}|${slot}">✓ J'ai tout</button>` : ""}
+      ${boutonsAvis(r.id, m.reste || slotPasse(date, slot) ? null : jour, slot)}</div>`);
+    brancherAvis(redessiner, fond); brancherManqueRepas(redessiner, fond);
   }
   function repasCarte(j, s, grand, avecAvis) {
     const m = j.repas[s.id]; const r = m && m.id && parId(m.id); if (!r) return "";
@@ -1444,6 +1427,10 @@
         <a href="${lien}" class="rj-photo"><img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)" decoding="async"><span class="rj-slot">${s.emoji} ${s.titre}</span></a>
         <a href="${lien}" class="rj-texte"><strong>${esc(r.titre)}</strong><small>${sous}</small></a>
         ${avecAvis ? boutonsAvis(r.id, m.reste || slotPasse(j.date, s.id) ? null : j, s.id) : ""}
+      </div>`;
+    if (avecAvis === "menu") return `<div class="repas-jour avec-menu">
+        <a href="${lien}" class="rj-ligne ${m.plaisir ? "plaisir" : ""}"><img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)" decoding="async"><span><em>${s.emoji} ${s.titre}${m.reste ? ' · <b class="mini-badge">Restes</b>' : ""}</em><strong>${esc(r.titre)}</strong><small>${sous}</small>${ligneManque(j, s)}</span></a>
+        <button class="rj-menu" data-menu-repas="${j.date}|${s.id}" aria-label="Changer ou noter : ${esc(r.titre)}"><span aria-hidden="true">⋯</span></button>
       </div>`;
     return `<div class="repas-jour">
         <a href="${lien}" class="rj-ligne ${m.plaisir ? "plaisir" : ""}"><img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async"><span><em>${s.emoji} ${s.titre}${m.reste ? ' · <b class="mini-badge">Restes</b>' : ""}</em><strong>${esc(r.titre)}</strong><small>${sous}</small></span>${ICONE_CHEVRON}</a>
@@ -1463,27 +1450,25 @@
     notes.sort((a, b) => a.n - b.n || b.s - a.s);
     return notes[0] || null;
   }
-  function blocManque(j, s) {
+  // Ce qui manque pour un repas du jour (null : rien à dire, repas passé, restes ou « J'ai tout »).
+  function manquePour(j, s) {
     const m = j.repas[s.id], r = m && m.id && parId(m.id);
-    if (!r || m.reste || slotPasse(j.date, s.id)) return "";
+    if (!r || m.reste || slotPasse(j.date, s.id)) return null;
     const p = planDe(cleLundi(depuisCle(j.date)));
-    if ((p.jaiTout || {})[j.date + "|" + s.id]) return "";
-    const man = manquantsRepas(r, j.date);
-    if (!man.length) return `<p class="repas-ok">✓ Tu as tout pour ce repas</p>`;
-    return `<div class="repas-manque">
-      <p>🛒 <strong>Il te manque :</strong> ${man.slice(0, 5).map((i) => esc(i.nom.replace(/\s*\(.*?\)/, ""))).join(", ")}${man.length > 5 ? "…" : ""}</p>
-      <div class="rm-boutons">
-        <button data-faisable="${j.date}|${s.id}">🔄 Un repas faisable</button>
-        <button data-jai-tout="${j.date}|${s.id}">✓ J'ai tout</button>
-      </div>
-    </div>`;
+    return (p.jaiTout || {})[j.date + "|" + s.id] ? null : manquantsRepas(r, j.date);
   }
-  function brancherManqueRepas(redessiner) {
-    app.querySelectorAll("[data-jai-tout]").forEach((b) => (b.onclick = () => {
+  const nomsManque = (l, max) => l.slice(0, max).map((i) => i.nom.replace(/\s*\(.*?\)/, "")).join(", ") + (l.length > max ? "…" : "");
+  function ligneManque(j, s) {
+    const man = manquePour(j, s); if (!man) return "";
+    return man.length ? `<small class="repas-manque">Il manque : ${esc(nomsManque(man, 3))}</small>` : `<small class="repas-ok">✓ Tu as tout</small>`;
+  }
+  function brancherManqueRepas(redessiner, racine) {
+    const zone = racine || app, apres = () => { if (racine) racine.remove(); garderPosition(redessiner); };
+    zone.querySelectorAll("[data-jai-tout]").forEach((b) => (b.onclick = () => {
       const [date, slot] = b.dataset.jaiTout.split("|"), lk = cleLundi(depuisCle(date)), p = planDe(lk);
-      p.jaiTout = Object.assign({}, p.jaiTout, { [date + "|" + slot]: true }); sauverPlan(lk, p); garderPosition(redessiner);
+      p.jaiTout = Object.assign({}, p.jaiTout, { [date + "|" + slot]: true }); sauverPlan(lk, p); apres();
     }));
-    app.querySelectorAll("[data-faisable]").forEach((b) => (b.onclick = () => {
+    zone.querySelectorAll("[data-faisable]").forEach((b) => (b.onclick = () => {
       const [date, slot] = b.dataset.faisable.split("|"), lk = cleLundi(depuisCle(date)), p = planDe(lk);
       const i = p.jours.findIndex((x) => x.date === date), m = p.jours[i].repas[slot];
       const choix = repasFaisable(slot, date, m.id);
@@ -1493,8 +1478,21 @@
       if (slot === "soir" && dem && dem.repas.midi && dem.repas.midi.reste && dem.repas.midi.id === ancien) dem.repas.midi.id = choix.r.id;
       sauverPlan(lk, p);
       toast(choix.n ? `${choix.r.titre} : il ne manque que ${choix.n} ingrédient${choix.n > 1 ? "s" : ""}` : `${choix.r.titre} : tu as tout ✓`, 3600);
-      garderPosition(redessiner);
+      apres();
     }));
+  }
+  // Tout en haut de l'accueil : ce que tu peux cuisiner tout de suite avec ton stock.
+  function blocFaisable(h) {
+    const st = stock().filter((x) => x.n > 0);
+    if (!st.length) return `<section class="bloc-faisable vide-stock"><h2>Qu'est-ce que tu as chez toi ?</h2><p>Dis-le-moi en quelques appuis, je te montre ce que tu peux cuisiner.</p><a class="gros-bouton" href="#/frigo">📦 Remplir mon stock</a></section>`;
+    let groupe = "repas", tous = [];
+    for (const g of h < 10 ? ["petitdej", "repas"] : ["repas"]) { groupe = g; tous = recettesDuStock(200, g); if (tous.some((x) => !x.manque.length)) break; }
+    const prets = tous.filter((x) => !x.manque.length), n = prets.length;
+    const lien = `<a class="bf-tout" href="#/avec/${groupe}">Voir tout et gérer mon stock ${ICONE_CHEVRON}</a>`;
+    if (!n) return `<section class="bloc-faisable presque"><h2>${tous.length ? "Il te manque juste un truc" : "Ajoute encore quelques produits"}</h2>${tous.length ? tous.slice(0, 2).map(carteStock).join("") + lien : `<p>Ton stock est trop petit pour une recette.</p><a class="gros-bouton" href="#/frigo">📦 Compléter mon stock</a>`}</section>`;
+    return `<section class="bloc-faisable"><h2>${groupe === "petitdej" ? `Tu peux faire ${n} petit${n > 1 ? "s" : ""}-déj maintenant` : `Tu peux faire ${n} repas maintenant`}</h2>
+      ${prets.slice(0, 3).map((x) => `<a class="bf-recette" href="#/r/${x.r.id}"><img src="${photoPetite(x.r.photo)}" alt="" onerror="pasDePhoto(this)" decoding="async"><span><strong>${esc(x.r.titre)}</strong><small>${fmtDuree(x.r.duree)} · ${x.vite ? "⏰ à finir vite" : x.subs.length ? "avec un petit échange" : "tu as tout"}</small></span>${ICONE_CHEVRON}</a>`).join("")}
+      ${lien}</section>`;
   }
   function accueil() {
     if (!reglages()) { location.replace("#/reglages"); return; }
@@ -1515,18 +1513,18 @@
         </div>
       </header>
       ${(() => { const e = enCours(), r = e && parId(e.id); return r ? `<section class="bloc"><a class="carte-reprendre" href="#/r/${r.id}/${e.n}"><span aria-hidden="true">👩‍🍳</span><span><strong>Reprendre à l'étape ${e.n}/${r.etapes.length}</strong><small>${esc(r.titre)}</small></span>${ICONE_CHEVRON}</a></section>` : ""; })()}
-      <div class="bloc-inter">${interSemaine(lundiCette(), "type-auj")}</div>
-      ${vite.length ? `<section class="bloc"><a class="carte-vite" href="#/stock"><span class="cl-emoji">⏰</span><span><strong>À finir vite</strong>${vite.slice(0, 3).map((s) => `${esc(maj(s.nom))} (${texteDate(s.date).toLowerCase()})`).join(", ")}${vite.length > 3 ? "…" : ""}</span>${ICONE_CHEVRON}</a></section>` : ""}
+      ${blocFaisable(h)}
+      ${vite.length ? `<section class="bloc"><a class="carte-vite" href="#/frigo"><span class="cl-emoji">⏰</span><span><strong>À finir vite</strong>${vite.slice(0, 3).map((s) => `${esc(maj(s.nom))} (${texteDate(s.date).toLowerCase()})`).join(", ")}${vite.length > 3 ? "…" : ""}</span>${ICONE_CHEVRON}</a></section>` : ""}
       <section class="bloc-jour">
         <h2 class="titre-section">Aujourd'hui je mange</h2>
-        ${slotsDuJour.map((s) => repasCarte(jour, s, actuel && s.id === actuel.id, true) + blocManque(jour, s)).join("")}
+        <div class="bloc-inter">${interSemaine(lundiCette(), "type-auj")}</div>
+        ${slotsDuJour.map((s) => repasCarte(jour, s, false, "menu")).join("")}
         ${plan.type === "copine" ? `<div class="encart-copine"><strong>💛 Midi et soir, c'est ta copine qui cuisine.</strong>Ton coup de main de la semaine (fruits, dessert, quelques produits) est dans ta liste.</div>` : ""}
         ${(() => { const s = actuel || (rd && rd.jour && rd.jour.repas.matin ? SLOTS[0] : null), j = actuel ? jour : rd && rd.jour; const m = s && j && j.repas[s.id], r = m && parId(m.id);
           return r ? `<button class="gros-bouton je-cuisine" data-je-cuisine="${r.id}|${m.n || 1}|${m.reste ? 1 : 0}"><span aria-hidden="true">👩‍🍳</span><span><strong>Je cuisine${m.reste ? " (je réchauffe)" : ""}</strong><small>${s.titre} : ${esc(r.titre)}</small></span></button>` : ""; })()}
         ${rd && rd.jour && rd.jour.repas.matin ? `<h2 class="titre-section petit">Demain matin</h2>${repasCarte(rd.jour, SLOTS[0], false, false)}` : ""}
         <a class="gros-bouton secondaire" href="#/semaine" style="margin-top:12px">📅 Ma semaine</a>
       </section>
-      ${(() => { const rs = recettesDuStock(4, h < 10 ? "petitdej" : "repas"); return rs.length ? `<section class="bloc"><div class="titre-lien"><h2>Avec ce que tu as</h2><a href="#/avec">Voir tout →</a></div>${rs.map(carteStock).join("")}</section>` : ""; })()}
       <section class="bloc">
         <a class="carte-liste" href="#/courses">
           <span class="cl-emoji">🛒</span>
@@ -1538,7 +1536,7 @@
       </section>
       <nav class="raccourcis-accueil" aria-label="Raccourcis">
         <a href="#/c/flemme"><span>😴</span>Flemme</a>
-        <a href="#/frigo"><span>🧊</span>Mon frigo</a>
+        <a href="#/c/cocktail"><span>🍹</span>Cocktails</a>
         <a href="#/c/fetes"><span>${fe ? fe.emoji : "🎉"}</span>${fe ? fe.titre : "Fêtes"}</a>
         <a href="#/scan"><span>📷</span>Scanner</a>
       </nav>
@@ -1546,8 +1544,7 @@
       <p class="credits">Sans pub, sans compte</p>`;
     brancherInter(lundiCette(), "type-auj", accueil);
     brancherManque();
-    brancherAvis(accueil);
-    brancherManqueRepas(accueil);
+    app.querySelectorAll("[data-menu-repas]").forEach((b) => (b.onclick = () => { const [date, slot] = b.dataset.menuRepas.split("|"); menuRepas(date, slot, accueil); }));
     const jc = app.querySelector("[data-je-cuisine]");
     if (jc) jc.onclick = () => { const [id, n, reste] = jc.dataset.jeCuisine.split("|"); const r = parId(id); ecrireS("cuisine", { id, portions: Number(n) || 1, alcool: false }); location.hash = reste === "1" ? `#/r/${id}` : `#/r/${id}/1`; };
   }
@@ -1825,7 +1822,7 @@
       <section class="bloc">
         <form class="ajout-manuel" id="ajout"><input id="nouvel" placeholder="Ajouter un article…" autocomplete="off" enterkeyhint="done" aria-label="Ajouter un article"><button class="gros-bouton" aria-label="Ajouter">+</button></form>
         <div class="raccourcis" style="margin-top:16px">
-          <a href="#/stock"><span>📦</span>Ce que j'ai chez moi</a>
+          <a href="#/frigo"><span>📦</span>Ce que j'ai chez moi</a>
           <a href="#/courses/flemme"><span>🥫</span>Stock flemme</a>
           <a href="#/courses/frigo"><span>🧺</span>Remplir mon frigo</a>
           <a href="#/courses/saison"><span>🥕</span>De saison</a>
@@ -1957,7 +1954,7 @@
       garderPosition(magasin);
     }));
     const rg = document.getElementById("ranger");
-    if (rg) rg.onclick = () => { const n = rangerAchats(lk); toast(`${n} produit${n > 1 ? "s" : ""} rangé${n > 1 ? "s" : ""} dans ton stock ✓`); location.hash = "#/stock"; };
+    if (rg) rg.onclick = () => { const n = rangerAchats(lk); toast(`${n} produit${n > 1 ? "s" : ""} rangé${n > 1 ? "s" : ""} dans ton stock ✓`); location.hash = "#/frigo"; };
     app.querySelectorAll(".article").forEach((b) => (b.onclick = () => {
       const p = plans()[lk], cle = b.dataset.cle;
       if (p.coches[cle]) delete p.coches[cle]; else p.coches[cle] = true;
@@ -2085,7 +2082,8 @@
       const x = produitPour(i, st);
       if (x || (coches && coches[cle])) { res.ok.push(i); if (x && urgent(x)) res.vite++; return; }
       const fam = familleDe(i.nom);
-      const vedette = /poisson|volaille|légume|légumineuse|jambon|fromage/.test(fam || "") && mots(i.nom).some((w) => w.length > 3 && norm(r.titre).includes(w));
+      // L'ingrédient qui donne son nom au plat ne se remplace pas (pas de riz cantonais sans riz).
+      const vedette = /féculent|poisson|volaille|légume|légumineuse|jambon|fromage/.test(fam || "") && mots(i.nom).some((w) => new RegExp("\\b" + w + "[sx]?\\b").test(norm(r.titre)));
       const y = fam && !vedette && st.find((p) => familleDe(p.nom) === fam);
       if (y) { res.subs.push({ i, par: y }); if (urgent(y)) res.vite++; return; }
       if (FACULTATIF.test(norm(i.nom))) return;
@@ -2131,28 +2129,6 @@
       toast(`${maj(nom)} : dans ta liste ✓`);
     }));
   }
-  // Page complète « Avec ce que tu as » : onglets Petit-déj / Repas / Dessert.
-  function avecPage() {
-    const h = new Date().getHours();
-    const groupe = lireS("avecGroupe", h < 10 ? "petitdej" : "repas");
-    const st = stock().filter((x) => x.n > 0);
-    const rs = recettesDuStock(30, groupe);
-    const tout = rs.filter((x) => !x.manque.length), un = rs.filter((x) => x.manque.length === 1), reste = rs.filter((x) => x.manque.length > 1);
-    app.innerHTML = `
-      ${entete("Avec ce que tu as", "Des recettes faisables avec ton stock.", "#/")}
-      <div class="bloc-sem"><div class="segment" role="group" aria-label="Type de repas">
-        ${[["petitdej", "Petit-déj"], ["repas", "Repas"], ["dessert", "Dessert"]].map(([k, t]) => `<button data-groupe="${k}" class="${groupe === k ? "oui" : ""}" aria-pressed="${groupe === k}">${t}</button>`).join("")}
-      </div></div>
-      ${!st.length ? `<section class="bloc">${vide("Ton stock est vide.")}<a class="gros-bouton" href="#/stock" style="margin-top:12px">📦 Remplir mon stock</a></section>` : `
-      ${tout.length ? `<section class="bloc"><h2 class="vert-titre">✓ Tu as tout (${tout.length})</h2>${tout.map(carteStock).join("")}</section>` : ""}
-      ${un.length ? `<section class="bloc"><h2>Il manque 1 ingrédient</h2>${un.map(carteStock).join("")}</section>` : ""}
-      ${reste.length ? `<section class="bloc"><h2>Il manque un peu plus</h2>${reste.map(carteStock).join("")}</section>` : ""}
-      ${rs.length ? "" : `<section class="bloc">${vide("Pas encore assez de produits pour ce type de repas.")}</section>`}`}
-      <section class="bloc"><a class="gros-bouton secondaire" href="#/frigo">🧊 Ou coche ce que tu as</a></section>`;
-    app.querySelectorAll("[data-groupe]").forEach((b) => (b.onclick = () => { ecrireS("avecGroupe", b.dataset.groupe); avecPage(); }));
-    brancherManque();
-  }
-  const sousStock = (x) => (x.vite ? "⏰ Finit ce qui périme · " : "") + (x.manque.length ? "Il te manque : " + x.manque.slice(0, 3).map((i) => i.achat || i.nom).join(", ") + (x.manque.length > 3 ? "…" : "") : "✓ Tu as tout !");
   // Bonus pour le planning : une recette qui utilise mon stock passe devant.
   function bonusStock(r, st) {
     if (!st.length) return 0;
@@ -2290,6 +2266,7 @@
         <div class="puces">${DATES_RAPIDES.map(([j, t]) => { const v = j === "" ? "" : plusJours(aujourdhui(), j); return `<button class="puce ${e.date === v ? "oui" : ""}" data-date="${v}">${t}</button>`; }).join("")}</div>
         <input type="date" class="champ-bonus" id="p-date" value="${e.date}" style="margin-top:10px">
         <button class="gros-bouton" id="p-ok">${existant ? "Enregistrer" : "Ajouter"}</button>
+        ${existant ? '<button class="gros-bouton secondaire" id="p-retirer" style="margin-top:10px">🗑️ Je n\'en ai plus</button>' : ""}
         <button class="gros-bouton secondaire" id="p-annuler" style="margin-top:10px">Annuler</button>
       </div>`;
       const nomEl = fond.querySelector("#p-nom");
@@ -2299,6 +2276,7 @@
       fond.querySelectorAll("[data-date]").forEach((b) => (b.onclick = () => { e.date = b.dataset.date; dessiner(); }));
       fond.querySelector("#p-date").onchange = (ev) => { e.date = ev.target.value; dessiner(); };
       fond.querySelector("#p-annuler").onclick = () => fond.remove();
+      if (existant) fond.querySelector("#p-retirer").onclick = () => { sauverStock(stock().filter((x) => x.id !== existant.id)); fond.remove(); toast(`${maj(existant.nom)} : retiré du stock`); garderPosition(router); };
       fond.querySelector("#p-ok").onclick = () => {
         e.nom = nomEl.value.trim(); if (!e.nom) { nomEl.focus(); return; }
         if (e.code) { const connus = lire("codes", {}); connus[e.code] = e.nom; ecrire("codes", connus); } // la prochaine fois, je le reconnais
@@ -2314,48 +2292,79 @@
     document.body.appendChild(fond);
     if (!e.nom) setTimeout(() => { const i = fond.querySelector("#p-nom"); if (i) i.focus(); }, 80);
   }
-  const AJOUT_RAPIDE = ["œufs", "lait", "pâtes", "riz", "beurre", "yaourts nature", "pommes de terre", "oignons", "carottes", "pain complet", "jambon", "fromage râpé", "tomates concassées", "thon au naturel", "flocons d'avoine", "bananes", "pommes"];
+  /* Mon stock : une seule page, deux vues (« Je peux faire » et « Ce que j'ai »). */
+  const nomStock = ([n, , nom]) => nom || n;
+  // Produits du stock qui correspondent à un bouton d'ajout (« beurre de cacahuète » n'est pas du beurre).
+  const dansStock = (it, st) => st.filter((x) => x.n > 0 && it[1].test(norm(x.nom)) && composeDe(x.nom) === composeDe(nomStock(it)));
   function stockPage() {
-    const s = stock().filter((x) => x.n > 0).sort((a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : a.nom.localeCompare(b.nom));
-    const vite = s.filter(urgent), reste = s.filter((x) => !urgent(x));
-    const ligne = (x) => {
-      const j = joursRestants(x.date);
-      return `<div class="produit ${j != null && j < 0 ? "perime" : j != null && j <= 2 ? "vite" : ""}">
-        <button class="pr-texte" data-modifier="${x.id}"><strong>${esc(maj(x.nom))}</strong><small>${texteDate(x.date)}</small></button>
-        <div class="pr-qte"><button data-moins="${x.id}" aria-label="Un de moins">−</button><span>${x.n}</span><button data-plus="${x.id}" aria-label="Un de plus">+</button></div>
-      </div>`;
-    };
+    const st = stock().filter((x) => x.n > 0), vue = lireS("stockVue", st.length ? "faire" : "ai");
+    ecrireS("stockVue", vue);
     app.innerHTML = `
-      ${entete("Ce que j'ai chez moi", "Ton stock : je ne te le remets pas dans ta liste.", "#/courses")}
-      <section class="bloc">
-        <button class="gros-bouton" id="scan">📷 Scanner un produit</button>
-        <button class="gros-bouton secondaire" id="main" style="margin-top:12px">✍️ Ajouter à la main</button>
-        <p class="astuce">Le scan lit le code-barres et trouve le nom tout seul (il faut Internet la première fois). Les fruits et légumes sans code-barres : ajoute-les à la main ou avec les boutons ci-dessous.</p>
-      </section>
-      ${vite.length ? `<section class="bloc"><h2>⏰ À finir vite</h2>${vite.map(ligne).join("")}</section>` : ""}
-      <section class="bloc">
-        <h2>${vite.length ? "Le reste" : "Dans mes placards et mon frigo"}</h2>
-        ${reste.length ? reste.map(ligne).join("") : `<p class="aide">${s.length ? "" : "Ton stock est vide. Scanne tes produits en rangeant tes courses."}</p>`}
-      </section>
-      ${s.length ? (() => { const rs = recettesDuStock(6); return `<section class="bloc"><h2>🍳 Avec ton stock, tu peux faire</h2>${rs.length ? rs.map(carteStock).join("") + '<a class="lien-voir-tout" href="#/avec">Voir tout →</a>' : '<p class="aide">Pas encore assez de produits pour une recette. Ajoute ce que tu as.</p>'}</section>`; })() : ""}
-      <section class="bloc">
-        <h2>Ajout rapide</h2>
-        <div class="puces">${AJOUT_RAPIDE.map((n) => `<button class="puce" data-rapide="${esc(n)}">+ ${esc(maj(n))}</button>`).join("")}</div>
-      </section>`;
-    document.getElementById("scan").onclick = scannerProduit;
-    document.getElementById("main").onclick = () => feuilleProduit({});
+      ${entete("Mon stock", st.length ? `${st.length} produit${st.length > 1 ? "s" : ""} chez toi` : "Dis-moi ce que tu as chez toi")}
+      <div class="bloc-sem"><div class="segment deux" role="group" aria-label="Vue">
+        ${[["faire", "🍳 Je peux faire"], ["ai", "📦 Ce que j'ai"]].map(([k, t]) => `<button data-vue="${k}" class="${vue === k ? "oui" : ""}" aria-pressed="${vue === k}">${t}</button>`).join("")}
+      </div></div>
+      ${vue === "faire" ? vueFaire(st) : vueAi(st)}`;
+    app.querySelectorAll("[data-vue]").forEach((b) => (b.onclick = () => { ecrireS("stockVue", b.dataset.vue); stockPage(); scrollTo(0, 0); }));
+    app.querySelectorAll("[data-groupe]").forEach((b) => (b.onclick = () => { ecrireS("avecGroupe", b.dataset.groupe); garderPosition(stockPage); }));
+    app.querySelectorAll("[data-scan]").forEach((b) => (b.onclick = scannerProduit));
+    app.querySelectorAll("[data-main]").forEach((b) => (b.onclick = () => feuilleProduit({})));
+    brancherManque();
     const changer = (id, d) => {
-      const st = stock(), x = st.find((y) => y.id === id); if (!x) return;
+      const l = stock(), x = l.find((y) => y.id === id); if (!x) return;
       x.n += d;
-      if (x.n <= 0) { sauverStock(st.filter((y) => y.id !== id)); toast(`${maj(x.nom)} : fini, retiré du stock`); }
-      else sauverStock(st);
+      if (x.n <= 0) { sauverStock(l.filter((y) => y.id !== id)); toast(`${maj(x.nom)} : fini, retiré du stock`); }
+      else sauverStock(l);
       garderPosition(stockPage);
     };
     app.querySelectorAll("[data-moins]").forEach((b) => (b.onclick = () => changer(b.dataset.moins, -1)));
     app.querySelectorAll("[data-plus]").forEach((b) => (b.onclick = () => changer(b.dataset.plus, 1)));
     app.querySelectorAll("[data-modifier]").forEach((b) => (b.onclick = () => feuilleProduit({ id: b.dataset.modifier })));
-    app.querySelectorAll("[data-rapide]").forEach((b) => (b.onclick = () => feuilleProduit({ nom: b.dataset.rapide })));
-    brancherManque();
+    // Un appui ajoute, un deuxième enlève. S'il y a une date ou une quantité, on ouvre la fiche pour ne rien perdre.
+    app.querySelectorAll("[data-rapide]").forEach((b) => (b.onclick = () => {
+      const it = FRIGO_ITEMS.find(([n]) => n === b.dataset.rapide), l = stock(), deja = dansStock(it, l);
+      if (deja.length > 1) { toast(`Tu en as ${deja.length} sortes : règle-les dans la liste plus bas`, 3200); return; }
+      if (deja.length && (deja[0].n > 1 || deja[0].date)) { feuilleProduit({ id: deja[0].id }); return; }
+      if (deja.length) { sauverStock(l.filter((x) => x.id !== deja[0].id)); toast(`${maj(deja[0].nom)} : enlevé`); }
+      else { sauverStock(l.concat({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nom: nomStock(it), n: 1, date: "" })); toast(`${maj(it[0])} : dans ton stock ✓`); if (navigator.vibrate) navigator.vibrate(20); }
+      garderPosition(stockPage);
+    }));
+    const d = document.getElementById("ajout-vite"); if (d) d.addEventListener("toggle", () => ecrireS("ajoutVite", d.open));
+  }
+  function vueFaire(st) {
+    if (!st.length) return `<section class="bloc"><p class="aide">Ton stock est vide : ajoute quelques produits et les recettes arrivent ici.</p><button class="gros-bouton" data-vue="ai">📦 Dire ce que j'ai</button></section>`;
+    const groupe = lireS("avecGroupe", new Date().getHours() < 10 ? "petitdej" : "repas"), rs = recettesDuStock(200, groupe);
+    const tout = rs.filter((x) => !x.manque.length), un = rs.filter((x) => x.manque.length === 1), reste = rs.filter((x) => x.manque.length > 1);
+    return `
+      <div class="bloc-sem"><div class="segment" role="group" aria-label="Type de repas">
+        ${[["petitdej", "Petit-déj"], ["repas", "Repas"], ["dessert", "Dessert"]].map(([k, t]) => `<button data-groupe="${k}" class="${groupe === k ? "oui" : ""}" aria-pressed="${groupe === k}">${t}</button>`).join("")}
+      </div></div>
+      ${tout.length ? `<section class="bloc"><h2 class="vert-titre">✓ Tu as tout (${tout.length})</h2>${tout.map(carteStock).join("")}</section>` : ""}
+      ${un.length ? `<section class="bloc"><h2>Il manque 1 ingrédient</h2>${un.slice(0, 8).map(carteStock).join("")}</section>` : ""}
+      ${reste.length ? `<section class="bloc"><h2>Il manque un peu plus</h2>${reste.slice(0, 5).map(carteStock).join("")}</section>` : ""}
+      ${rs.length ? "" : `<section class="bloc"><p class="aide">Pas encore assez de produits pour ce type de repas.</p></section>`}
+      <section class="bloc"><button class="gros-bouton secondaire" data-vue="ai">➕ Ajouter ce que j'ai</button></section>`;
+  }
+  function vueAi(st) {
+    const s = st.slice().sort((a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : a.nom.localeCompare(b.nom));
+    const vite = s.filter(urgent), reste = s.filter((x) => !urgent(x)), ouvert = lireS("ajoutVite", st.length < 6);
+    ecrireS("ajoutVite", ouvert);
+    const ligne = (x) => {
+      const j = joursRestants(x.date);
+      return `<div class="produit ${j != null && j < 0 ? "perime" : j != null && j <= 2 ? "vite" : ""}">
+        <button class="pr-texte" data-modifier="${x.id}"><strong>${esc(maj(x.nom))}</strong><small>${x.date ? texteDate(x.date) : "Toucher pour mettre une date"}</small></button>
+        <div class="pr-qte"><button data-moins="${x.id}" aria-label="Un de moins">−</button><span>${x.n}</span><button data-plus="${x.id}" aria-label="Un de plus">+</button></div>
+      </div>`;
+    };
+    return `
+      <section class="bloc">
+        <div class="deux-ajouts"><button class="gros-bouton" data-scan>📷 Scanner</button><button class="gros-bouton secondaire" data-main>✍️ À la main</button></div>
+        <details class="ajout-vite" id="ajout-vite"${ouvert ? " open" : ""}><summary>Ajouter en un appui</summary>
+          ${FRIGO.map((g) => `<h2>${g.g}</h2><div class="puces">${g.items.map((it) => { const oui = dansStock(it, st).length > 0; return `<button class="puce ${oui ? "oui" : ""}" data-rapide="${esc(it[0])}" aria-pressed="${oui}">${oui ? "✓ " : ""}${esc(maj(it[0]))}</button>`; }).join("")}</div>`).join("")}
+        </details>
+      </section>
+      ${vite.length ? `<section class="bloc"><h2>⏰ À finir vite</h2>${vite.map(ligne).join("")}</section>` : ""}
+      ${reste.length ? `<section class="bloc"><h2>${vite.length ? "Le reste" : "Chez moi"}</h2>${reste.map(ligne).join("")}</section>` : ""}`;
   }
   // Après les courses : tout ce qui est coché part dans le stock.
   function rangerAchats(lk) {
@@ -2384,7 +2393,7 @@
       <a class="recherche-barre" href="#/recherche">${ICONE_LOUPE}<span>Chercher une recette, un ingrédient…</span></a>
       <nav class="gros-choix-liste" aria-label="Rubriques">
         ${gros("#/c/flemme", photo(COLL.flemme), "😴", "J'ai la flemme", "10-15 min, placard et surgelés")}
-        ${gros("#/frigo", photoMini(photoDe("riz-cantonais")), "🧊", "Mon frigo", "Coche ce que tu as, je propose")}
+        ${gros("#/avec", photoMini(photoDe("riz-cantonais")), "📦", "Avec mon stock", "Ce que tu peux faire maintenant")}
         ${gros("#/c/fetes", photo(COLL.fetes), fe ? fe.emoji : "🎉", "Fêtes", fe ? `${fe.titre} : menus simples` : "Menus simples")}
         ${gros("#/c/cocktail", photo(COLL.cocktail), "🍹", "Cocktails", "Avec ou sans alcool")}
       </nav>
@@ -2394,7 +2403,6 @@
       </nav>
       <nav class="liste-liens" aria-label="Aussi">
         <a href="#/saison"><span aria-hidden="true">🥕</span><span><strong>De saison</strong><small>Fruits et légumes de ${MOIS[moisActuel() - 1]}</small></span>${ICONE_CHEVRON}</a>
-        <a href="#/avec"><span aria-hidden="true">📦</span><span><strong>Avec ce que j'ai chez moi</strong><small>D'après mon stock</small></span>${ICONE_CHEVRON}</a>
         <a href="#/favoris"><span aria-hidden="true">❤️</span><span><strong>Mes favoris</strong><small>${favoris().length} recette${favoris().length > 1 ? "s" : ""}</small></span>${ICONE_CHEVRON}</a>
         <a href="#/cuissons"><span aria-hidden="true">🌡️</span><span><strong>Cuissons sûres</strong><small>Viandes, volailles, œufs, poissons</small></span>${ICONE_CHEVRON}</a>
         <a href="#/legumes"><span aria-hidden="true">🥫</span><span><strong>Frais, surgelé ou conserve ?</strong><small>Les légumes comparés</small></span>${ICONE_CHEVRON}</a>
@@ -2590,6 +2598,12 @@
     const brut = location.hash.replace(/^#\/?/, "");
     const [chemin, requete] = brut.split("?");
     const h = chemin.split("/");
+    // Raccourcis vers les deux vues de Mon stock (les anciens liens « frigo » et « avec » marchent toujours).
+    if (h[0] === "avec" || h[0] === "frigo") {
+      ecrireS("stockVue", h[0] === "avec" ? "faire" : "ai");
+      if (GROUPES_STOCK[h[1]]) ecrireS("avecGroupe", h[1]);
+      location.replace("#/stock"); return;
+    }
     document.body.classList.remove("mode-etape", "mode-magasin");
     document.querySelectorAll(".feuille-fond").forEach((f) => f.remove());
     etapeAffichee = null;
@@ -2611,9 +2625,7 @@
       onglet = null;
     } else if (h[0] === "c" && COLL[h[1]]) page(() => categorie(COLL[h[1]]), "recettes");
     else if (h[0] === "recherche") page(recherche, "recettes");
-    else if (h[0] === "frigo") page(frigo, "recettes");
-    else if (h[0] === "avec") page(avecPage, "accueil");
-    else if (h[0] === "stock") page(stockPage, "courses");
+    else if (h[0] === "stock") page(stockPage, "stock");
     else if (h[0] === "scan") { history.replaceState(null, "", "#/courses"); page(courses, "courses"); setTimeout(scannerCourses, 300); }
     else if (h[0] === "favoris") page(pageFavoris, "recettes");
     else if (h[0] === "courses" && h[1] === "magasin") page(magasin, "courses");
