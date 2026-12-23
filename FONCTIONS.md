@@ -15,8 +15,8 @@ Tout ce qui sert souvent est à 2 appuis maximum. Aucun appui long ni geste cach
 - Conseil nutrition du jour
 
 ## Mon stock (une seule page, remplace Mon frigo, Ce que j'ai chez moi et Avec ce que tu as)
-- 🍳 Je peux faire : Petit-déj / Repas / Dessert, d'abord « Tu as tout », puis ce qui manque avec un bouton +
-- 📦 Ce que j'ai : scanner, ajouter à la main, ajouter en un appui, quantités, dates, à finir vite
+- Je mange quoi ? : Petit-déj / Repas / Dessert, un repas choisi en grand (« Je cuisine » ou « Autre idée »), puis les autres en grille ; « + poireau » met l'ingrédient dans la liste de courses
+- Mes produits (bouton en haut à droite) : scanner, ajouter à la main, ajouter en un appui, quantités, dates, à finir vite
 
 ## Courses
 - Lidl | Leclerc toujours visibles en haut (la liste reste la même, seul l'ordre des rayons change)

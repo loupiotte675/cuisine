@@ -1,7 +1,7 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v30";
+const VERSION = "cuisine-v31";
 const PHOTOS = "cuisine-photos-2"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
@@ -27,13 +27,13 @@ const FICHIERS = [
   "credits.js",
   "app.js",
   "manifest.webmanifest",
-  "icones/icone-180.png",
+  "icones/poele-180.png",
   "icones/raccourci-scan.png",
   "icones/raccourci-liste.png",
   "icones/raccourci-stock.png",
-  "icones/icone-192.png",
-  "icones/icone-512.png",
-  "icones/icone-maskable-512.png",
+  "icones/poele-192.png",
+  "icones/poele-512.png",
+  "icones/poele-maskable-512.png",
 ];
 
 self.addEventListener("install", (e) => {

@@ -998,7 +998,7 @@
       if (!("Notification" in window) || Notification.permission !== "granted" || !navigator.serviceWorker) return;
       navigator.serviceWorker.ready.then((reg) => reg.showNotification("⏰ C'est l'heure !", {
         body: `${m.titre} · étape ${m.n}`, tag: "minuteur-" + m.id + "-" + m.n, renotify: true, requireInteraction: true,
-        vibrate: [400, 200, 400, 200, 400], icon: "icones/icone-192.png", data: { url: `#/r/${m.id}/${m.n}` },
+        vibrate: [400, 200, 400, 200, 400], icon: "icones/poele-192.png", data: { url: `#/r/${m.id}/${m.n}` },
       }));
     } catch (e) {}
   }
@@ -2084,7 +2084,8 @@
       const fam = familleDe(i.nom);
       // L'ingrédient qui donne son nom au plat ne se remplace pas (pas de riz cantonais sans riz).
       const vedette = /féculent|poisson|volaille|légume|légumineuse|jambon|fromage/.test(fam || "") && mots(i.nom).some((w) => new RegExp("\\b" + w + "[sx]?\\b").test(norm(r.titre)));
-      const y = fam && !vedette && st.find((p) => familleDe(p.nom) === fam);
+      // Une tartiflette sans reblochon ou une raclette sans raclette, ce n'est plus le même plat.
+      const y = fam && !vedette && !/reblochon|raclette/.test(norm(i.nom)) && st.find((p) => familleDe(p.nom) === fam);
       if (y) { res.subs.push({ i, par: y }); if (urgent(y)) res.vite++; return; }
       if (FACULTATIF.test(norm(i.nom))) return;
       res.manque.push(i);
@@ -2100,24 +2101,38 @@
     const vege = regimes().vege;
     return R.filter((r) => r.categorie !== "bebe" && r.categorie !== "cocktail" && !r.fete && !exclue(r) && (!vege || estVege(r)) && (!cats || cats.includes(r.categorie))).map((r) => {
       const { ok, subs, manque, vite } = besoinsRecette(r, st);
-      return { r, ok, subs, manque, vite, score: ok.length * 2 + subs.length * 1.2 + vite * 3 - manque.length * 1.2 - (sucree(r) ? 1 : 0) + bonusRegime(r) * 0.5 };
+      return { r, ok, subs, manque, vite, score: ok.length * 2 + subs.length * 0.3 + vite * 3 - manque.length * 1.2 - (sucree(r) ? 1 : 0) + bonusRegime(r) * 0.5 };
     }).filter((x) => x.ok.length + x.subs.length > 0 && (x.manque.length <= 1 || x.ok.length + x.subs.length >= x.manque.length))
       // D'abord « Tu as tout », puis « il manque 1 ingrédient », puis le reste.
       .sort((a, b) => Math.min(a.manque.length, 2) - Math.min(b.manque.length, 2) || b.score - a.score).slice(0, max || 8);
   }
-  // Une recette faisable avec le stock : « Tu as tout » en vert, sinon ce qui manque avec un bouton +.
-  function carteStock(x) {
-    const r = x.r, liste = plans()[lundiCourses()] || {};
+  // Boutons « + poireau » : un appui met l'ingrédient dans la liste de courses.
+  function boutonsManque(x, max) {
+    const liste = plans()[lundiCourses()] || {};
     const dejaListe = (i) => (liste.ajouts || []).some((a) => norm(a.nom) === norm(i.achat || i.nom));
-    return `<div class="carte-stock ${x.manque.length ? "" : "tout"}">
-      <a class="ligne-recette" href="#/r/${r.id}">
-        <img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">
-        <span><strong>${esc(r.titre)}</strong><small>${x.manque.length ? `${fmtDuree(r.duree)}${x.vite ? " · ⏰ finit ce qui périme" : ""}` : `<b class="tu-as-tout">✓ Tu as tout</b>${x.vite ? " · ⏰ finit ce qui périme" : ""}`}</small></span>
-        ${ICONE_CHEVRON}
-      </a>
-      ${(x.subs || []).length ? `<p class="remplace">🔄 ${x.subs.slice(0, 2).map((y) => `${esc(maj(y.par.nom))} à la place de ${esc(y.i.nom.replace(/\s*\(.*?\)/, ""))}`).join(" · ")}</p>` : ""}
-      ${x.manque.length ? `<div class="manque"><span>Il te manque :</span>${x.manque.slice(0, 3).map((i) => { const n = i.achat || i.nom; const d = dejaListe(i); return `<button class="ajout-manque ${d ? "fait" : ""}" data-manque="${esc(n)}|${esc(i.rayon || "divers")}" ${d ? "disabled" : ""} aria-label="Ajouter ${esc(n)} à ma liste">${esc(n)} <b>${d ? "✓" : "+"}</b></button>`; }).join("")}${x.manque.length > 3 ? `<span>+${x.manque.length - 3}</span>` : ""}</div>` : ""}
+    return x.manque.slice(0, max).map((i) => { const n = i.achat || i.nom, d = dejaListe(i); return `<button class="ajout-manque ${d ? "fait" : ""}" data-manque="${esc(n)}|${esc(i.rayon || "divers")}" ${d ? "disabled" : ""} aria-label="Ajouter ${esc(n)} à ma liste de courses"><b>${d ? "✓" : "+"}</b> ${esc(n)}</button>`; }).join("") + (x.manque.length > max ? `<span>et ${x.manque.length - max} de plus</span>` : "");
+  }
+  const texteSubs = (x) => ((x.subs || []).length ? `<p class="remplace">🔄 ${x.subs.slice(0, 2).map((y) => `${esc(maj(y.par.nom))} à la place de ${esc(y.i.nom.replace(/\s*\(.*?\)/, ""))}`).join(" · ")}</p>` : "");
+  // Une recette en petite carte, deux par ligne.
+  function carteStock(x) {
+    const r = x.r;
+    return `<div class="carte-stock">
+      <a href="#/r/${r.id}"><img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">
+        <strong>${esc(r.titre)}</strong><small>${fmtDuree(r.duree)}${x.vite ? " · ⏰ à finir" : ""}</small></a>
+      ${texteSubs(x)}
+      ${x.manque.length ? `<div class="manque">${boutonsManque(x, 2)}</div>` : `<p class="tu-as-tout">✓ Tu as tout</p>`}
     </div>`;
+  }
+  // Le repas que l'appli choisit : d'abord ce qui est faisable tout de suite. « Autre idée » passe au suivant.
+  function carteChoix(x, plusieurs) {
+    const r = x.r;
+    return `<section class="choix-stock ${x.manque.length ? "" : "tout"}" id="choix-stock">
+      <a href="#/r/${r.id}"><img src="${r.photo}" alt="" onerror="pasDePhoto(this)" decoding="async">
+        <small>Mon choix pour toi · ${fmtDuree(r.duree)}${x.vite ? " · ⏰ à finir" : ""}</small><h2>${esc(r.titre)}</h2></a>
+      ${texteSubs(x)}
+      ${x.manque.length ? `<div class="manque"><span>À acheter :</span>${boutonsManque(x, 3)}</div>` : `<p class="tu-as-tout">✓ Tu as tout</p>`}
+      <div class="choix-boutons ${plusieurs ? "" : "seul"}"><a class="gros-bouton" href="#/r/${r.id}/1">Je cuisine</a>${plusieurs ? `<button class="gros-bouton secondaire" data-autre-idee>Autre idée</button>` : ""}</div>
+    </section>`;
   }
   function brancherManque() {
     app.querySelectorAll("[data-manque]").forEach((b) => (b.onclick = (e) => {
@@ -2296,17 +2311,17 @@
   const nomStock = ([n, , nom]) => nom || n;
   // Produits du stock qui correspondent à un bouton d'ajout (« beurre de cacahuète » n'est pas du beurre).
   const dansStock = (it, st) => st.filter((x) => x.n > 0 && it[1].test(norm(x.nom)) && composeDe(x.nom) === composeDe(nomStock(it)));
+  let choixAffiche = null, choixSuivant = false;
   function stockPage() {
     const st = stock().filter((x) => x.n > 0), vue = lireS("stockVue", st.length ? "faire" : "ai");
     ecrireS("stockVue", vue);
     app.innerHTML = `
-      ${entete("Mon stock", st.length ? `${st.length} produit${st.length > 1 ? "s" : ""} chez toi` : "Dis-moi ce que tu as chez toi")}
-      <div class="bloc-sem"><div class="segment deux" role="group" aria-label="Vue">
-        ${[["faire", "🍳 Je peux faire"], ["ai", "📦 Ce que j'ai"]].map(([k, t]) => `<button data-vue="${k}" class="${vue === k ? "oui" : ""}" aria-pressed="${vue === k}">${t}</button>`).join("")}
-      </div></div>
+      <header class="entete tete-stock"><div><h1>${vue === "faire" ? "Je mange quoi ?" : "Mes produits"}</h1>${vue === "ai" ? `<p>${st.length ? `${st.length} produit${st.length > 1 ? "s" : ""} chez toi` : "Dis-moi ce que tu as chez toi"}</p>` : ""}</div>
+        <button data-vue="${vue === "faire" ? "ai" : "faire"}">${vue === "faire" ? "Mes produits" : "‹ Repas"}</button></header>
       ${vue === "faire" ? vueFaire(st) : vueAi(st)}`;
     app.querySelectorAll("[data-vue]").forEach((b) => (b.onclick = () => { ecrireS("stockVue", b.dataset.vue); stockPage(); scrollTo(0, 0); }));
-    app.querySelectorAll("[data-groupe]").forEach((b) => (b.onclick = () => { ecrireS("avecGroupe", b.dataset.groupe); garderPosition(stockPage); }));
+    app.querySelectorAll("[data-groupe]").forEach((b) => (b.onclick = () => { ecrireS("avecGroupe", b.dataset.groupe); choixAffiche = null; garderPosition(stockPage); }));
+    app.querySelectorAll("[data-autre-idee]").forEach((b) => (b.onclick = () => { choixSuivant = true; garderPosition(stockPage); const n = app.querySelector("[data-autre-idee]"); if (n) n.focus({ preventScroll: true }); }));
     app.querySelectorAll("[data-scan]").forEach((b) => (b.onclick = scannerProduit));
     app.querySelectorAll("[data-main]").forEach((b) => (b.onclick = () => feuilleProduit({})));
     brancherManque();
@@ -2334,16 +2349,22 @@
   function vueFaire(st) {
     if (!st.length) return `<section class="bloc"><p class="aide">Ton stock est vide : ajoute quelques produits et les recettes arrivent ici.</p><button class="gros-bouton" data-vue="ai">📦 Dire ce que j'ai</button></section>`;
     const groupe = lireS("avecGroupe", new Date().getHours() < 10 ? "petitdej" : "repas"), rs = recettesDuStock(200, groupe);
-    const tout = rs.filter((x) => !x.manque.length), un = rs.filter((x) => x.manque.length === 1), reste = rs.filter((x) => x.manque.length > 1);
+    // Le repas affiché en grand reste le même tant que tu n'appuies pas sur « Autre idée ».
+    let k = Math.max(0, rs.findIndex((x) => x.r.id === choixAffiche));
+    if (choixSuivant && rs.length) k = (k + 1) % rs.length;
+    choixSuivant = false;
+    const choix = rs[k]; choixAffiche = choix ? choix.r.id : null;
+    const autres = rs.filter((x) => x !== choix);
+    const tout = autres.filter((x) => !x.manque.length), un = autres.filter((x) => x.manque.length === 1), reste = autres.filter((x) => x.manque.length > 1);
+    const grille = (titre, l, cl) => (l.length ? `<section class="bloc"><h2${cl ? ` class="${cl}"` : ""}>${titre}</h2><div class="grille-stock">${l.map(carteStock).join("")}</div></section>` : "");
     return `
-      <div class="bloc-sem"><div class="segment" role="group" aria-label="Type de repas">
-        ${[["petitdej", "Petit-déj"], ["repas", "Repas"], ["dessert", "Dessert"]].map(([k, t]) => `<button data-groupe="${k}" class="${groupe === k ? "oui" : ""}" aria-pressed="${groupe === k}">${t}</button>`).join("")}
-      </div></div>
-      ${tout.length ? `<section class="bloc"><h2 class="vert-titre">✓ Tu as tout (${tout.length})</h2>${tout.map(carteStock).join("")}</section>` : ""}
-      ${un.length ? `<section class="bloc"><h2>Il manque 1 ingrédient</h2>${un.slice(0, 8).map(carteStock).join("")}</section>` : ""}
-      ${reste.length ? `<section class="bloc"><h2>Il manque un peu plus</h2>${reste.slice(0, 5).map(carteStock).join("")}</section>` : ""}
-      ${rs.length ? "" : `<section class="bloc"><p class="aide">Pas encore assez de produits pour ce type de repas.</p></section>`}
-      <section class="bloc"><button class="gros-bouton secondaire" data-vue="ai">➕ Ajouter ce que j'ai</button></section>`;
+      <div class="filtres-stock" role="group" aria-label="Type de repas">
+        ${[["petitdej", "Petit-déj"], ["repas", "Repas"], ["dessert", "Dessert"]].map(([c, t]) => `<button data-groupe="${c}" class="${groupe === c ? "oui" : ""}" aria-pressed="${groupe === c}">${t}</button>`).join("")}
+      </div>
+      ${choix ? carteChoix(choix, rs.length > 1) : `<section class="bloc"><p class="aide">Pas encore assez de produits pour ce type de repas.</p><button class="gros-bouton" data-vue="ai">Ajouter des produits</button></section>`}
+      ${grille(`✓ Tu as tout (${tout.length})`, tout, "vert-titre")}
+      ${grille("Il manque 1 ingrédient", un.slice(0, 8))}
+      ${grille("Il manque un peu plus", reste.slice(0, 6))}`;
   }
   function vueAi(st) {
     const s = st.slice().sort((a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : a.nom.localeCompare(b.nom));

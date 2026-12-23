@@ -53,8 +53,12 @@ async function nouvellePage(b, theme) {
   await p.evaluate((st) => localStorage.setItem('stock', JSON.stringify(st)), [{ id: 'a', nom: 'Œufs', n: 6, date: jour(1) }, { id: 'b', nom: 'Lentilles corail', n: 1, date: '' }, { id: 'c', nom: 'Épinards', n: 1, date: '' }, { id: 'd', nom: 'Lait', n: 1, date: jour(-2) }]);
   await p.goto(URL + '#/'); await p.waitForTimeout(300);
   verif(await p.$('.carte-vite') !== null, 'accueil : carte « À finir vite »');
-  await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
-  verif(await p.$('[data-vue="faire"].oui') !== null && await p.$$eval('.carte-stock', (c) => c.length) > 0, 'stock : recettes proposées avec le stock');
+  await p.goto(URL + '#/avec/repas'); await p.waitForTimeout(300);
+  verif(await p.$('#choix-stock a[href$="/1"]') !== null, 'stock : un repas choisi en grand avec « Je cuisine »');
+  const choix1 = await p.$eval('#choix-stock h2', (h) => h.textContent);
+  await p.click('[data-autre-idee]'); await p.waitForTimeout(200);
+  verif(await p.$eval('#choix-stock h2', (h) => h.textContent) !== choix1, '« Autre idée » propose un autre repas');
+  verif(await p.$$eval('.carte-stock', (c) => c.length) > 0, 'stock : recettes proposées avec le stock');
   verif(await p.$('.tabbar a.actif[data-tab="stock"]') !== null, 'onglet « Mon stock » dans la barre du bas');
   // Un appui ajoute vraiment au stock, un deuxième enlève ; un produit daté n'est jamais effacé d'un appui.
   await p.goto(URL + '#/frigo'); await p.waitForTimeout(300);
@@ -80,7 +84,7 @@ async function nouvellePage(b, theme) {
   // Scan simulé : la feuille s'ouvre avec le nom trouvé.
   await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
   await p.evaluate(() => { localStorage.setItem('codes', JSON.stringify({ '3017620422003': 'Pâte à tartiner' })); });
-  await p.click('[data-vue="ai"]'); await p.click('[data-main]'); await p.waitForTimeout(300); await p.fill('#p-nom', 'Farine');
+  await p.goto(URL + '#/frigo'); await p.waitForTimeout(300); await p.click('[data-main]'); await p.waitForTimeout(300); await p.fill('#p-nom', 'Farine');
   verif(await p.$('.feuille') !== null, 'stock : la feuille d\'ajout s\'ouvre');
   await p.click('#p-ok'); await p.waitForTimeout(300);
   // Fin de recette : le stock est décompté une seule fois.
