@@ -1780,6 +1780,12 @@
           <button class="gros-bouton" id="sauver">💾 Sauvegarder mes données</button>
           <label class="gros-bouton secondaire" style="margin-top:12px">📂 Récupérer une sauvegarde<input type="file" id="fichier-sauvegarde" accept="application/json,.json" hidden></label>
         </section>
+        <section class="bloc">
+          <h2>Mise à jour</h2>
+          <p class="aide" id="version-appli">Version installée : …</p>
+          <button class="gros-bouton secondaire" id="maj-forcer">🔄 Mettre à jour maintenant</button>
+          <p class="aide">Tes données (listes, goûts, produits scannés) sont gardées.</p>
+        </section>
         <p class="credits"><a href="#/credits">Crédits photos</a> · Sans pub, sans compte. Tout reste dans ton téléphone.</p>`}`;
       app.querySelectorAll("[data-ici]").forEach((b) => (b.onclick = () => { ici = b.dataset.ici; garderPosition(dessiner); }));
       const mWE = document.getElementById("moinsWE"), pWE = document.getElementById("plusWE");
@@ -1815,6 +1821,8 @@
           appliquerTheme(); garderPosition(dessiner);
         }));
         document.getElementById("sauver").onclick = sauvegarder;
+        const bMaj = document.getElementById("maj-forcer"); if (bMaj) bMaj.onclick = () => window.forcerMiseAJour && window.forcerMiseAJour(bMaj);
+        if (window.caches) caches.keys().then((k) => { const v = k.map((x) => (x.match(/^cuisine-v(\d+)$/) || [])[1]).filter(Boolean).sort((a, b) => b - a)[0]; const el = document.getElementById("version-appli"); if (el && v) el.textContent = "Version installée : " + v; }).catch(() => {});
         document.getElementById("fichier-sauvegarde").onchange = (ev) => { const f = ev.target.files[0]; if (f) restaurer(f); ev.target.value = ""; };
         document.getElementById("tout-telecharger").onclick = toutTelecharger;
         majPhotos();
@@ -2751,16 +2759,18 @@
     } catch (e) {}
   }, 4000);
 
-  // Mise à jour automatique : à chaque ouverture, on regarde s'il y a une nouvelle version ;
-  // si oui, elle s'installe et l'appli se recharge toute seule.
+  // Mise à jour automatique : à chaque ouverture, on regarde s'il y a une nouvelle version.
+  // Si elle arrive dans les premières secondes (tu viens d'ouvrir l'appli), on recharge tout de suite ;
+  // sinon, au moment où tu quittes l'appli, pour ne pas te couper en pleine recette.
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     const dejaControle = !!navigator.serviceWorker.controller;
+    const ouverture = Date.now();
     let recharge = false;
-    // La nouvelle version s'applique sans gêner : tout de suite si l'appli est en arrière-plan, sinon quand tu la quittes.
-    const recharger = () => { if (recharge) return; recharge = true; location.reload(); };
+    const recharger = () => { if (recharge) return; recharge = true; ecrireS("majFaite", 1); location.reload(); };
+    if (lireS("majFaite", 0)) { sessionStorage.removeItem("majFaite"); setTimeout(() => toast("Appli mise à jour ✓", 2500), 600); }
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!dejaControle) return;
-      if (document.visibilityState === "hidden") recharger();
+      if (document.visibilityState === "hidden" || Date.now() - ouverture < 15000 || window.majDemandee) recharger();
       else document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") recharger(); });
     });
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
@@ -2769,5 +2779,21 @@
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifier(); });
       setInterval(verifier, 30 * 60000);
     }).catch(() => {});
+    // Bouton « Mettre à jour maintenant » : cherche la nouvelle version ; si rien ne vient,
+    // on vide les fichiers de l'appli (pas tes données ni les photos) et on recharge depuis Internet.
+    window.forcerMiseAJour = async (bouton) => {
+      if (!navigator.onLine) { toast("Il faut Internet pour mettre à jour", 3000); return; }
+      window.majDemandee = true; if (bouton) { bouton.disabled = true; bouton.textContent = "⏳ Je cherche…"; }
+      try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+      await new Promise((r) => setTimeout(r, 4000));
+      if (recharge) return;
+      try {
+        const cles = await caches.keys();
+        await Promise.all(cles.filter((k) => k.startsWith("cuisine-") && !k.startsWith("cuisine-photos")).map((k) => caches.delete(k)));
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.filter((r) => new URL(r.scope).pathname === new URL("./", location.href).pathname).map((r) => r.unregister()));
+      } catch (e) {}
+      recharger();
+    };
   }
 })();
