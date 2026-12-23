@@ -34,6 +34,28 @@
   const ecrire = (cle, v) => localStorage.setItem(cle, JSON.stringify(v));
   const lireS = (cle, defaut) => { try { const v = JSON.parse(sessionStorage.getItem(cle)); return v == null ? defaut : v; } catch (e) { return defaut; } };
   const ecrireS = (cle, v) => sessionStorage.setItem(cle, JSON.stringify(v));
+  // Un seul nom par produit en magasin : sinon la liste de courses a des doublons (tortillas de blé / wraps…).
+  // Le nom affiché dans la recette ne change pas, seul le nom d'achat est mis d'accord.
+  const MEME_ACHAT = {
+    "emmental rape": "fromage râpé", "mozzarella rapee": "fromage râpé", "cheddar en tranche": "fromage en tranches",
+    "tortillas de ble": "tortillas (wraps)", "lait de coco (petite brique)": "lait de coco", "lait de coco leger": "lait de coco",
+    "petite boite de thon au naturel": "thon au naturel (boîte)", "tranches de jambon": "jambon", "saumon fume (tranches)": "saumon fumé",
+    "oignon rouge": "oignons", "oignon": "oignons", "poivrons rouge": "poivrons", "noix": "cerneaux de noix", "fromage de chevre": "bûche de chèvre",
+    "creme liquide entiere": "crème liquide", "creme fraiche": "crème fraîche légère", "pate a pizza en rouleau": "pâte à pizza",
+    "boeuf hache 5 %": "bœuf haché", "sauce tomate (bocal)": "coulis de tomate", "corn flakes nature": "corn flakes",
+  };
+  const cleAchat = (nom) => norm(nom).replace(/s$/, "");
+  const memeAchat = (nom) => MEME_ACHAT[cleAchat(nom)] || nom;
+  R.forEach((r) => r.ingredients.forEach((i) => { if (i.rayon !== "placard" && MEME_ACHAT[cleAchat(i.achat || i.nom)]) i.achat = memeAchat(i.achat || i.nom); }));
+  // Les listes déjà commencées gardent leurs coches.
+  (() => {
+    const p = lire("plans", {}); let change = false;
+    Object.values(p).forEach((pl) => ["coches", "jaiDeja", "forcer", "subst", "ranges"].forEach((k) => Object.keys((pl && pl[k]) || {}).forEach((c) => {
+      const j = c.lastIndexOf("|"), n = j > 0 && MEME_ACHAT[c.slice(0, j)]; if (!n) return;
+      const nv = cleAchat(n) + c.slice(j); if (nv !== c) { if (pl[k][nv] == null) pl[k][nv] = pl[k][c]; delete pl[k][c]; change = true; }
+    })));
+    if (change) ecrire("plans", p);
+  })();
   const parId = (id) => R.find((r) => r.id === id);
   function garderPosition(f) { const y = scrollY; f(); scrollTo(0, y); }
 
@@ -1125,6 +1147,14 @@
     else l = l.filter((r) => !r.plaisir);
     return filtreRegime(l, 10);
   }
+  // Ce que la semaine oblige déjà à acheter : un repas qui s'en ressert ne rallonge pas la liste.
+  const aAcheterPour = (r) => [...new Set(ingredientsDe(r, false).filter((i) => i.rayon !== "placard" && !ACHAT_BASE.test(norm(i.achat || i.nom))).map((i) => cleAchat(i.achat || i.nom)))];
+  const ACHAT_BASE = /^(beurre|ail|citrons?|oignons?|oeufs|lait|sucre|cube|bouillon|levure|maizena|chapelure)\b/;
+  function achatsDuPlan(plan, date, slot) {
+    const a = new Set();
+    ((plan && plan.jours) || []).forEach((j) => SLOTS.forEach((s) => { const m = j.repas[s.id], r = m && m.id && !(j.date === date && s.id === slot) && parId(m.id); if (r) aAcheterPour(r).forEach((n) => a.add(n)); }));
+    return a;
+  }
   function choisirRepas(slot, date, utilises, dejaVu, plan) {
     const we = estWE(date);
     let pool = slot === "matin" ? poolPetitDej() : poolPlats();
@@ -1132,9 +1162,14 @@
     if (!p2.length) p2 = pool.filter((r) => !utilises.has(r.id));
     if (!p2.length) p2 = pool;
     const st = stock().filter((x) => x.n > 0 && (joursRestants(x.date) == null || joursRestants(x.date) >= 0));
+    const achats = achatsDuPlan(plan, date, slot);
+    const auxOeufs = (r) => r.ingredients.some((i) => cleAchat(i.achat || i.nom) === "oeuf"); // varier : pas des œufs à tous les repas
+    const nOeufs = ((plan && plan.jours) || []).reduce((n, j) => n + SLOTS.filter((x) => { const m = j.repas[x.id], y = m && m.id && !m.reste && !(j.date === date && x.id === slot) && parId(m.id); return y && auxOeufs(y); }).length, 0);
     const score = (r) => {
       const a = avisDe(r.id);
       let s = bonusRegime(r) + Math.min(4, bonusStock(r, st)) * 0.8 + Math.random() * 2.5 + (deSaison(r) ? 1 : 0) - (horsSaison(r) ? 1.5 : 0) + a.up * 1.5 - penaliteSimilaire(r) - (dejaVu.has(r.id) ? 2 : 0);
+      s -= aAcheterPour(r).filter((n) => !achats.has(n) && !st.some((x) => cleAchat(x.nom) === n)).length * 1.3;
+      if (auxOeufs(r) && nOeufs >= 5) s -= 2.5;
       if (slot === "matin") s += (cale(r) ? 1.5 : 0) + (r.leger ? 0.5 : 0) + (we && r.duree >= 10 ? 0.5 : 0);
       else {
         s += (r.leger ? 0.8 : 0) + (equilibre(r) ? 0.8 : 0);
@@ -1176,7 +1211,7 @@
   function genererCoupDeMain(plan) {
     const p = poolCoupDeMain();
     const dejaPetitDej = plan.jours.flatMap((j) => (j.repas.matin && parId(j.repas.matin.id) ? ingsCles(parId(j.repas.matin.id)) : []));
-    const fruits = p.fruits.filter((f) => !dejaPetitDej.some((n) => norm(f.nom).startsWith(n)));
+    const fruits = p.fruits.filter((f) => !dejaPetitDej.some((n) => norm(f.nom).startsWith(n) || (/^mandarine/.test(norm(f.nom)) && /^clementine/.test(n))));
     const items = melange(fruits.length >= 2 ? fruits : p.fruits).slice(0, 2).concat(melange(p.legumes).slice(0, 1), melange(p.produits).slice(0, 3));
     return { items, dessert: choisirDessert(plan) };
   }
@@ -1204,12 +1239,19 @@
     if (ancien) ["coches", "ajouts", "extras", "bonus", "refus"].forEach((k) => { if (ancien[k]) plan[k] = ancien[k]; });
     const utilises = new Set();
     const prendre = (slot, date) => { const id = choisirRepas(slot, date, utilises, dejaVu, plan); if (id) utilises.add(id); return id; };
+    // En semaine, 3 petits-déj qui tournent : moins de paquets entamés, et le week-end change.
+    const matins = []; let nMatin = 0;
+    const prendreMatin = (date, we) => {
+      if (we) return prendre("matin", date);
+      if (matins.length < 3) { const id = prendre("matin", date); if (id) matins.push(id); return id; }
+      return matins[nMatin++ % matins.length];
+    };
     for (let i = 0; i < 7; i++) {
       const date = plusJours(lk, i), we = estWE(date), n = we && avecEnfantsWE(lk) ? g.pourWE || 1 : 1;
       if (date < auj) { plan.jours.push({ date, passe: true, repas: {} }); continue; }
       const j = { date, repas: {} };
       plan.jours.push(j);
-      j.repas.matin = { id: prendre("matin", date), n };
+      j.repas.matin = { id: prendreMatin(date, we), n };
       if (type === "moi") {
         const hier = plan.jours[i - 1];
         const rh = hier && !hier.passe && !estWE(hier.date) && hier.repas.soir ? parId(hier.repas.soir.id) : null;
@@ -1294,9 +1336,23 @@
   const RAYON = Object.fromEntries(RAYONS.map((r) => [r.id, r]));
   // La semaine dont on fait les courses : le dimanche, on prépare déjà la suivante.
   const lundiCourses = () => lireS("semaineCourses", new Date().getDay() === (jourChange() + 6) % 7 ? "prochaine" : "cette") === "prochaine" ? lundiProchaine() : lundiCette();
+  // « Si tu achètes déjà… » : le produit express n'a pas besoin de sa propre ligne.
+  const SI_DEJA = [
+    { de: /^riz cuit en sachet/, vers: "riz", q: 60, u: "g" },
+    { de: /^carottes rapees/, vers: "carottes", q: 1, u: "" },
+    { de: /^epinards frais/, vers: "épinards surgelés", si: /surgel/ },
+  ];
   function listeDuPlan(plan) {
     const lignes = {};
-    const ajouter = (r, facteur, avecAlcool, src) => ingredientsDe(r, avecAlcool).forEach((i) => {
+    const prevues = new Set();
+    plan.jours.forEach((j) => SLOTS.forEach((s) => { const m = j.repas[s.id], r = m && m.id && !m.reste && parId(m.id); if (r) r.ingredients.forEach((i) => prevues.add(cleAchat(i.achat || i.nom))); }));
+    const regrouper = (i) => {
+      const n = norm(i.achat || i.nom), x = SI_DEJA.find((y) => y.de.test(n) && prevues.has(cleAchat(y.vers)) && (!y.si || y.si.test(norm(i.nom))));
+      if (!x) return i;
+      const v = R.flatMap((r) => r.ingredients).find((y) => cleAchat(y.achat || y.nom) === cleAchat(x.vers));
+      return { ...i, nom: x.vers, achat: x.vers, rayon: v ? v.rayon : i.rayon, produit: v ? v.produit : i.produit, q: x.q ? i.q * x.q : i.q, u: x.q ? x.u : i.u };
+    };
+    const ajouter = (r, facteur, avecAlcool, src) => ingredientsDe(r, avecAlcool).map(regrouper).forEach((i) => {
       let cle, l;
       if (i.rayon === "placard") { cle = "placard|" + norm(i.achat || i.nom); l = lignes[cle] = lignes[cle] || { cle, nom: i.achat || i.nom, q: 0, u: "", rayon: "placard", sources: [] }; }
       else {
@@ -1339,6 +1395,8 @@
       l.sources.forEach((s) => premier.sources.push(s));
       delete lignes[l.cle];
     });
+    // Coup de main : pas deux fois la même chose (« salade verte » et « salade »).
+    Object.values(lignes).forEach((l) => { if (!l.cdm) return; const k = norm(l.nom).replace(/ \(.*\)$/, "").replace(/ verte$/, "").replace(/s$/, ""); if (Object.values(lignes).some((x) => x !== l && !x.cdm && x.rayon !== "placard" && norm(x.nom).replace(/s$/, "") === k)) delete lignes[l.cle]; });
     Object.values(lignes).forEach(enMagasin);
     return Object.values(lignes);
   }

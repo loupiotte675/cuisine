@@ -21,6 +21,7 @@ Tout ce qui sert souvent est à 2 appuis maximum. Aucun appui long ni geste cach
 ## Courses
 - Lidl | Leclerc toujours visibles en haut (la liste reste la même, seul l'ordre des rayons change)
 - Cette semaine / Semaine prochaine
+- Liste courte : un seul nom par produit (`MEME_ACHAT` dans app.js), les repas de la semaine se partagent les ingrédients, 3 petits-déj qui tournent en semaine
 - 📷 Scanner un produit (coche l'article, ou propose de l'ajouter à la liste ou à « ce que j'ai chez moi »)
 - Liste par rayon, quantités d'achat, rayons repliables avec compteur, articles cochés en bas
 - Sous chaque article : ✓ J'ai déjà · ⇄ Remplacer (· ✕ Retirer pour un ajout à la main)
