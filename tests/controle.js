@@ -9,7 +9,7 @@ const axeSrc = axeChemin ? fs.readFileSync(axeChemin, 'utf8') : null;
 const erreurs = [];
 const verif = (ok, msg) => { if (!ok) erreurs.push(msg); console.log((ok ? '  ok  ' : '  ÉCHEC  ') + msg); };
 const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-const ECRANS = ['', 'semaine', 'courses', 'courses/magasin', 'plus', 'reglages', 'saison', 'recettes', 'c/fetes', 'c/cocktail', 'c/flemme', 'c/plat', 'frigo', 'legumes', 'cuissons', 'legumes/epinards', 'surgele-congele', 'favoris', 'recherche', 'credits', 'courses/flemme', 'courses/frigo', 'courses/saison', 'stock', 'avec', 'r/dhal-lentilles', 'r/dhal-lentilles/1', 'r/mojito'];
+const ECRANS = ['', 'semaine', 'courses', 'courses/magasin', 'plus', 'reglages', 'saison', 'recettes', 'c/fetes', 'c/cocktail', 'c/flemme', 'c/plat', 'frigo', 'legumes', 'cuissons', 'legumes/epinards', 'surgele-congele', 'favoris', 'recherche', 'credits', 'r/pates-tomate-carotte', 'r/parmentier-thon', 'courses/flemme', 'courses/frigo', 'courses/saison', 'stock', 'avec', 'r/dhal-lentilles', 'r/dhal-lentilles/1', 'r/mojito'];
 
 async function nouvellePage(b, theme) {
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, colorScheme: theme, serviceWorkers: 'block' });
@@ -71,6 +71,24 @@ async function nouvellePage(b, theme) {
   await p.click('[data-rapide="œufs"]'); await p.waitForTimeout(200);
   verif(await p.$('.feuille #p-retirer') !== null && (await noms()).includes('Œufs'), 'œufs datés : la fiche s\'ouvre, rien n\'est effacé');
   await p.click('#p-annuler'); await p.waitForTimeout(200);
+  // Noms d'emballage reconnus, plats préparés ignorés, « Voir plus », loupes.
+  const stockTest = (l) => p.evaluate((noms) => { localStorage.setItem('stock', JSON.stringify(noms.map((nom, i) => ({ id: 't' + i, nom, n: 1, date: '' })))); sessionStorage.setItem('avecGroupe', '"repas"'); sessionStorage.setItem('stockVue', '"faire"'); }, l);
+  const titres = () => p.$$eval('#choix-stock.tout h2, .carte-stock', (c) => c.filter((x) => x.tagName === 'H2' || x.querySelector('.tu-as-tout')).map((x) => (x.querySelector('strong') || x).textContent));
+  const stockAvant = await p.evaluate(() => localStorage.getItem('stock'));
+  await stockTest(['Coquillettes Barilla', 'Thon entier albacore', 'Tomates pelées', 'Emmental râpé Président', 'Œufs plein air', 'Jambon supérieur', 'Riz basmati', 'Haricots verts extra-fins', 'Carottes', 'Crème fraîche entière']);
+  await p.goto(URL + '#/stock'); await p.reload(); await p.waitForTimeout(300);
+  const faisables = await titres();
+  verif(faisables.length >= 10 && faisables.includes('Pâtes thon-tomate'), `stock : noms d'emballage reconnus (${faisables.length} repas faisables)`);
+  const nbCartes = await p.$$eval('.carte-stock', (c) => c.length); await p.click('[data-voir-plus="un"]'); await p.waitForTimeout(200);
+  verif(await p.$$eval('.carte-stock', (c) => c.length) > nbCartes, 'stock : « Voir plus » montre plus de recettes');
+  await p.click('.tete-stock .loupe-haut'); await p.waitForTimeout(200);
+  verif(await p.$('#q') !== null && await p.$('.entete a[href="#/stock"]') !== null, 'loupe de Mon stock : recherche, avec retour au stock');
+  await stockTest(['Pizza jambon fromage', 'Pâté de campagne', 'Purée de carottes', 'Crème dessert vanille']);
+  await p.goto(URL + '#/stock'); await p.reload(); await p.waitForTimeout(300);
+  verif((await titres()).length === 0, 'stock : les plats préparés ne comptent pas comme des ingrédients');
+  await p.goto(URL + '#/'); await p.waitForTimeout(300);
+  verif(await p.$('.accueil-entete .loupe-haut') !== null, 'accueil : loupe en haut');
+  await p.evaluate((s) => localStorage.setItem('stock', s), stockAvant);
   // Accueil : les recettes faisables sont en haut, visibles sans défiler ; stock vide = invitation à le remplir.
   await p.goto(URL + '#/'); await p.waitForTimeout(300);
   verif(await p.$eval('.bloc-faisable', (b) => b.getBoundingClientRect().top) < 300, 'accueil : « Tu peux faire » tout en haut');

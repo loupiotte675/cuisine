@@ -3,6 +3,7 @@
 Tout ce qui sert souvent est à 2 appuis maximum. Aucun appui long ni geste caché.
 
 ## Aujourd'hui
+- 🔍 Chercher (en haut à droite) : chercher une recette ou un ingrédient
 - Tout en haut : « Tu peux faire N repas maintenant » (recettes faisables avec ton stock), ou « Remplir mon stock » s'il est vide
 - Repas du jour (matin, midi, soir) avec photo, et ce qu'il manque
 - Bouton ⋯ de chaque repas : 🔄 Changer · 😣 Pas réussi · 👎 J'aime pas
@@ -16,6 +17,9 @@ Tout ce qui sert souvent est à 2 appuis maximum. Aucun appui long ni geste cach
 
 ## Mon stock (une seule page, remplace Mon frigo, Ce que j'ai chez moi et Avec ce que tu as)
 - Je mange quoi ? : Petit-déj / Repas / Dessert, un repas choisi en grand (« Je cuisine » ou « Autre idée »), puis les autres en grille ; « + poireau » met l'ingrédient dans la liste de courses
+- 🔍 en haut : chercher une recette
+- Noms d'emballage reconnus (« Coquillettes Barilla » = pâtes) : `TYPES_PRODUITS` ; plats préparés ignorés : `TOUT_FAIT` ; légumes échangeables : `ECHANGES` (app.js)
+- « Voir N de plus » montre toutes les recettes
 - Mes produits (bouton en haut à droite) : scanner, ajouter à la main, ajouter en un appui, quantités, dates, à finir vite
 
 ## Courses

@@ -539,7 +539,8 @@
 
   /* ================= Recherche ================= */
   function recherche() {
-    const etat = lireS("recherche", { q: "", coll: "" });
+    const etat = lireS("recherche", { q: "", coll: "" }), venu = sessionStorage.getItem("retour");
+    if (venu && venu !== "#/recherche" && !venu.startsWith("#/r/")) ecrireS("rechercheDe", ["#/", "#/stock"].includes(venu) ? venu : "#/recettes");
     function resultats() {
       const mots = norm(etat.q).split(/\s+/).filter(Boolean);
       let l = R.filter((r) => (etat.coll ? COLL[etat.coll].test(r) : r.categorie !== "bebe"));
@@ -557,7 +558,7 @@
         ${l.length ? l.map((r) => ligneRecette(r)).join("") : vide("Rien trouvé. Essaie un autre mot, ou enlève un filtre.")}`;
     }
     app.innerHTML = `
-      ${entete("Rechercher", "", "#/recettes")}
+      ${entete("Rechercher", "", lireS("rechercheDe", "#/recettes"))}
       <div class="champ-recherche">${ICONE_LOUPE}<input id="q" type="search" placeholder="Pâtes, poulet, chocolat…" value="${esc(etat.q)}" autocomplete="off" enterkeyhint="search"></div>
       <div class="filtres colls">
         ${COLLECTIONS.map((c) => `<button class="puce ${etat.coll === c.id ? "oui" : ""}" data-coll="${c.id}">${etat.coll === c.id ? "✓ " : ""}${c.titre}</button>`).join("")}
@@ -1569,6 +1570,7 @@
           <p class="date-du-jour">${maj(JOURS[d.getDay()])} ${d.getDate()} ${MOIS[d.getMonth()]}</p>
           <h1>${salutation()} !</h1>
         </div>
+        <a class="loupe-haut" href="#/recherche">${ICONE_LOUPE}<span>Chercher</span></a>
       </header>
       ${(() => { const e = enCours(), r = e && parId(e.id); return r ? `<section class="bloc"><a class="carte-reprendre" href="#/r/${r.id}/${e.n}"><span aria-hidden="true">👩‍🍳</span><span><strong>Reprendre à l'étape ${e.n}/${r.etapes.length}</strong><small>${esc(r.titre)}</small></span>${ICONE_CHEVRON}</a></section>` : ""; })()}
       ${blocFaisable(h)}
@@ -2085,7 +2087,7 @@
   // Un article de la liste est en stock si tous ses mots importants sont dans le nom d'un produit du stock.
   function enStock(l) {
     const m = mots(l.nom); if (!m.length) return null;
-    return stock().find((s) => s.n > 0 && (joursRestants(s.date) == null || joursRestants(s.date) >= 0) && m.every((w) => mots(s.nom).includes(w))) || null;
+    return stock().find((s) => s.n > 0 && (joursRestants(s.date) == null || joursRestants(s.date) >= 0) && !toutFait(s.nom, l.nom) && (memeType(l.nom, s.nom) || (memeType(l.nom, s.nom) === null && m.every((w) => mots(s.nom).includes(w))))) || null;
   }
   // Tri de la liste pour le magasin choisi : à acheter, déjà en stock, plutôt dans l'autre magasin, chez toi.
   function trierListe(pl) {
@@ -2115,7 +2117,81 @@
   // Noms composés : « pomme de terre » n'est pas une pomme, « lait de coco » n'est pas du lait.
   const COMPOSES = ["pomme de terre", "patate douce", "lait de coco", "beurre de cacahuete", "fromage blanc", "fromage frais", "pate feuilletee", "pate brisee", "pate a pizza", "pate sablee", "pate a tartiner", "sucre glace", "haricots verts", "haricots rouges", "haricots blancs", "petits pois", "pois chiches", "creme de cassis", "jus d", "sauce soja", "noix de coco", "chocolat blanc"];
   const composeDe = (t) => COMPOSES.find((c) => norm(t).replace(/s\b/g, "").includes(c.replace(/s\b/g, ""))) || null;
+  /* Reconnaître un produit même avec un nom d'emballage : « Coquillettes Barilla » = pâtes. Le premier type trouvé gagne. */
+  const TYPES_PRODUITS = [
+    ["pané", /\bpanee?s?\b|nuggets|cordons? bleus?/],
+    ["cacahuète", /cacahu/],
+    ["haricots verts", /haricots? (verts?|beurre|plats?|extra)/],
+    ["petits pois", /petits? pois/], ["pois chiches", /pois chiche/],
+    ["haricots rouges", /haricots? rouges?/], ["haricots blancs", /haricots? blancs?|flageolet|haricots? coco/],
+    ["lentilles corail", /lentilles? corail/], ["lentilles", /lentille/],
+    ["nouilles", /nouille|\bramen\b|\budon\b|\bsoba\b/],
+    ["pâtes", /\bpates\b(?! (a |feuil|bris|sabl|d'am|de fruit|de foie|en croute))|coquillette|macaroni|spaghett|\bpenne|fusilli|farfalle|tagliatelle|linguin|torsade|rigatoni|vermicelle|conchiglie|serpentini/],
+    ["pâté", /\bpates? (de|en) /],
+    ["riz à risotto", /risotto|arborio/], ["riz", /\briz\b(?! au lait)/],
+    ["semoule", /semoule|couscous/], ["gnocchis", /gnocchi/],
+    ["pommes de terre", /pommes? de terre|\bpdt\b|grenaille/], ["patate douce", /patates? douces?/],
+    ["thon", /\bthon\b/], ["saumon fumé", /saumon fume/], ["saumon", /saumon/],
+    ["poisson blanc", /poisson blanc|cabillaud|\bcolin\b|merlu|\blieu\b|eglefin|merlan|limande/],
+    ["œufs", /\boeufs?\b/],
+    ["cuisse de poulet", /(cuisse|pilon).*(poulet|dinde)|poulet entier/],
+    ["poulet", /poulet|dinde/],
+    ["bœuf haché", /steaks? hache|(viande|boeuf).*hache/],
+    ["lardons", /lardon|allumettes? (fume|de porc)|bacon|poitrine fumee/],
+    ["jambon", /jambon/],
+    ["fromage frais", /fromage frais|\b(saint|st) moret|philadelphia|\bkiri\b|boursin/],
+    ["fromage blanc", /fromage blanc|\bskyr\b|faisselle/],
+    ["parmesan", /parmesan|parmigiano|grana padano/],
+    ["mozzarella", /mozzarella/], ["cheddar", /cheddar/],
+    ["fromage râpé", /fromages?.* rapee?s?|emmental|gruyere|\bcomte\b/],
+    ["yaourt", /ya?ou?rte?s?\b|yogh?ourts?/],
+    ["lait de coco", /(lait|creme) de coco/],
+    ["beurre", /\bbeurre\b/],
+    ["tomates en boîte", /tomates? (concass|pelee|en boite|cubes)|pulpe|passata|polpa|(coulis|puree|sauce).*tomate/],
+    ["tomates cerises", /tomates? cerises?/], ["tomates", /\btomates?\b/],
+    ["maïs", /\bmais\b/],
+    ["carottes râpées", /carottes? rapee/], ["carottes", /carotte/],
+    ["légumes mélangés", /poelee|(legumes|melange|mix).*(wok|surgele|soleil|grille|printan|campagn|mediterr|ratatouille)|macedoine|jardiniere/],
+    ["épinards", /epinard/], ["brocoli", /brocoli/], ["courgettes", /courgette/], ["poireaux", /poireau/],
+    ["poivrons", /poivron/], ["champignons", /champignon/], ["chou-fleur", /chou.?fleur/], ["aubergine", /aubergine/],
+    ["oignon", /oignon/], ["échalote", /echalote/],
+    ["tortillas", /tortilla|\bwraps?\b/],
+    ["pain de mie", /pain de mie|toasts?\b/], ["pain à burger", /(pain|buns?).*burger|^buns?\b/],
+    ["pain", /\bpain\b(?! (d'epice|au|aux))|baguette/],
+    ["crème", /\bcreme\b/],
+    ["lait", /\blait\b(?! (concentre|de |d'))/],
+  ];
+  // Ce qui dépanne pour un ingrédient (dans ce sens seulement : des carottes se râpent, l'inverse non).
+  const ACCEPTE = { "carottes râpées": ["carottes"], "riz": ["riz à risotto"], "lait": [], "fromage râpé": ["parmesan"], "tomates cerises": ["tomates"] };
+  // Plats préparés, biscuits, desserts : leur nom contient un ingrédient, mais ce n'est pas cet ingrédient.
+  const TOUT_FAIT = /pizza|purees? (?!de tomate)|chips|gateau|biscuit|petits? beurre|soupe|veloute|quiche|lasagne|hachis|cassoulet|raviolis?|sandwich|salade (de|d'|nicoise|piemont)|saveur|gout |arome|bonbon|glace|brioche|cereale|crackers?|tortilla chips|creme (dessert|brulee|de cassis|de marron|solaire)|mousse|liegeois|riz au lait|semoule au lait|(yaourt|fromage blanc|skyr).*(vanille|fraise|fruit|framboise|peche|abricot|coco|citron|cafe|chocolat|miel)|pour (chien|chat)/;
+  const typesMemo = {};
+  const typeDe = (nom) => { const t = norm(nom); if (!(t in typesMemo)) { const f = TYPES_PRODUITS.find(([, re]) => re.test(t)); typesMemo[t] = f ? f[0] : null; } return typesMemo[t]; };
+  const toutFait = (produit, ing) => { const m = norm(produit).match(TOUT_FAIT); return !!m && !norm(ing).includes(m[0].trim()); };
+  // true / false quand les deux noms sont connus, null quand il faut comparer les mots.
+  function memeType(ing, produit) {
+    const a = typeDe(ing), b = typeDe(produit);
+    if (!a || !b) return null;
+    return a === b || (ACCEPTE[a] || []).includes(b);
+  }
+  // Légumes qui se remplacent bien à la poêle, au four ou dans des pâtes.
+  const ECHANGES = [
+    ["brocoli", "haricots verts", "petits pois", "chou-fleur", "courgettes", "épinards", "légumes mélangés"],
+    ["courgettes", "poireaux", "champignons", "poivrons", "aubergine", "épinards", "légumes mélangés"],
+    ["carottes", "patate douce", "légumes mélangés"],
+  ];
+  const PAS_ECHANGE = /ramen|soupe|veloute|puree|farci|gaspacho|ratatouille|salade|vinaigrette|burger/;
+  function legumeRemplacant(ing, r, st) {
+    const a = typeDe(ing.nom); if (!a || r.categorie !== "plat" || PAS_ECHANGE.test(norm(r.titre))) return null;
+    const permis = ECHANGES.filter((g) => g.includes(a)).flat();
+    return st.find((p) => permis.includes(typeDe(p.nom)) && !toutFait(p.nom, ing.nom)) || null;
+  }
+  // Donnent du goût, mais le plat marche aussi sans (sauf si c'est le nom du plat).
+  const SANS_OK = ["oignon", "échalote"], SANS_OK_MOTS = /\bail\b|bouillon/;
   function produitPour(ing, st) {
+    const nomIng = ing.nom + " " + (ing.achat || ""), sain = st.filter((x) => !toutFait(x.nom, nomIng));
+    const exact = sain.find((x) => memeType(ing.nom, x.nom)); if (exact) return exact;
+    st = sain.filter((x) => memeType(ing.nom, x.nom) === null);
     const mi = mots(ing.nom + " " + (ing.achat || "")); if (!mi.length) return null;
     const m0 = mots(ing.nom)[0] || mi[0], ci = composeDe(ing.nom + " " + (ing.achat || ""));
     return st.find((x) => { const ms = mots(x.nom); return ms.length && composeDe(x.nom) === ci && (ms.includes(m0) || ms.every((w) => mi.includes(w))); }) || null;
@@ -2141,7 +2217,7 @@
   const familleDe = (nom) => { const t = norm(nom); if (/cacahuete|tartiner|pate (a|feuilletee|brisee|sablee)|coco/.test(t)) return null; const f = FAMILLES.find(([, re]) => re.test(t)); return f ? f[0] : null; };
   // Pour une recette : ce que tu as, ce qui peut être remplacé par ce que tu as, ce qui manque vraiment.
   function besoinsRecette(r, st, coches) {
-    const res = { ok: [], subs: [], manque: [], vite: 0 };
+    const res = { ok: [], subs: [], sans: [], manque: [], vite: 0 };
     ingredientsDe(r, false).forEach((i) => {
       if (i.rayon === "placard") return;
       const cle = norm(i.achat || i.nom).replace(/s$/, "") + "|" + (i.u || "").replace(/s$/, "");
@@ -2151,11 +2227,15 @@
       // L'ingrédient qui donne son nom au plat ne se remplace pas (pas de riz cantonais sans riz).
       const vedette = /féculent|poisson|volaille|légume|légumineuse|jambon|fromage/.test(fam || "") && mots(i.nom).some((w) => new RegExp("\\b" + w + "[sx]?\\b").test(norm(r.titre)));
       // Une tartiflette sans reblochon ou une raclette sans raclette, ce n'est plus le même plat.
-      const y = fam && !vedette && !/reblochon|raclette/.test(norm(i.nom)) && st.find((p) => familleDe(p.nom) === fam);
+      const y = fam && !vedette && !/reblochon|raclette/.test(norm(i.nom)) && st.find((p) => familleDe(p.nom) === fam && !toutFait(p.nom, i.nom)) || legumeRemplacant(i, r, st);
       if (y) { res.subs.push({ i, par: y }); if (urgent(y)) res.vite++; return; }
       if (FACULTATIF.test(norm(i.nom))) return;
+      if ((SANS_OK.includes(typeDe(i.nom)) || SANS_OK_MOTS.test(norm(i.nom))) && !mots(i.nom).some((w) => norm(r.titre).includes(w))) { res.sans.push(i); return; }
       res.manque.push(i);
     });
+    // Un seul ingrédient du titre peut être échangé : au-delà, ce n'est plus la même recette.
+    const duTitre = res.subs.filter((s) => mots(s.i.nom).some((w) => norm(r.titre).includes(w))).slice(1);
+    if (duTitre.length) { res.subs = res.subs.filter((s) => !duTitre.includes(s)); res.manque.push(...duTitre.map((s) => s.i)); }
     return res;
   }
   // Recettes faisables avec le stock : celles qui utilisent le plus de produits (et d'abord ceux à finir vite).
@@ -2166,11 +2246,12 @@
     const cats = groupe ? GROUPES_STOCK[groupe] : null;
     const vege = regimes().vege;
     return R.filter((r) => r.categorie !== "bebe" && r.categorie !== "cocktail" && !r.fete && !exclue(r) && (!vege || estVege(r)) && (!cats || cats.includes(r.categorie))).map((r) => {
-      const { ok, subs, manque, vite } = besoinsRecette(r, st);
-      return { r, ok, subs, manque, vite, score: ok.length * 2 + subs.length * 0.3 + vite * 3 - manque.length * 1.2 - (sucree(r) ? 1 : 0) + bonusRegime(r) * 0.5 };
+      const { ok, subs, sans, manque, vite } = besoinsRecette(r, st);
+      return { r, ok, subs, sans, manque, vite, score: ok.length * 2 + subs.length * 0.3 + vite * 3 - manque.length * 1.2 - sans.length * 0.2 - (sucree(r) ? 1 : 0) + bonusRegime(r) * 0.5 };
     }).filter((x) => x.ok.length + x.subs.length > 0 && (x.manque.length <= 1 || x.ok.length + x.subs.length >= x.manque.length))
       // D'abord « Tu as tout », puis « il manque 1 ingrédient », puis le reste.
-      .sort((a, b) => Math.min(a.manque.length, 2) - Math.min(b.manque.length, 2) || b.score - a.score).slice(0, max || 8);
+      // et, à égalité, les vraies recettes avant celles avec un échange.
+      .sort((a, b) => Math.min(a.manque.length, 2) - Math.min(b.manque.length, 2) || Math.min(a.subs.length, 1) - Math.min(b.subs.length, 1) - (a.vite - b.vite) || b.score - a.score).slice(0, max || 8);
   }
   // Boutons « + poireau » : un appui met l'ingrédient dans la liste de courses.
   function boutonsManque(x, max) {
@@ -2178,7 +2259,12 @@
     const dejaListe = (i) => (liste.ajouts || []).some((a) => norm(a.nom) === norm(i.achat || i.nom));
     return x.manque.slice(0, max).map((i) => { const n = i.achat || i.nom, d = dejaListe(i); return `<button class="ajout-manque ${d ? "fait" : ""}" data-manque="${esc(n)}|${esc(i.rayon || "divers")}" ${d ? "disabled" : ""} aria-label="Ajouter ${esc(n)} à ma liste de courses"><b>${d ? "✓" : "+"}</b> ${esc(n)}</button>`; }).join("") + (x.manque.length > max ? `<span>et ${x.manque.length - max} de plus</span>` : "");
   }
-  const texteSubs = (x) => ((x.subs || []).length ? `<p class="remplace">🔄 ${x.subs.slice(0, 2).map((y) => `${esc(maj(y.par.nom))} à la place de ${esc(y.i.nom.replace(/\s*\(.*?\)/, ""))}`).join(" · ")}</p>` : "");
+  const nomCourt = (i) => i.nom.replace(/\s*\(.*?\)/g, "");
+  const texteSubs = (x) => {
+    const l = (x.subs || []).slice(0, 2).map((y) => `${esc(maj(y.par.nom))} à la place de ${esc(nomCourt(y.i))}`);
+    const s = (x.sans || []).map((i) => { const n = norm(i.nom); return /\bail\b/.test(n) ? "ail" : /bouillon/.test(n) ? "bouillon" : esc(nomCourt(i)); });
+    return (l.length ? `<p class="remplace">🔄 ${l.join(" · ")}</p>` : "") + (s.length ? `<p class="remplace">Sans ${s.join(" ni ")}, ça marche aussi</p>` : "");
+  };
   // Une recette en petite carte, deux par ligne.
   function carteStock(x) {
     const r = x.r;
@@ -2186,7 +2272,7 @@
       <a href="#/r/${r.id}"><img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">
         <strong>${esc(r.titre)}</strong><small>${fmtDuree(r.duree)}${x.vite ? " · ⏰ à finir" : ""}</small></a>
       ${texteSubs(x)}
-      ${x.manque.length ? `<div class="manque">${boutonsManque(x, 2)}</div>` : `<p class="tu-as-tout">✓ Tu as tout</p>`}
+      ${x.manque.length ? `<div class="manque">${boutonsManque(x, 2)}</div>` : `<p class="tu-as-tout">✓ ${x.subs.length ? "Tu peux le faire" : "Tu as tout"}</p>`}
     </div>`;
   }
   // Le repas que l'appli choisit : d'abord ce qui est faisable tout de suite. « Autre idée » passe au suivant.
@@ -2196,7 +2282,7 @@
       <a href="#/r/${r.id}"><img src="${r.photo}" alt="" onerror="pasDePhoto(this)" decoding="async">
         <small>Mon choix pour toi · ${fmtDuree(r.duree)}${x.vite ? " · ⏰ à finir" : ""}</small><h2>${esc(r.titre)}</h2></a>
       ${texteSubs(x)}
-      ${x.manque.length ? `<div class="manque"><span>À acheter :</span>${boutonsManque(x, 3)}</div>` : `<p class="tu-as-tout">✓ Tu as tout</p>`}
+      ${x.manque.length ? `<div class="manque"><span>À acheter :</span>${boutonsManque(x, 3)}</div>` : `<p class="tu-as-tout">✓ ${x.subs.length ? "Tu peux le faire" : "Tu as tout"}</p>`}
       <div class="choix-boutons ${plusieurs ? "" : "seul"}"><a class="gros-bouton" href="#/r/${r.id}/1">Je cuisine</a>${plusieurs ? `<button class="gros-bouton secondaire" data-autre-idee>Autre idée</button>` : ""}</div>
     </section>`;
   }
@@ -2383,10 +2469,12 @@
     ecrireS("stockVue", vue);
     app.innerHTML = `
       <header class="entete tete-stock"><div><h1>${vue === "faire" ? "Je mange quoi ?" : "Mes produits"}</h1>${vue === "ai" ? `<p>${st.length ? `${st.length} produit${st.length > 1 ? "s" : ""} chez toi` : "Dis-moi ce que tu as chez toi"}</p>` : ""}</div>
+        <a class="loupe-haut seule" href="#/recherche" aria-label="Chercher une recette">${ICONE_LOUPE}</a>
         <button data-vue="${vue === "faire" ? "ai" : "faire"}">${vue === "faire" ? "Mes produits" : "‹ Repas"}</button></header>
       ${vue === "faire" ? vueFaire(st) : vueAi(st)}`;
     app.querySelectorAll("[data-vue]").forEach((b) => (b.onclick = () => { ecrireS("stockVue", b.dataset.vue); stockPage(); scrollTo(0, 0); }));
     app.querySelectorAll("[data-groupe]").forEach((b) => (b.onclick = () => { ecrireS("avecGroupe", b.dataset.groupe); choixAffiche = null; garderPosition(stockPage); }));
+    app.querySelectorAll("[data-voir-plus]").forEach((b) => (b.onclick = () => { ecrireS("stockDeplie", lireS("stockDeplie", []).concat(b.dataset.voirPlus)); garderPosition(stockPage); }));
     app.querySelectorAll("[data-autre-idee]").forEach((b) => (b.onclick = () => { choixSuivant = true; garderPosition(stockPage); const n = app.querySelector("[data-autre-idee]"); if (n) n.focus({ preventScroll: true }); }));
     app.querySelectorAll("[data-scan]").forEach((b) => (b.onclick = scannerProduit));
     app.querySelectorAll("[data-main]").forEach((b) => (b.onclick = () => feuilleProduit({})));
@@ -2420,17 +2508,25 @@
     if (choixSuivant && rs.length) k = (k + 1) % rs.length;
     choixSuivant = false;
     const choix = rs[k]; choixAffiche = choix ? choix.r.id : null;
-    const autres = rs.filter((x) => x !== choix);
+    // Deux plats proches partagent parfois la même photo : le deuxième passe plus loin dans la liste.
+    const vues = new Set(choix ? [choix.r.photo] : []), doubles = [], uniques = [];
+    rs.filter((x) => x !== choix).forEach((x) => { (vues.has(x.r.photo) ? doubles : uniques).push(x); vues.add(x.r.photo); });
+    const autres = uniques.concat(doubles);
     const tout = autres.filter((x) => !x.manque.length), un = autres.filter((x) => x.manque.length === 1), reste = autres.filter((x) => x.manque.length > 1);
-    const grille = (titre, l, cl) => (l.length ? `<section class="bloc"><h2${cl ? ` class="${cl}"` : ""}>${titre}</h2><div class="grille-stock">${l.map(carteStock).join("")}</div></section>` : "");
+    const deplie = lireS("stockDeplie", []);
+    const grille = (titre, l, cl, id, max) => {
+      if (!l.length) return "";
+      const vus = max && !deplie.includes(id) ? l.slice(0, max) : l;
+      return `<section class="bloc"><h2${cl ? ` class="${cl}"` : ""}>${titre} (${l.length})</h2><div class="grille-stock">${vus.map(carteStock).join("")}</div>${vus.length < l.length ? `<button class="gros-bouton secondaire voir-plus" data-voir-plus="${id}">Voir ${l.length - vus.length} de plus</button>` : ""}</section>`;
+    };
     return `
       <div class="filtres-stock" role="group" aria-label="Type de repas">
         ${[["petitdej", "Petit-déj"], ["repas", "Repas"], ["dessert", "Dessert"]].map(([c, t]) => `<button data-groupe="${c}" class="${groupe === c ? "oui" : ""}" aria-pressed="${groupe === c}">${t}</button>`).join("")}
       </div>
       ${choix ? carteChoix(choix, rs.length > 1) : `<section class="bloc"><p class="aide">Pas encore assez de produits pour ce type de repas.</p><button class="gros-bouton" data-vue="ai">Ajouter des produits</button></section>`}
-      ${grille(`✓ Tu as tout (${tout.length})`, tout, "vert-titre")}
-      ${grille("Il manque 1 ingrédient", un.slice(0, 8))}
-      ${grille("Il manque un peu plus", reste.slice(0, 6))}`;
+      ${grille("✓ Tu peux les faire", tout, "vert-titre", "tout", 12)}
+      ${grille("Il manque 1 ingrédient", un, "", "un", 8)}
+      ${grille("Il manque un peu plus", reste, "", "reste", 6)}`;
   }
   function vueAi(st) {
     const s = st.slice().sort((a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : a.nom.localeCompare(b.nom));

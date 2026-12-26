@@ -1001,3 +1001,13 @@ details.rayon-bloc[open] { padding-bottom: 8px; }
 .carte-stock .manque { flex-direction: column; align-items: stretch; gap: 6px; margin: 0 8px 10px; font-size: 14px; }
 .carte-stock .ajout-manque { min-height: 48px; padding: 4px 8px; font-size: 15px; line-height: 1.15; }
 .ajout-manque b { margin: 0 2px 0 0; }
+
+/* Loupe en haut d'Aujourd'hui et de Mon stock */
+.accueil-entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.loupe-haut { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 16px; border-radius: 16px; background: var(--surface); color: var(--texte); font-size: 17px; font-weight: 800; text-decoration: none; }
+.loupe-haut svg { width: 24px; height: 24px; flex: none; }
+.loupe-haut.seule { width: 48px; min-height: 48px; padding: 0; margin-left: auto; }
+.voir-plus { margin-top: 14px; }
+.tete-stock h1 { font-size: clamp(18px, 5.3vw, 28px); }
+.tete-stock button { padding: 0 12px; }
+@media (max-width: 379px) { .tete-stock { gap: 6px; } .tete-stock h1 { font-size: 18px; } .tete-stock button { padding: 0 8px; font-size: 14px; } }
