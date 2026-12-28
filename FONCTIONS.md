@@ -1,49 +1,43 @@
-# Où trouver chaque fonction (barre du bas : Aujourd'hui | Mon stock | Courses | Recettes | Plus)
+# Où trouver chaque fonction (barre du bas : Manger | Scanner | Mon stock | Courses)
 
-Tout ce qui sert souvent est à 2 appuis maximum. Aucun appui long ni geste caché.
+Règle de base : l'appli part de ce qu'il a chez lui. Elle ne propose jamais, sur les écrans du quotidien, un plat où il manque quelque chose.
+Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, icône frigo ouvert. Pas d'emojis dans l'interface.
 
-## Aujourd'hui
-- 🔍 Chercher (en haut à droite) : chercher une recette ou un ingrédient
-- Tout en haut : « Tu peux faire N repas maintenant » (recettes faisables avec ton stock), ou « Remplir mon stock » s'il est vide
-- Repas du jour (matin, midi, soir) avec photo, et ce qu'il manque
-- Bouton ⋯ de chaque repas : 🔄 Changer · 😣 Pas réussi · 👎 J'aime pas
-- Dans ⋯ aussi, s'il manque quelque chose : « Un repas faisable » et « J'ai tout »
-- 👩‍🍳 Je cuisine (le prochain repas), « Reprendre à l'étape N » si une recette est en cours
-- 📅 Ma semaine : toute la semaine, changer un repas, week-end avec ou sans les enfants, refaire la semaine
-- Interrupteur « Chez moi / Chez ma copine »
-- 🛒 Mes courses (avec la progression), « Je suis chez Lidl/Leclerc » (un rayon à la fois)
-- Raccourcis : Flemme, Cocktails, Fêtes, 📷 Scanner
-- Conseil nutrition du jour
+## Manger (écran de base)
+- Un plat conseillé pour le moment : « Je cuisine » ou « Autre idée » (`proposer` dans app.js : d'abord ce qui périme, pas deux fois la même chose midi et soir, pas ce qu'il a mangé ces derniers jours)
+- Quatre portes : Petit-déj, Repas, 4 heures, Apéro (avec ou sans alcool dedans). Dans chacune, des petits sous-menus (`SOUS_MENUS`)
+- Scanner, Mon stock, Courses
+- Rien de faisable : un seul message, « il faut faire des courses »
+- Cette semaine chez moi / chez ma copine
+- Tout le reste : recettes, ma semaine, fêtes, favoris, réglages (`#/plus`)
+- À l'ouverture, une fois par jour : alerte sur ce qui périme dans les 2 jours, avec un plat pour le finir (`alerteOuverture`)
 
-## Mon stock (une seule page, remplace Mon frigo, Ce que j'ai chez moi et Avec ce que tu as)
-- Je mange quoi ? : Petit-déj / Repas / Dessert, un repas choisi en grand (« Je cuisine » ou « Autre idée »), puis les autres en grille ; « + poireau » met l'ingrédient dans la liste de courses
-- 🔍 en haut : chercher une recette
-- Noms d'emballage reconnus (« Coquillettes Barilla » = pâtes) : `TYPES_PRODUITS` ; plats préparés ignorés : `TOUT_FAIT` ; légumes échangeables : `ECHANGES` (app.js)
-- « Voir N de plus » montre toutes les recettes
-- Mes produits (bouton en haut à droite) : scanner, ajouter à la main, ajouter en un appui, quantités, dates, à finir vite
+## Scanner
+- Code-barres (Open Food Facts), puis la date avec l'appareil photo (`dates.js` et `img/ocr`, tout dans le téléphone), puis « Ranger, et produit suivant »
+
+## Mon stock
+- Quantités, dates, à manger vite, ajout en un appui sans code-barres
+- Fin de recette ou « Déjà mangé » : les produits utilisés sortent du stock
 
 ## Courses
-- Lidl | Leclerc toujours visibles en haut (la liste reste la même, seul l'ordre des rayons change)
-- Cette semaine / Semaine prochaine
-- Liste courte : un seul nom par produit (`MEME_ACHAT` dans app.js), les repas de la semaine se partagent les ingrédients, 3 petits-déj qui tournent en semaine
-- 📷 Scanner un produit (coche l'article, ou propose de l'ajouter à la liste ou à « ce que j'ai chez moi »)
-- Liste par rayon, quantités d'achat, rayons repliables avec compteur, articles cochés en bas
-- Sous chaque article : ✓ J'ai déjà · ⇄ Remplacer (· ✕ Retirer pour un ajout à la main)
-- ↕️ Changer l'ordre des rayons
-- Déjà chez toi, Mon bonus plaisir, À vérifier chez toi (placard), recettes ajoutées en plus
-- Ajouter un article à la main
-- 📦 Ce que j'ai chez moi (ouvre Mon stock), Stock flemme, Remplir mon frigo, De saison
+- Liste courte : `BUDGET` produits différents par semaine (app.js), herbes et déco dans « À vérifier chez toi »
+- Un article coché part tout de suite dans le stock, décoché il en ressort (`versStock`, `horsStock`)
+- « Prendre les dates du frais » enchaîne les produits frais achetés
+- Lidl ou Leclerc, un rayon à la fois ; bouton ⋯ : déjà chez moi, mettre autre chose, retirer
+
+## Je cuisine
+- Une voix lit chaque étape (`img/voix`, un fichier par texte d'étape, nom = `cleVoix(texte)`), gardée hors ligne. Si le texte d'une étape change, il faut réenregistrer sa voix, sinon le contrôle bloque la mise en ligne.
 
 ## Recettes
 - Recherche
-- Gros boutons : J'ai la flemme, Avec mon stock, Fêtes (10 fêtes, menus veille / jour même, dont galette des rois, Saint-Valentin, fête des mères et des pères, repas d'été), Cocktails (sans / avec alcool)
+- Gros boutons : J'ai la flemme, Fêtes (10 fêtes, menus veille / jour même, dont galette des rois, Saint-Valentin, fête des mères et des pères, repas d'été), Cocktails (sans / avec alcool)
 - Par type : petits-déjeuners, entrées, plats, desserts, goûters, burgers
 - De saison, Mes favoris, Cuissons sûres, Frais / surgelé / conserve
 - Fiche recette : portions, ❄️ frais-surgelé-boîte, Une question ?, ajouter aux courses, favoris
 - Mode Je cuisine : une étape par écran, quantités de l'étape, plusieurs minuteurs, écran allumé,
   C'est prêt quand…, 🆘 C'est raté ?, reprise à la même étape
 
-## Plus (une seule page)
+## Réglages
 - Cette semaine chez moi / chez ma copine, jour de changement
 - Week-end avec les enfants (oui / non, combien à table)
 - Ventre fragile, Tes envies (léger, plus de protéines, végé)

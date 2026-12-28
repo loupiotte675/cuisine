@@ -1,27 +1,27 @@
 {
   "name": "Cuisine : manger mieux, simplement",
   "short_name": "Cuisine",
-  "description": "Des idées de repas simples et équilibrées, une liste de courses automatique et un petit conseil par jour.",
+  "description": "Ce que tu peux manger avec ce que tu as chez toi, et une liste de courses courte.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#16120f",
-  "theme_color": "#16120f",
+  "background_color": "#0e4d4a",
+  "theme_color": "#0e4d4a",
   "icons": [
     {
-      "src": "icones/poele-192.png",
+      "src": "icones/frigo-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icones/poele-512.png",
+      "src": "icones/frigo-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "icones/poele-maskable-512.png",
+      "src": "icones/frigo-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
