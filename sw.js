@@ -1,7 +1,7 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v35";
+const VERSION = "cuisine-v36";
 const PHOTOS = "cuisine-photos-2"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
@@ -29,6 +29,7 @@ const FICHIERS = [
   "credits.js",
   "recettes-basiques.js",
   "dates.js",
+  "img/zxing/zxing.min.js",
   "app.js",
   "manifest.webmanifest",
   "icones/frigo-180.png",
@@ -40,8 +41,13 @@ const FICHIERS = [
   "icones/frigo-maskable-512.png",
 ];
 
+// Photos des fruits et légumes (grille d'ajout) : gardées dès l'installation, pour marcher hors ligne.
+const PHOTOS_FL = ["abricots", "ail", "asperges", "aubergine", "avocat", "bananes", "betteraves", "brocoli", "carottes", "celeri", "cerises", "champignons", "chou-fleur", "chou", "citrons", "clementines", "concombre", "courge", "courgettes", "endives", "epinards", "fenouil", "figues", "fraises", "framboises", "haricots-verts", "kiwis", "melon", "navets", "oignons", "oranges", "patate-douce", "peches", "poireaux", "poires", "poivrons", "pommes-de-terre", "pommes", "prunes", "radis", "raisin", "salade", "tomates"].map((n) => `img/fl/${n}.jpg`);
+
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" }))))
+    .then(() => caches.open(PHOTOS)).then((c) => Promise.all(PHOTOS_FL.map((f) => c.match(f).then((r) => r || c.add(f)).catch(() => {}))))
+    .then(() => self.skipWaiting()));
 });
 
 // Les caches sont partagés avec les autres applis de loupiotte675.github.io :
@@ -60,6 +66,10 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request).then((rep) => {
       const url = new URL(e.request.url);
+      // Photos des produits scannés (Open Food Facts) : gardées pour marcher hors ligne.
+      if (url.hostname.endsWith("openfoodfacts.org") && e.request.destination === "image" && (rep.ok || rep.type === "opaque")) {
+        const copie = rep.clone(); caches.open(PHOTOS).then((c) => c.put(e.request, copie));
+      }
       if (rep.ok && url.origin === location.origin) {
         const copie = rep.clone();
         caches.open(url.pathname.includes("/img/") ? PHOTOS : VERSION).then((c) => c.put(e.request, copie));

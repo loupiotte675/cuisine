@@ -375,7 +375,7 @@
   const svgi = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const ICO = {
     photo: svgi('<path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>'),
-    frigo: svgi('<path d="M6 3h12v18H6zM6 10h12M9 6v1.500M9 13v3"/>'),
+    frigo: svgi('<path d="M4 3h9v18H4zM4 10h9M7 6v1.500M7 13v3M13 3l6 2.500v13l-6 2.500M16 9v2"/>'), // frigo ouvert
     son: svgi('<path d="M4 10v4h3l5 4V6L7 10zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'),
     muet: svgi('<path d="M4 10v4h3l5 4V6L7 10zM16 9.500l5 5M21 9.500l-5 5"/>'),
     panier: svgi('<path d="M4 9h16l-1.6 10H5.600zM8.500 9 11 4M15.500 9 13 4"/>'),
@@ -1093,17 +1093,17 @@
     const res = stockUtilise(r);
     if (!res || (!res.comptes.length && !res.aDemander.length)) return "";
     return `<div class="stock-utilise">
-      <h2>Dans ton stock</h2>
+      <h2>Qu'est-ce qui est fini ?</h2>
       ${res.comptes.map((c) => `<p>${esc(maj(c.nom))} : −${c.moins} ${c.reste ? `(il en reste ${c.reste})` : "(fini, retiré)"}</p>`).join("")}
-      ${res.aDemander.map((c) => `<div class="su-question" data-su="${c.id}"><span>${esc(maj(c.nom))} : il en reste ?</span><span><button class="petit-bouton" data-garde="${c.id}">Oui</button><button class="petit-bouton" data-fini="${c.id}">C'est fini</button></span></div>`).join("")}
+      ${res.aDemander.map((c) => `<div class="su-question" data-su="${c.id}"><span>${esc(maj(c.nom))}</span><span><button class="petit-bouton" data-garde="${c.id}">Il en reste</button><button class="petit-bouton" data-fini="${c.id}">Fini</button></span></div>`).join("")}
     </div>`;
   }
   function brancherStockUtilise() {
     const fermer = (id, msg) => { const q = app.querySelector(`[data-su="${id}"]`); if (q) q.innerHTML = `<span>${msg}</span>`; };
     app.querySelectorAll("[data-garde]").forEach((b) => (b.onclick = () => { const x = stock().find((y) => y.id === b.dataset.garde); fermer(b.dataset.garde, `✓ ${esc(maj(x ? x.nom : ""))} : je le garde`); }));
     app.querySelectorAll("[data-fini]").forEach((b) => (b.onclick = () => {
-      const id = b.dataset.fini, x = stock().find((y) => y.id === id);
-      sauverStock(stock().filter((y) => y.id !== id)); fermer(id, `✓ ${esc(maj(x ? x.nom : ""))} : retiré du stock`);
+      const id = b.dataset.fini, msg = sortirDuStock(id, "fini", true);
+      fermer(id, `✓ ${esc(msg || "Retiré du stock")}`);
     }));
   }
 
@@ -1192,7 +1192,7 @@
     let p2 = pool.filter((r) => !utilises.has(r.id) && !contientRefus(r, plan));
     if (!p2.length) p2 = pool.filter((r) => !utilises.has(r.id));
     if (!p2.length) p2 = pool;
-    const st = stock().filter((x) => x.n > 0 && (joursRestants(x.date) == null || joursRestants(x.date) >= 0));
+    const st = stock().filter(utilisable);
     const achats = achatsDuPlan(plan, date, slot);
     // Liste courte : une fois le budget atteint, on ne garde que des repas faits avec ce qui est déjà prévu ou en stock.
     const nouveaux = (r) => aAcheterPour(r).filter((n) => !achats.has(n) && !st.some((x) => cleAchat(x.nom) === n)).length;
@@ -1541,7 +1541,7 @@
   }
   // Ce qui manque pour un repas : ni dans Mon stock, ni coché dans la liste de courses (le placard est supposé là).
   function manquantsRepas(r, date) {
-    const st = stock().filter((x) => x.n > 0 && (joursRestants(x.date) == null || joursRestants(x.date) >= 0));
+    const st = stock().filter(utilisable);
     const coches = Object.assign({}, (planDe(cleLundi(depuisCle(date))) || {}).coches, (planDe(lundiCourses()) || {}).coches);
     return besoinsRecette(r, st, coches).manque;
   }
@@ -1725,25 +1725,33 @@
     }));
   }
   // À l'ouverture : ce qui va périmer, une fois par jour (ou dès qu'un nouveau produit devient pressé).
+  // À l'ouverture, une fois par jour au plus : ce qui périme dans les 3 jours, avec un plat qui l'utilise.
+  function platPourFinir(l) {
+    const ids = new Set(l.filter(utilisable).map((x) => x.id)); if (!ids.size) return null;
+    const st = stock().filter(utilisable);
+    const cands = ["repas", "petitdej", "gouter"].flatMap((g) => recettesDuStock(300, g)).map((x) => {
+      const n = ingredientsDe(x.r, false).filter((i) => { const p = produitPour(i, st); return p && ids.has(p.id); }).length;
+      return Object.assign({}, x, { utilise: n });
+    }).filter((x) => x.utilise > 0);
+    cands.sort((a, b) => a.manque.length - b.manque.length || b.utilise - a.utilise || b.score - a.score);
+    return cands[0] || null;
+  }
   function alerteOuverture() {
     if (!reglages() || !/^#?\/?$/.test(location.hash) || document.querySelector(".feuille-fond, .scan-fond")) return;
+    if (lire("alerteVue", null) === "non" || (lire("alerteVue", null) || {}).jour === aujourdhui()) return;
     const l = stock().filter(urgent).sort((a, b) => (a.date < b.date ? -1 : 1)); if (!l.length) return;
-    const vu = lire("alerteVue", null); if (vu === "non" || (vu && vu.jour === aujourdhui() && l.every((x) => vu.ids.includes(x.id)))) return;
     ecrire("alerteVue", { jour: aujourdhui(), ids: l.map((x) => x.id) });
-    const passes = l.filter((x) => joursRestants(x.date) < 0), vite = l.filter((x) => joursRestants(x.date) >= 0);
-    const ligne = (x) => `<div class="al-ligne ${joursRestants(x.date) < 0 ? "passe" : ""}" data-al="${x.id}"><span><strong>${esc(maj(x.nom))}</strong><small>${texteDate(x.date)}</small></span><button class="petit-bouton" data-plus-la="${x.id}">J'en ai plus</button></div>`;
-    const vedetteId = (app.querySelector("[data-cuisiner]") || { dataset: {} }).dataset.cuisiner;
-    const idee = vite.length && !chezCopine(aujourdhui()) ? prets("repas").filter((x) => x.r.id === vedetteId).concat(prets("repas")).concat(prets("petitdej"), prets("gouter")).find((x) => x.vite) : null;
-    const f = feuille(vite.length ? "Attention, ça va périmer" : "Date dépassée", `
-      ${vite.map(ligne).join("")}
-      ${passes.length ? `${vite.length ? `<h3>Date dépassée</h3>` : ""}${passes.map(ligne).join("")}<p class="aide">« À consommer jusqu'au » : on jette. « De préférence avant » : souvent encore bon.</p>` : ""}
-      ${idee ? `<a class="al-idee" href="#/r/${idee.r.id}"><img src="${photoMini(idee.r.photo)}" alt="" onerror="pasDePhoto(this)"><span><small>Pour le finir, fais</small><strong>${esc(idee.r.titre)}</strong><small>${fmtDuree(idee.r.duree)}, tu as tout</small></span>${ICONE_CHEVRON}</a>` : ""}`);
+    const ligne = (x) => { const et = etiquetteDate(x); return `<div class="al-ligne et-${et.cls}" data-al="${x.id}"><span><strong>${esc(maj(x.nom))}</strong><small class="p2-date ${et.cls}">${esc(et.txt)}</small></span><span class="al-actions"><button class="petit-bouton" data-al-fini="${x.id}">Fini</button><button class="petit-bouton" data-al-jete="${x.id}">Jeté</button></span></div>`; };
+    const idee = chezCopine(aujourdhui()) ? null : platPourFinir(l), passes = l.filter(perimeDLC);
+    const f = feuille("À manger vite", `
+      ${l.map(ligne).join("")}
+      ${passes.length ? `<p class="aide">« À consommer jusqu'au » dépassé : on jette. « De préférence avant » : souvent encore bon.</p>` : ""}
+      ${idee ? `<a class="al-idee" href="#/r/${idee.r.id}"><img src="${photoMini(idee.r.photo)}" alt="" onerror="pasDePhoto(this)"><span><small>Pour les finir, fais</small><strong>${esc(idee.r.titre)}</strong><small>${fmtDuree(idee.r.duree)}, ${idee.manque.length ? `il te manque ${esc(nomsManque(idee.manque, 2))}` : "tu as tout"}</small></span>${ICONE_CHEVRON}</a>` : ""}`);
     f.classList.add("alerte");
     f.querySelector("[data-fermer]").textContent = "Compris";
-    f.querySelectorAll("[data-plus-la]").forEach((b) => (b.onclick = () => {
-      sauverStock(stock().filter((x) => x.id !== b.dataset.plusLa)); b.closest(".al-ligne").remove();
-      if (!f.querySelector(".al-ligne")) f.remove(); accueil();
-    }));
+    const sortir = (b, c) => { sortirDuStock(b.dataset[c === "fini" ? "alFini" : "alJete"], c); b.closest(".al-ligne").remove(); if (!f.querySelector(".al-ligne")) f.remove(); accueil(); };
+    f.querySelectorAll("[data-al-fini]").forEach((b) => (b.onclick = () => sortir(b, "fini")));
+    f.querySelectorAll("[data-al-jete]").forEach((b) => (b.onclick = () => sortir(b, "jete")));
   }
 
   /* ================= Ma semaine ================= */
@@ -2233,17 +2241,48 @@
     sauverMags(m);
   }
 
-  /* ================= Mon stock : ce que j'ai déjà, avec les dates ================= */
-  // [{ id, nom, n, date (AAAA-MM-JJ ou ""), code }]
-  const stock = () => lire("stock", []);
+  /* ================= Mon stock : rangement, dates, endroits ================= */
+  // Un produit : { id, nom, n, date (AAAA-MM-JJ ou ""), code, lieu: frigo|congelo|placard,
+  //   typeDate: dlc (« à consommer jusqu'au ») | ddm (« de préférence avant »), estimee (date devinée pour le frais sans étiquette),
+  //   photo (adresse de l'image), aCompleter (nom à trouver plus tard), rayon, achete }
+  // Les anciens produits n'ont pas lieu ni typeDate : ils sont complétés à la lecture, rien n'est perdu.
+  const LIEUX = [["frigo", "Frigo"], ["congelo", "Congélo"], ["placard", "Placard"]];
+  const LIEU_NOM = Object.fromEntries(LIEUX);
+  const A_LA_CORBEILLE = /pommes? de terre|patates? douces?|oignon|\bail\b|echalote|banane|courge|potiron|butternut|avocat|\bpommes?\b|\bpoires?\b|\boranges?\b|clementine|mandarine|citron|kiwi|melon|\btomates?\b(?! (cerise|concass|pelee|en boite))|\bpain\b|baguette/;
+  const AU_FRAIS = /ya?ourt|fromage|beurre|\bcreme\b|\blait\b|jambon|lardon|bacon|poulet|dinde|boeuf|steak|viande|hache|\bporc\b|saucisse|knack|chorizo|charcuterie|saumon|poisson|cabillaud|colin|crevette|\boeufs?\b|mozzarella|chevre|skyr|faisselle|ricotta|mascarpone|feta|pate (feuilletee|brisee|a pizza|sablee)|gnocchi|salade|mache|roquette|epinard|champignon|courgette|brocoli|poireau|carotte|\bchou|endive|concombre|radis|betterave|poivron|aubergine|haricots? verts?|fraise|framboise|cerise|raisin|persil|coriandre|basilic|menthe|tofu|houmous|celeri|fenouil|asperge|compote fraiche/;
+  function lieuDe(nom, cats, rayon) {
+    const t = norm(nom || ""), c = (cats || []).join(" ");
+    if (/surgel|congel|\bglaces?\b|frozen/.test(t) || /frozen/.test(c) || rayon === "surgeles") return "congelo";
+    if (/en boite|conserve|bocal|\buht\b|longue conservation|\bsec(he)?s?\b/.test(t) || /canned/.test(c)) return "placard";
+    if (rayon === "frais") return "frigo";
+    if (A_LA_CORBEILLE.test(t)) return "placard";
+    if (AU_FRAIS.test(t) || /dairies|meats|fishes|refrigerated|yogurts|cheeses|hams|fresh-/.test(c)) return "frigo";
+    return "placard";
+  }
+  // DLC : produits frais qui deviennent dangereux (viande, poisson, laitages frais, plats préparés).
+  const DLC_PROBABLE = /ya?ourt|fromage (blanc|frais)|\bcreme\b|\blait\b(?!.*(uht|longue))|jambon|lardon|bacon|poulet|dinde|boeuf|steak|viande|hache|\bporc\b|saucisse|knack|charcuterie|saumon|poisson|cabillaud|colin|crevette|mozzarella|skyr|faisselle|ricotta|mascarpone|pate (feuilletee|brisee|a pizza|sablee)|gnocchi|tofu|houmous|sandwich|quiche|pizza|plat cuisine|taboule|salade (de|composee|piemont)/;
+  const typeDateDe = (nom, lieu) => (lieu === "frigo" && DLC_PROBABLE.test(norm(nom || "")) ? "dlc" : "ddm");
+  const completerProduit = (x) => {
+    if (!x || typeof x !== "object") return x;
+    if (!x.lieu) x.lieu = lieuDe(x.nom, null, x.rayon);
+    if (!x.typeDate) x.typeDate = typeDateDe(x.nom, x.lieu);
+    if (typeof x.n !== "number" || isNaN(x.n)) x.n = 1;
+    return x;
+  };
+  const stock = () => lire("stock", []).filter((x) => x && x.nom).map(completerProduit);
   const sauverStock = (s) => ecrire("stock", s);
+  // Une seule fois : les anciens produits reçoivent leur endroit et leur type de date (le reste ne bouge pas).
+  if (!lire("stockV2", false)) { try { const s = lire("stock", []); if (Array.isArray(s)) ecrire("stock", s.filter((x) => x && x.nom).map(completerProduit)); ecrire("stockV2", true); } catch (e) {} }
   const joursRestants = (date) => (date ? Math.round((depuisCle(date) - depuisCle(aujourdhui())) / 864e5) : null);
+  // DLC dépassée : on ne cuisine plus avec. DDM dépassée : souvent encore bon, on peut s'en servir.
+  const perimeDLC = (x) => !!x.date && joursRestants(x.date) < 0 && x.typeDate !== "ddm";
+  const utilisable = (x) => x.n > 0 && !perimeDLC(x);
   const MOTS_VIDES = ["de", "du", "des", "d", "la", "le", "les", "l", "en", "au", "aux", "a", "et", "nature", "frais", "fraiche", "boite", "sachet", "pot", "petite", "petit", "grand", "grande"];
   const mots = (s) => cleProduit(s).replace(/['’%-]/g, " ").split(/\s+/).map((w) => w.replace(/[sx]$/, "")).filter((w) => w.length > 2 && !MOTS_VIDES.includes(w));
   // Un article de la liste est en stock si tous ses mots importants sont dans le nom d'un produit du stock.
   function enStock(l) {
     const m = mots(l.nom); if (!m.length) return null;
-    return stock().find((s) => s.n > 0 && (joursRestants(s.date) == null || joursRestants(s.date) >= 0) && !toutFait(s.nom, l.nom) && (memeType(l.nom, s.nom) || (memeType(l.nom, s.nom) === null && m.every((w) => mots(s.nom).includes(w))))) || null;
+    return stock().find((s) => utilisable(s) && !toutFait(s.nom, l.nom) && (memeType(l.nom, s.nom) || (memeType(l.nom, s.nom) === null && m.every((w) => mots(s.nom).includes(w))))) || null;
   }
   // Tri de la liste pour le magasin choisi : à acheter, déjà en stock, plutôt dans l'autre magasin, chez toi.
   function trierListe(pl) {
@@ -2268,7 +2307,21 @@
     if (j <= 7) return `Encore ${j} jours`;
     const d = depuisCle(date); return `Jusqu'au ${d.getDate()} ${MOIS[d.getMonth()]}`;
   }
-  const urgent = (s) => s.n > 0 && s.date && joursRestants(s.date) <= 2;
+  const MOIS_COURT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  // L'étiquette courte de la liste : une couleur ET un mot (« Périmé », « Demain », « 3 jours »).
+  function etiquetteDate(x) {
+    const j = joursRestants(x.date), env = x.estimee ? "≈ " : "";
+    if (j == null) return { cls: "sans", txt: "Sans date" };
+    if (j < 0) return x.typeDate === "ddm" ? { cls: "passe", txt: "Date passée" } : { cls: "perime", txt: "Périmé" };
+    if (j === 0) return { cls: "urgent", txt: env + "Aujourd'hui" };
+    if (j === 1) return { cls: "urgent", txt: env + "Demain" };
+    if (j <= 3) return { cls: "bientot", txt: `${env}${j} jours` };
+    if (j <= 7) return { cls: "ok", txt: `${env}${j} jours` };
+    const d = depuisCle(x.date); return { cls: "ok", txt: `${env}${d.getDate()} ${MOIS_COURT[d.getMonth()]}` };
+  }
+  const texteTypeDate = (x) => (!x.date ? "" : x.estimee ? "Date estimée" : x.typeDate === "dlc" ? "À consommer jusqu'au" : "De préférence avant");
+  // « À manger vite » : périmé ou à finir dans les 3 jours.
+  const urgent = (s) => s.n > 0 && s.date && joursRestants(s.date) <= 3;
   // Un ingrédient de recette est dans le stock si son mot principal (ou tout le nom du produit) y est.
   // Noms composés : « pomme de terre » n'est pas une pomme, « lait de coco » n'est pas du lait.
   const COMPOSES = ["pomme de terre", "patate douce", "lait de coco", "beurre de cacahuete", "fromage blanc", "fromage frais", "pate feuilletee", "pate brisee", "pate a pizza", "pate sablee", "pate a tartiner", "sucre glace", "haricots verts", "haricots rouges", "haricots blancs", "petits pois", "pois chiches", "creme de cassis", "jus d", "sauce soja", "noix de coco", "chocolat blanc"];
@@ -2411,14 +2464,14 @@
   const BOISSON_4H = /^(smoothie-|chocolat-chaud)/; // rangées avec le 4 heures, pas avec l'apéro
   const GROUPES_STOCK = { petitdej: ["petitdej"], repas: ["plat", "entree"], dessert: ["dessert", "gouter"], gouter: ["gouter", "dessert"], apero: ["cocktail"] };
   function recettesDuStock(max, groupe, avecAlcool) {
-    const st = stock().filter((x) => x.n > 0 && (joursRestants(x.date) == null || joursRestants(x.date) >= 0));
+    const st = stock().filter(utilisable);
     if (!st.length) return [];
     const cats = groupe ? GROUPES_STOCK[groupe] : null;
     const vege = regimes().vege;
     return R.filter((r) => r.categorie !== "bebe" && (r.categorie !== "cocktail" || groupe === "gouter" || (groupe === "apero" && (!avecAlcool || r.alcool))) && !r.fete && !exclue(r) && (!vege || estVege(r)) && (!cats || (BOISSON_4H.test(r.id) ? groupe === "gouter" : cats.includes(r.categorie)))).map((r) => {
       const { ok, subs, sans, manque, vite } = besoinsRecette(r, st, null, avecAlcool);
       return { r, ok, subs, sans, manque, vite, score: ok.length * 2 + subs.length * 0.3 + vite * 3 - manque.length * 1.2 - sans.length * 0.2 - (sucree(r) ? 1 : 0) + bonusRegime(r) * 0.5 };
-    }).filter((x) => x.ok.length + x.subs.length > 0 && (x.manque.length <= 1 || x.ok.length + x.subs.length >= x.manque.length))
+    }).filter((x) => x.ok.length + x.subs.length > 0 && x.manque.length <= 2) // jamais plus de 2 ingrédients à acheter
       // D'abord « Tu as tout », puis « il manque 1 ingrédient », puis le reste.
       // et, à égalité, les vraies recettes avant celles avec un échange.
       .sort((a, b) => Math.min(a.manque.length, 2) - Math.min(b.manque.length, 2) || Math.min(a.subs.length, 1) - Math.min(b.subs.length, 1) - (a.vite - b.vite) || b.score - a.score).slice(0, max || 8);
@@ -2457,26 +2510,63 @@
     return ingredientsDe(r, false).filter((i) => i.rayon !== "placard").reduce((t, i) => { const x = produitPour(i, st); return t + (x ? (urgent(x) ? 2.5 : 1) : 0); }, 0);
   }
 
-  // Lecture du code-barres avec l'appareil photo (Chrome sur Android).
-  function scanner(quandCode) {
-    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) { aideCamera("lecteur", () => quandCode("")); return; }
+  // Lecture du code-barres en direct (EAN-13, EAN-8). Le lecteur de Chrome s'il existe,
+  // sinon une bibliothèque de secours rangée dans l'appli (img/zxing, gardée hors ligne).
+  const chargerScript = (src) => new Promise((ok, non) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); non(new Error(src)); }; document.head.appendChild(s); });
+  let lecteurMemo = null;
+  function lecteurCodes() {
+    if (lecteurMemo) return lecteurMemo;
+    lecteurMemo = (async () => {
+      if ("BarcodeDetector" in window) {
+        try {
+          const f = await BarcodeDetector.getSupportedFormats();
+          if (f.includes("ean_13")) {
+            const d = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"].filter((x) => f.includes(x)) });
+            return async (video) => { const c = await d.detect(video); return c.length ? c[0].rawValue : ""; };
+          }
+        } catch (e) {}
+      }
+      if (!window.ZXing) await chargerScript("img/zxing/zxing.min.js");
+      const Z = window.ZXing, indices = new Map(), lec = new Z.MultiFormatReader();
+      indices.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
+      indices.set(Z.DecodeHintType.TRY_HARDER, true);
+      lec.setHints(indices);
+      const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+      return async (video) => {
+        const L = video.videoWidth || video.width, H = video.videoHeight || video.height; if (!L) return "";
+        const l = Math.min(L, 1000), h = Math.round((H * l) / L); cv.width = l; cv.height = h; cx.drawImage(video, 0, 0, l, h);
+        try { return lec.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText(); } catch (e) { return ""; }
+      };
+    })();
+    lecteurMemo.catch(() => { lecteurMemo = null; });
+    return lecteurMemo;
+  }
+  window.lecteurCodes = lecteurCodes; // pour les tests
+  function scanner(quandCode, options) {
+    const opt = options || {};
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { aideCamera("lecteur", () => quandCode("")); return; }
     const fond = document.createElement("div");
     fond.className = "scan-fond";
-    fond.innerHTML = `<video playsinline muted></video><div class="scan-cadre"></div><p>1. Vise le code-barres</p><button class="gros-bouton secondaire" id="scan-annuler">Annuler</button>`;
+    fond.innerHTML = `<video playsinline muted></video><div class="scan-cadre"></div><p role="status">Vise le code-barres</p>
+      <div class="scan-actions">${opt.sansCode ? `<button class="gros-bouton secondaire" id="scan-sans">Fruits et légumes</button>` : ""}<button class="gros-bouton secondaire" id="scan-taper">Pas de code-barres</button></div>
+      <button class="gros-bouton secondaire" id="scan-annuler">Annuler</button>`;
     document.body.appendChild(fond);
     const video = fond.querySelector("video"); let flux = null, fini = false;
     const fermer = () => { fini = true; if (flux) flux.getTracks().forEach((t) => t.stop()); fond.remove(); };
     fond.querySelector("#scan-annuler").onclick = fermer;
-    const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then((f) => {
+    fond.querySelector("#scan-taper").onclick = () => { fermer(); quandCode(""); };
+    if (opt.sansCode) fond.querySelector("#scan-sans").onclick = () => { fermer(); opt.sansCode(); };
+    Promise.all([lecteurCodes(), navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } })]).then(([lire, f]) => {
+      if (fini) { f.getTracks().forEach((t) => t.stop()); return; }
       flux = f; video.srcObject = f; video.play().catch(() => {});
+      try { const t = f.getVideoTracks()[0], cap = t.getCapabilities ? t.getCapabilities() : {}; if ((cap.focusMode || []).includes("continuous")) t.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {}); } catch (e) {}
       const boucle = async () => {
         if (fini) return;
-        try { const c = await det.detect(video); if (c.length) { if (navigator.vibrate) navigator.vibrate(60); fermer(); quandCode(c[0].rawValue); return; } } catch (e) {}
-        setTimeout(boucle, 250);
+        try { const c = video.videoWidth ? await lire(video) : ""; if (c && /^\d{8,14}$/.test(c)) { if (navigator.vibrate) navigator.vibrate(60); fermer(); quandCode(c); return; } } catch (e) {}
+        setTimeout(boucle, 200);
       };
       boucle();
-    }).catch(() => { fermer(); aideCamera("bloque", () => quandCode("")); });
+    }).catch((e) => { const bloque = e && /NotAllowed|Permission|Security/i.test(e.name + " " + e.message); fermer(); aideCamera(bloque ? "bloque" : "lecteur", () => quandCode("")); });
   }
   // Appareil photo refusé ou téléphone qui ne lit pas les codes : on explique simplement, et on peut taper le nom.
   function aideCamera(cas, taper) {
@@ -2491,18 +2581,82 @@
       <button class="gros-bouton" id="taper-nom">⌨️ Taper le nom</button>`);
     const b = document.getElementById("taper-nom"); if (b) b.onclick = () => { document.querySelectorAll(".feuille-fond").forEach((f) => f.remove()); taper(); };
   }
-  // Nom du produit via Open Food Facts (gardé dans le téléphone pour la prochaine fois).
-  async function nomDuCode(code) {
-    const connus = lire("codes", {}); if (connus[code]) return connus[code];
+  // Ce qu'on sait d'un code-barres : d'abord la mémoire du téléphone (marche hors ligne), sinon Open Food Facts.
+  // Mémoire : « codes » (code → nom, comme avant) et « cuisineProduits » (code → nom, photo, endroit, type de date).
+  const memoireProduits = () => lire("cuisineProduits", {});
+  function retenirProduit(code, info) {
+    if (!code || !info || !info.nom) return;
+    const m = memoireProduits(); m[code] = Object.assign({}, m[code] || {}, info); ecrire("cuisineProduits", m);
+    const c = lire("codes", {}); c[code] = info.nom; ecrire("codes", c);
+  }
+  async function infoCode(code) {
+    const m = memoireProduits()[code], ancien = lire("codes", {})[code];
+    if (m && m.nom) return Object.assign({ connu: true }, m);
+    if (ancien) return { nom: ancien, connu: true };
+    if (!navigator.onLine) return null;
     try {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
-      const rep = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name_fr,product_name,generic_name_fr,brands`, { signal: ctl.signal });
+      const rep = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name_fr,product_name,generic_name_fr,brands,image_front_small_url,image_small_url,categories_tags`, { signal: ctl.signal });
       clearTimeout(t);
       const j = await rep.json(); const p = j.product || {};
       const nom = (p.product_name_fr || p.product_name || p.generic_name_fr || "").trim();
-      if (nom) { connus[code] = nom; ecrire("codes", connus); }
-      return nom;
-    } catch (e) { return ""; }
+      if (!nom) return null;
+      const cats = p.categories_tags || [], lieu = lieuDe(nom, cats);
+      const info = { nom, marque: (p.brands || "").split(",")[0].trim(), photo: p.image_front_small_url || p.image_small_url || "", lieu, typeDate: typeDateDe(nom, lieu), cats: cats.slice(0, 8) };
+      retenirProduit(code, info);
+      if (info.photo) { const im = new Image(); im.src = info.photo; } // la photo passe dans le cache hors ligne
+      return info;
+    } catch (e) { return null; }
+  }
+  async function nomDuCode(code) { const i = await infoCode(code); return i ? i.nom : ""; }
+  // Les produits rangés sans nom (hors ligne) : on le retrouve dès qu'il y a du réseau.
+  let completionEnCours = false;
+  async function completerInconnus() {
+    if (completionEnCours || !navigator.onLine) return;
+    const a = stock().filter((x) => x.aCompleter && x.code); if (!a.length) return;
+    completionEnCours = true; let change = false;
+    for (const x of a) {
+      const i = await infoCode(x.code); if (!i || !i.nom) continue;
+      const s = stock(), y = s.find((k) => k.id === x.id); if (!y) continue;
+      Object.assign(y, { nom: i.nom, photo: y.photo || i.photo || "", aCompleter: false }); if (i.lieu && !y.lieuChoisi) y.lieu = i.lieu;
+      sauverStock(s); change = true;
+    }
+    completionEnCours = false;
+    if (change && location.hash.startsWith("#/stock")) { toast("Noms des produits complétés ✓"); garderPosition(stockPage); }
+  }
+  // Produit inconnu ou pas de réseau : juste le nom, en deux secondes. Le reste se complète plus tard.
+  function nomRapide(code, suite) {
+    const noms = [...new Set(R.flatMap((r) => r.ingredients.map((i) => i.achat || i.nom)).concat(FL.map((f) => f.nom)))].sort();
+    const f = feuille(navigator.onLine ? "Produit inconnu" : "Pas de réseau", `
+      <p>${navigator.onLine ? "Je ne connais pas ce code-barres." : "Je ne peux pas chercher le nom maintenant."} Écris le nom : je m'en souviendrai.</p>
+      <input class="champ-bonus" id="nr-nom" list="nr-noms" placeholder="Nom (ex. : yaourts, pâtes…)" autocomplete="off" aria-label="Nom du produit" enterkeyhint="next">
+      <datalist id="nr-noms">${noms.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+      <button class="gros-bouton" id="nr-ok" style="margin-top:12px">Continuer</button>
+      ${code ? `<button class="gros-bouton secondaire" id="nr-plus-tard" style="margin-top:10px">Je le nommerai plus tard</button>` : ""}`);
+    f.querySelector("[data-fermer]").textContent = "Annuler";
+    const champ = f.querySelector("#nr-nom"); setTimeout(() => champ.focus(), 120);
+    const ok = () => { const v = champ.value.trim(); if (!v) { champ.focus(); return; } f.remove(); suite(v, false); };
+    f.querySelector("#nr-ok").onclick = ok;
+    champ.onkeydown = (e) => { if (e.key === "Enter") ok(); };
+    const pt = f.querySelector("#nr-plus-tard"); if (pt) pt.onclick = () => { f.remove(); suite("", true); };
+  }
+  // Scanner un produit : code-barres → nom (et photo) → photo de la date → ranger → produit suivant.
+  function scannerProduit() {
+    scanner(async (code) => {
+      if (!code) { feuilleProduit({}, false, true); return; }
+      toast("Je cherche le produit…", 1800);
+      const info = await infoCode(code);
+      document.querySelectorAll(".toast").forEach((t) => t.remove());
+      const suite = (nom, plusTard) => {
+        const lieu = (info && info.lieu) || lieuDe(nom), base = { nom: nom || "", code, photo: (info && info.photo) || photoFL(nom), lieu, typeDate: (info && info.typeDate) || typeDateDe(nom, lieu), aCompleter: !!plusTard };
+        if (nom && !info) retenirProduit(code, { nom, lieu, typeDate: base.typeDate });
+        prendreDate(nom ? maj(nom) : "Nouveau produit", (d, type) => {
+          if (d === null) return;
+          feuilleProduit(Object.assign(base, { date: d || "", lue: !!d, typeDate: type || base.typeDate }), false, true);
+        });
+      };
+      if (info && info.nom) suite(info.nom, false); else nomRapide(code, suite);
+    }, { sansCode: () => grilleFruitsLegumes() });
   }
   // Scan depuis les courses : si l'article est dans la liste, il se coche ; sinon on propose de l'ajouter.
   function articlePourProduit(nom, lignes) {
@@ -2562,15 +2716,6 @@
     };
     document.querySelectorAll("[data-coche-scan]").forEach((b) => (b.onclick = () => cocher(restants[Number(b.dataset.cocheScan)], champ.value.trim() || nom)));
   }
-  // Le code-barres donne le nom, puis l'appareil photo passe tout seul à la date.
-  function scannerProduit() {
-    scanner(async (code) => {
-      if (!code) { feuilleProduit({}, false, true); return; }
-      toast("Je cherche le produit…", 2000);
-      const nom = await nomDuCode(code);
-      prendreDate(nom ? maj(nom) : "", (d) => { if (d !== null) feuilleProduit({ nom, code, date: d || "", lue: !!d }, !nom, true); });
-    });
-  }
   const dateLongue = (k) => { const d = depuisCle(k); return `${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`; };
   function confirmerDate(nom, date, oui, non) {
     const f = document.createElement("div"); f.className = "feuille-fond";
@@ -2588,19 +2733,24 @@
     fond.innerHTML = `<video playsinline muted></video><div class="scan-cadre"></div>
       <div class="sd-bas"><p>${nom ? `<strong>${esc(nom)}</strong>` : ""}2. Vise la date, bien dans le cadre</p><p class="sd-etat" role="status">J'ouvre l'appareil photo…</p>
       <button class="gros-bouton" id="sd-photo">Prendre la photo</button>
-      <div class="sd-deux"><button class="gros-bouton secondaire" id="sd-taper">Je la tape</button><button class="gros-bouton secondaire" id="sd-sans">Pas de date</button></div>
+      <div class="sd-deux"><button class="gros-bouton secondaire" id="sd-taper">Choisir la date</button><button class="gros-bouton secondaire" id="sd-sans">Pas de date</button></div>
       <button class="sd-stop" id="scan-annuler">Arrêter</button></div>`;
     document.body.appendChild(fond);
     const video = fond.querySelector("video"), etat = (t) => { const e = fond.querySelector(".sd-etat"); if (e) e.textContent = t; };
     let flux = null, fini = false, occupe = false, derniere = "", essais = 0, demande = false;
-    const fermer = (v) => { if (fini) return; fini = true; if (flux) flux.getTracks().forEach((t) => t.stop()); fond.remove(); if (v !== undefined) rendre(v); };
-    const gagne = (d) => { if (navigator.vibrate) navigator.vibrate(60); fermer(d); };
+    const fermer = (v, type) => { if (fini) return; fini = true; if (flux) flux.getTracks().forEach((t) => t.stop()); fond.remove(); if (v !== undefined) rendre(v, type); };
+    const gagne = (d, type) => { if (navigator.vibrate) navigator.vibrate(60); fermer(d, type); };
     fond.querySelector("#scan-annuler").onclick = () => fermer(null);
     fond.querySelector("#sd-sans").onclick = () => fermer("");
+    // La photo n'y arrive pas : de gros boutons, ou le calendrier.
     fond.querySelector("#sd-taper").onclick = () => {
-      fond.querySelector(".sd-bas").innerHTML = `<label class="date-main">Date de péremption<input type="date" class="champ-bonus" min="${plusJours(aujourdhui(), -60)}"></label><button class="gros-bouton" id="sd-ok">Valider</button><button class="sd-stop" id="scan-annuler">Arrêter</button>`;
-      fond.querySelector("#scan-annuler").onclick = () => fermer(null); occupe = true;
-      fond.querySelector("#sd-ok").onclick = () => { const v = fond.querySelector("input").value; if (v) fermer(v); };
+      occupe = true; fini = false;
+      if (flux) flux.getTracks().forEach((t) => t.stop());
+      fond.classList.add("sd-choix");
+      fond.querySelector(".sd-bas").innerHTML = `<p>${nom ? `<strong>${esc(nom)}</strong>` : ""}À manger avant :</p>${grilleDatesHTML("")}<button class="gros-bouton secondaire" id="sd-sans2">Pas de date</button><button class="sd-stop" id="scan-annuler">Arrêter</button>`;
+      fond.querySelector("#scan-annuler").onclick = () => fermer(null);
+      fond.querySelector("#sd-sans2").onclick = () => fermer("");
+      brancherGrilleDates(fond, (v) => fermer(v));
     };
     // Zone lue : exactement ce qu'on voit dans le cadre blanc (la vidéo est recadrée pour remplir l'écran).
     const zone = () => {
@@ -2620,7 +2770,7 @@
         photo.getContext("2d").drawImage(video, z[0], z[1], z[2], z[3], 0, 0, photo.width, photo.height);
         for (const flou of appui ? [0, 2, 4, 6] : [[0, 3, 5][essais++ % 3]]) { r = await LecteurDate.lire(photo, 0, 0, photo.width, photo.height, flou); if (r || fini) break; }
         if (fini) return;
-        if (r && (appui || r.date === derniere)) { gagne(r.date); return; } // sans appui : il faut lire deux fois la même date
+        if (r && (appui || r.date === derniere)) { gagne(r.date, r.type); return; } // sans appui : il faut lire deux fois la même date
         if (r) derniere = r.date;
         else if (appui) etat("Pas réussi à la lire. Rapproche-toi, ou tape-la.");
       } catch (e) { etat("La lecture ne marche pas ici. Tape la date."); fini = fini || false; }
@@ -2638,110 +2788,242 @@
       while (!fini) { const a = demande; demande = false; await essayer(a); await new Promise((o) => setTimeout(o, 250)); }
     }).catch(() => etat("Je n'ai pas accès à l'appareil photo. Tape la date."));
   }
-  const DATES_RAPIDES = [["", "Pas de date"], [3, "3 jours"], [7, "1 semaine"], [30, "1 mois"], [180, "6 mois"]];
+  // Gros boutons de date, quand la photo n'a pas marché (ou pour aller vite).
+  const DATES_GROSSES = [[1, "Demain"], [3, "3 jours"], [7, "1 semaine"], [14, "2 semaines"], [30, "1 mois"], [90, "3 mois"], [180, "6 mois"], [365, "1 an"]];
+  const grilleDatesHTML = (choisie) => `<div class="grille-dates">${DATES_GROSSES.map(([j, t]) => { const v = plusJours(aujourdhui(), j); return `<button class="gd ${choisie === v ? "oui" : ""}" data-gd="${v}">${t}<small>${dateCourte(v)}</small></button>`; }).join("")}</div>
+    <label class="date-main">Autre date<input type="date" class="champ-bonus" data-gd-cal min="${plusJours(aujourdhui(), -400)}" value="${choisie || ""}"></label>`;
+  const dateCourte = (k) => { const d = depuisCle(k); return `${d.getDate()} ${MOIS_COURT[d.getMonth()]}`; };
+  function brancherGrilleDates(racine, choisir) {
+    racine.querySelectorAll("[data-gd]").forEach((b) => (b.onclick = () => choisir(b.dataset.gd)));
+    const c = racine.querySelector("[data-gd-cal]"); if (c) c.onchange = () => { if (c.value) choisir(c.value); };
+  }
+  // Ce que je rachète toujours : quand c'est fini, ça part dans la liste de courses.
+  const listeToujours = () => lire("cuisineToujours", []);
+  const estToujours = (x) => !!x.toujours || listeToujours().includes(cleProduit(x.nom));
+  function poserToujours(nom, oui) {
+    const k = cleProduit(nom), l = listeToujours().filter((y) => y !== k);
+    ecrire("cuisineToujours", oui ? l.concat(k) : l);
+  }
+  const RAYON_DU_LIEU = { frigo: "frais", congelo: "surgeles", placard: "epicerie" };
+  function ajouterAuxCourses(x) {
+    const lk = lundiCourses(), p = planDe(lk); if (!p) return false;
+    const nom = x.nom.replace(/\s*\(.*?\)/g, "").trim();
+    if ((p.ajouts || []).some((a) => cleProduit(a.nom) === cleProduit(nom))) return true;
+    p.ajouts = (p.ajouts || []).concat({ nom, rayon: estFL(nom) ? "legumes" : RAYON_DU_LIEU[x.lieu] || "divers" });
+    sauverPlan(lk, p); return true;
+  }
+  // Sortir un produit du stock : « fini » (mangé), « jete » (à la poubelle) ou « supprime » (erreur de saisie).
+  function sortirDuStock(id, comment, silencieux) {
+    const s = stock(), x = s.find((y) => y.id === id); if (!x) return null;
+    sauverStock(s.filter((y) => y.id !== id));
+    if (comment !== "supprime") ecrire("cuisineSorties", lire("cuisineSorties", []).concat({ nom: x.nom, comment, jour: aujourdhui() }).slice(-300));
+    let msg = `${maj(x.nom)} : ${comment === "jete" ? "jeté" : comment === "fini" ? "fini" : "supprimé"}`;
+    if (comment === "fini" && estToujours(x) && ajouterAuxCourses(x)) msg += ", remis dans ta liste de courses";
+    if (!silencieux) toast(msg + " ✓", 2800);
+    return msg;
+  }
+  // La fiche d'un produit : ajouter (après un scan) ou modifier. Tout est sur un seul écran.
   function feuilleProduit(p, inconnu, enchainer) {
     const existant = p.id ? stock().find((s) => s.id === p.id) : null;
-    const e = Object.assign({ nom: "", n: 1, date: "" }, existant || p);
-    const noms = [...new Set(R.flatMap((r) => r.ingredients.map((i) => i.achat || i.nom)))].sort();
+    const e = Object.assign({ nom: "", n: 1, date: "", lieu: "", typeDate: "" }, existant || p);
+    if (!e.lieu) e.lieu = lieuDe(e.nom); if (!e.typeDate) e.typeDate = typeDateDe(e.nom, e.lieu);
+    e.toujours = estToujours(e);
+    let voirDates = !e.date && !e.lue, confirme = !e.lue;
+    const noms = [...new Set(R.flatMap((r) => r.ingredients.map((i) => i.achat || i.nom)).concat(FL.map((f) => f.nom)))].sort();
     const fond = document.createElement("div");
     fond.className = "feuille-fond";
     const dessiner = () => {
-      fond.innerHTML = `<div class="feuille" role="dialog" aria-label="Produit">
-        <h2>${existant ? "Modifier" : "Ajouter à mon stock"}</h2>
-        ${inconnu ? `<p class="aide">Produit pas trouvé${navigator.onLine ? "" : " (pas de connexion)"} : écris son nom.</p>` : ""}
-        <input class="champ-bonus" id="p-nom" list="p-noms" value="${esc(e.nom)}" placeholder="Nom (ex. : pâtes, yaourts…)" autocomplete="off">
+      const img = e.photo || photoFL(e.nom);
+      fond.innerHTML = `<div class="feuille fiche-produit" role="dialog" aria-label="Produit">
+        <div class="fp-tete">${img ? `<img src="${esc(img)}" alt="" onerror="this.remove()">` : `<span class="fp-lettre">${esc((e.nom || "?").slice(0, 1).toUpperCase())}</span>`}
+          <h2>${existant ? "Mon produit" : "Ranger ce produit"}</h2></div>
+        ${inconnu || e.aCompleter ? `<p class="aide">${e.aCompleter ? "Nom à compléter : je le chercherai quand il y aura du réseau. Tu peux aussi l'écrire." : "Produit pas trouvé : écris son nom."}</p>` : ""}
+        <input class="champ-bonus" id="p-nom" list="p-noms" value="${esc(e.aCompleter ? "" : e.nom)}" placeholder="${e.aCompleter ? "Nom (plus tard si tu veux)" : "Nom (ex. : pâtes, yaourts…)"}" autocomplete="off" aria-label="Nom du produit">
         <datalist id="p-noms">${noms.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
-        <div class="compteur grand-compteur" style="margin:4px 0 14px"><button id="p-moins" aria-label="Moins">−</button><span>${e.n}</span><button id="p-plus" aria-label="Plus">+</button></div>
-        <p class="sous-section" style="margin:0 0 8px">À manger avant</p>
-        ${e.date ? `<p class="date-lue"><strong>${dateLongue(e.date)}</strong><span>${texteDate(e.date)}${e.lue ? ". C'est bien ça ?" : ""}</span></p>` : ""}
-        <button class="gros-bouton secondaire" id="p-photo" style="margin-bottom:12px">${ICO.photo} ${e.date ? "Reprendre la date" : "Prendre la date en photo"}</button>
-        ${e.lue ? "" : `<div class="puces">${DATES_RAPIDES.map(([j, t]) => { const v = j === "" ? "" : plusJours(aujourdhui(), j); return `<button class="puce ${e.date === v ? "oui" : ""}" data-date="${v}">${t}</button>`; }).join("")}</div>`}
-        <input type="date" class="champ-bonus" id="p-date" value="${e.date}" style="margin-top:10px">
-        ${enchainer ? `<button class="gros-bouton" id="p-suite">Ranger, et produit suivant</button><button class="gros-bouton secondaire" id="p-ok" style="margin-top:10px">Ranger, j'ai fini</button>` : `<button class="gros-bouton" id="p-ok">${existant ? "Enregistrer" : "Ranger dans mon stock"}</button>`}
-        ${existant ? '<button class="gros-bouton secondaire" id="p-retirer" style="margin-top:10px">Je n\'en ai plus</button>' : ""}
+        <div class="fp-ligne"><span class="fp-lab">Combien</span><div class="compteur grand-compteur"><button id="p-moins" aria-label="Un de moins">−</button><span>${e.n}</span><button id="p-plus" aria-label="Un de plus">+</button></div></div>
+        <p class="fp-lab">Où je le range</p>
+        <div class="segment trois fp-lieux" role="group" aria-label="Endroit">${LIEUX.map(([k, t]) => `<button data-lieu="${k}" class="${e.lieu === k ? "oui" : ""}" aria-pressed="${e.lieu === k}">${t}</button>`).join("")}</div>
+        <p class="fp-lab">Date</p>
+        ${e.date ? `<div class="date-lue ${e.lue && !confirme ? "a-confirmer" : ""}"><strong>${dateLongue(e.date)}</strong><span>${texteDate(e.date)}${e.lue && !confirme ? ". Date lue sur la photo : c'est bien ça ?" : ""}</span>
+          ${e.lue && !confirme ? `<div class="sd-deux"><button class="gros-bouton" id="p-date-oui">Oui</button><button class="gros-bouton secondaire" id="p-date-non">Non, corriger</button></div>` : ""}</div>` : `<p class="aide" style="margin:0 0 8px">Pas de date pour l'instant : tu pourras l'ajouter plus tard.</p>`}
+        ${e.date && !e.estimee ? `<div class="segment deux fp-type" role="group" aria-label="Type de date">
+          <button data-type="dlc" class="${e.typeDate === "dlc" ? "oui" : ""}" aria-pressed="${e.typeDate === "dlc"}">Jusqu'au<small>DLC : après, on jette</small></button>
+          <button data-type="ddm" class="${e.typeDate === "ddm" ? "oui" : ""}" aria-pressed="${e.typeDate === "ddm"}">De préférence<small>DDM : souvent encore bon</small></button></div>` : ""}
+        <div class="sd-deux" style="margin-top:10px"><button class="gros-bouton secondaire" id="p-photo">${ICO.photo} Photo de la date</button><button class="gros-bouton secondaire" id="p-voir-dates" aria-expanded="${voirDates}">${e.date ? "Changer" : "Choisir"}</button></div>
+        ${voirDates ? `<div class="fp-dates">${grilleDatesHTML(e.date)}<button class="lien" id="p-sans-date">Pas de date</button></div>` : ""}
+        <label class="fp-toujours"><input type="checkbox" id="p-toujours" ${e.toujours ? "checked" : ""}><span><strong>J'en rachète toujours</strong><small>Quand c'est fini, il revient dans ma liste de courses</small></span></label>
+        ${enchainer ? `<button class="gros-bouton" id="p-suite">Ranger, et produit suivant</button><button class="gros-bouton secondaire" id="p-ok" style="margin-top:10px">Ranger, j'ai fini</button>`
+          : existant ? `<button class="gros-bouton" id="p-ok">Enregistrer</button>
+            <div class="sd-deux fp-sortie"><button class="gros-bouton secondaire" id="p-fini">Fini</button><button class="gros-bouton secondaire" id="p-jete">Jeté</button></div>
+            <button class="lien fp-suppr" id="p-suppr">Supprimer (erreur)</button>` : `<button class="gros-bouton" id="p-ok">Ranger dans mon stock</button>`}
         <button class="gros-bouton secondaire" id="p-annuler" style="margin-top:10px">Annuler</button>
       </div>`;
       const nomEl = fond.querySelector("#p-nom");
-      nomEl.oninput = () => { e.nom = nomEl.value; };
-      fond.querySelector("#p-moins").onclick = () => { if (e.n > 1) { e.n--; dessiner(); } };
-      fond.querySelector("#p-plus").onclick = () => { e.n++; dessiner(); };
-      fond.querySelectorAll("[data-date]").forEach((b) => (b.onclick = () => { e.date = b.dataset.date; e.lue = false; dessiner(); }));
-      fond.querySelector("#p-date").onchange = (ev) => { e.date = ev.target.value; e.lue = false; dessiner(); };
-      fond.querySelector("#p-photo").onclick = () => prendreDate(e.nom, (d) => { if (d) { e.date = d; e.lue = true; dessiner(); } });
-      fond.querySelector("#p-annuler").onclick = () => fond.remove();
-      if (existant) fond.querySelector("#p-retirer").onclick = () => { sauverStock(stock().filter((x) => x.id !== existant.id)); fond.remove(); toast(`${maj(existant.nom)} : retiré du stock`); garderPosition(router); };
-      const suite = fond.querySelector("#p-suite"); if (suite) suite.onclick = () => ranger(true);
-      fond.querySelector("#p-ok").onclick = () => ranger(false);
+      nomEl.oninput = () => { e.nom = nomEl.value; if (e.nom) e.aCompleter = false; };
+      const $ = (s) => fond.querySelector(s);
+      const re = () => { e.nom = nomEl.value.trim() || (e.aCompleter ? e.nom : ""); dessiner(); };
+      $("#p-moins").onclick = () => { if (e.n > 1) { e.n--; re(); } };
+      $("#p-plus").onclick = () => { e.n++; re(); };
+      fond.querySelectorAll("[data-lieu]").forEach((b) => (b.onclick = () => { e.lieu = b.dataset.lieu; e.lieuChoisi = true; re(); }));
+      fond.querySelectorAll("[data-type]").forEach((b) => (b.onclick = () => { e.typeDate = b.dataset.type; re(); }));
+      const oui = $("#p-date-oui"); if (oui) oui.onclick = () => { confirme = true; re(); };
+      const non = $("#p-date-non"); if (non) non.onclick = () => { confirme = true; e.lue = false; voirDates = true; re(); };
+      $("#p-voir-dates").onclick = () => { voirDates = !voirDates; re(); };
+      if (voirDates) { brancherGrilleDates(fond, (v) => { e.date = v; e.lue = false; e.estimee = false; confirme = true; voirDates = false; re(); }); $("#p-sans-date").onclick = () => { e.date = ""; e.estimee = false; voirDates = false; re(); }; }
+      $("#p-photo").onclick = () => prendreDate(e.nom, (d, type) => { if (d) { e.date = d; e.lue = true; e.estimee = false; confirme = false; if (type) e.typeDate = type; voirDates = false; re(); } });
+      $("#p-toujours").onchange = (ev) => { e.toujours = ev.target.checked; };
+      $("#p-annuler").onclick = () => fond.remove();
       const ranger = (encore) => {
-        e.nom = nomEl.value.trim(); if (!e.nom) { nomEl.focus(); return; }
-        if (e.code) { const connus = lire("codes", {}); connus[e.code] = e.nom; ecrire("codes", connus); } // la prochaine fois, je le reconnais
-        const s = stock();
-        if (existant) { const k = s.findIndex((x) => x.id === existant.id); s[k] = Object.assign(s[k], { nom: e.nom, n: e.n, date: e.date }); }
-        else s.push({ id: Date.now().toString(36), nom: e.nom, n: e.n, date: e.date, code: e.code || "" });
-        sauverStock(s); fond.remove(); toast(existant ? "Enregistré ✓" : `${maj(e.nom)} : dans ton stock ✓`);
+        e.nom = nomEl.value.trim();
+        if (!e.nom && e.aCompleter) e.nom = e.code ? `Produit ${e.code.slice(-4)}` : "Produit";
+        if (!e.nom) { nomEl.focus(); return; }
+        if (e.code && !e.aCompleter) retenirProduit(e.code, { nom: e.nom, lieu: e.lieu, typeDate: e.typeDate, photo: e.photo || "" });
+        poserToujours(e.nom, e.toujours);
+        const s = stock(), champs = { nom: e.nom, n: e.n, date: e.date, lieu: e.lieu, typeDate: e.typeDate, estimee: !!e.estimee, photo: e.photo || "", aCompleter: !!e.aCompleter, lieuChoisi: !!e.lieuChoisi };
+        if (existant) { const k = s.findIndex((x) => x.id === existant.id); if (k >= 0) s[k] = Object.assign(s[k], champs); }
+        else s.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), code: e.code || "", ajoute: aujourdhui() }, champs));
+        sauverStock(s); fond.remove(); toast(existant ? "Enregistré ✓" : `${maj(e.nom)} : rangé au ${LIEU_NOM[e.lieu].toLowerCase()} ✓`);
+        if (navigator.vibrate) navigator.vibrate(30);
         if (location.hash.startsWith("#/stock")) garderPosition(stockPage); else router();
         if (encore) setTimeout(scannerProduit, 60);
       };
+      const suite = $("#p-suite"); if (suite) suite.onclick = () => ranger(true);
+      $("#p-ok").onclick = () => ranger(false);
+      if (existant) {
+        const sortir = (c) => { fond.remove(); sortirDuStock(existant.id, c); if (location.hash.startsWith("#/stock")) garderPosition(stockPage); else router(); };
+        $("#p-fini").onclick = () => sortir("fini");
+        $("#p-jete").onclick = () => sortir("jete");
+        $("#p-suppr").onclick = () => sortir("supprime");
+      }
     };
     dessiner();
     fond.onclick = (ev) => { if (ev.target === fond) fond.remove(); };
     document.body.appendChild(fond);
-    if (!e.nom) setTimeout(() => { const i = fond.querySelector("#p-nom"); if (i) i.focus(); }, 80);
+    if (!e.nom && !e.aCompleter) setTimeout(() => { const i = fond.querySelector("#p-nom"); if (i) i.focus(); }, 80);
   }
-  /* Mon stock : une seule page, deux vues (« Je peux faire » et « Ce que j'ai »). */
+  /* Fruits et légumes sans code-barres : une grille de gros boutons avec photo, ceux de saison d'abord.
+     jours = combien de temps ça se garde à peu près (date estimée, modifiable). */
+  const FL = [
+    ["carottes", "carotte", 14], ["poireaux", "poireau", 10], ["brocoli", "brocoli", 5], ["chou-fleur", "chou-fleur", 6], ["épinards", "épinards", 3],
+    ["endives", "endive", 7], ["champignons", "champignons", 4], ["courge", "courge", 30], ["chou", "chou", 14], ["courgettes", "courgette", 6],
+    ["tomates", "tomate", 5], ["haricots verts", "haricots verts", 4], ["poivrons", "poivron", 7], ["aubergine", "aubergine", 6], ["concombre", "concombre", 6],
+    ["salade", "laitue", 4], ["radis", "radis", 5], ["betteraves", "betterave", 7], ["pommes de terre", "pomme de terre", 30], ["oignons", "oignon", 30],
+    ["ail", "ail", 60], ["avocat", "avocat", 4], ["patate douce", "patate douce", 21], ["navets", "navet", 10],
+    ["céleri", "céleri", 10], ["fenouil", "fenouil", 7], ["asperges", "asperge", 3],
+    ["pommes", "pomme", 21], ["poires", "poire", 7], ["clémentines", "clémentine", 10], ["oranges", "orange", 14], ["kiwis", "kiwi", 10], ["citrons", "citron", 21],
+    ["bananes", "banane", 5], ["fraises", "fraise", 2], ["abricots", "abricot", 4], ["pêches", "pêche", 4], ["raisin", "raisin", 5], ["melon", "melon", 5],
+    ["cerises", "cerise", 3], ["framboises", "framboise", 2], ["prunes", "prune", 4], ["figues", "figue", 3],
+  ].map(([nom, saison, jours]) => ({ nom, saison, jours, id: norm(nom).replace(/[^a-z]+/g, "-"), photo: `img/fl/${norm(nom).replace(/[^a-z]+/g, "-")}.jpg` }));
+  const flDe = (nom) => { const m = mots(nom || ""); if (!m.length) return null; return FL.find((f) => { const k = mots(f.nom); return k.length && k.every((w) => m.includes(w)) && composeDe(f.nom) === composeDe(nom); }) || null; };
+  const estFL = (nom) => !!flDe(nom) && !/surgel|en boite|conserve|compote|jus|confiture|sirop|chips|rape/.test(norm(nom));
+  const photoFL = (nom) => { if (!nom || !estFL(nom)) return ""; const f = flDe(nom); return f ? f.photo : ""; };
+  const flTrie = () => { const m = moisActuel(); return FL.map((f) => ({ ...f, saisonOk: estDeSaison(f.saison, m) })).sort((a, b) => b.saisonOk - a.saisonOk); };
+  function ajouterFL(f) {
+    const s = stock(), ex = s.find((x) => flDe(x.nom) === f || cleProduit(x.nom) === cleProduit(f.nom));
+    const date = plusJours(aujourdhui(), f.jours), lieu = lieuDe(f.nom);
+    if (ex) { ex.n += 1; if (!ex.date || (ex.estimee && ex.date > date)) { ex.date = date; ex.estimee = true; } }
+    else s.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nom: f.nom, n: 1, date, estimee: true, lieu, typeDate: "ddm", photo: f.photo, ajoute: aujourdhui() });
+    sauverStock(s);
+    return ex ? ex.n : 1;
+  }
+  function grilleFruitsLegumes() {
+    const l = flTrie(), dans = () => { const st = stock(); return (f) => st.filter((x) => x.n > 0 && flDe(x.nom) === f).reduce((t, x) => t + x.n, 0); };
+    const fond = document.createElement("div"); fond.className = "feuille-fond plein";
+    const tuile = (f, n) => `<button class="tuile-fl ${n ? "oui" : ""}" data-fl="${f.id}" aria-label="${esc(maj(f.nom))}${n ? `, ${n} dans le stock` : ""}"><img src="${f.photo}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(maj(f.nom))}</span>${n ? `<b>${n}</b>` : ""}</button>`;
+    const dessiner = () => {
+      const n = dans(), saison = l.filter((f) => f.saisonOk), autres = l.filter((f) => !f.saisonOk);
+      fond.innerHTML = `<div class="feuille feuille-fl" role="dialog" aria-label="Fruits et légumes">
+        <h2>Fruits et légumes</h2><p class="aide">Un appui = un de plus dans ton stock. La date est estimée, tu peux la changer.</p>
+        <h3>De saison en ${MOIS[moisActuel() - 1]}</h3><div class="grille-fl">${saison.map((f) => tuile(f, n(f))).join("")}</div>
+        <h3>Les autres</h3><div class="grille-fl">${autres.map((f) => tuile(f, n(f))).join("")}</div>
+        <div class="fl-bas"><button class="gros-bouton" id="fl-fini">Terminé</button></div></div>`;
+      fond.querySelectorAll("[data-fl]").forEach((b) => (b.onclick = () => {
+        const f = FL.find((x) => x.id === b.dataset.fl), k = ajouterFL(f);
+        if (navigator.vibrate) navigator.vibrate(20);
+        b.classList.add("oui"); let badge = b.querySelector("b"); if (!badge) { badge = document.createElement("b"); b.appendChild(badge); } badge.textContent = k;
+        toast(`${maj(f.nom)} : ${k} dans ton stock`, 1400);
+      }));
+      fond.querySelector("#fl-fini").onclick = fermer;
+    };
+    const fermer = () => { fond.remove(); if (location.hash.startsWith("#/stock")) garderPosition(stockPage); };
+    dessiner();
+    fond.onclick = (ev) => { if (ev.target === fond) fermer(); };
+    document.body.appendChild(fond);
+  }
+  // Sans code-barres et pas un fruit ni un légume : écrire le nom, ou un appui sur un produit courant.
+  function feuilleSansCode() {
+    const items = FRIGO.filter((g) => !/legume|fruit/i.test(norm(g.g)));
+    const f = feuille("Sans code-barres", `
+      <button class="gros-bouton" id="sc-ecrire">Écrire le nom</button>
+      <button class="gros-bouton secondaire" id="sc-fl" style="margin-top:10px">Fruits et légumes</button>
+      <p class="aide" style="margin:16px 0 4px">Ou un appui sur un produit courant :</p>
+      ${items.map((g) => `<h3>${g.g}</h3><div class="puces">${g.items.map((it) => `<button class="puce" data-rapide="${esc(it[0])}">${esc(maj(it[0]))}</button>`).join("")}</div>`).join("")}`);
+    f.querySelector("[data-fermer]").textContent = "Terminé";
+    f.querySelector("#sc-ecrire").onclick = () => { f.remove(); feuilleProduit({}, false, false); };
+    f.querySelector("#sc-fl").onclick = () => { f.remove(); grilleFruitsLegumes(); };
+    f.querySelectorAll("[data-rapide]").forEach((b) => (b.onclick = () => {
+      const it = FRIGO_ITEMS.find(([n]) => n === b.dataset.rapide), nom = nomStock(it), s = stock(), ex = s.find((x) => cleProduit(x.nom) === cleProduit(nom) && !x.date);
+      if (ex) ex.n += 1; else { const lieu = lieuDe(nom); s.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nom, n: 1, date: "", lieu, typeDate: typeDateDe(nom, lieu), ajoute: aujourdhui() }); }
+      sauverStock(s); b.classList.add("oui"); b.textContent = "✓ " + maj(it[0]);
+      if (navigator.vibrate) navigator.vibrate(20); toast(`${maj(it[0])} : dans ton stock`, 1400);
+    }));
+    f.addEventListener("click", (ev) => { if (ev.target.closest("[data-fermer]") && location.hash.startsWith("#/stock")) garderPosition(stockPage); });
+  }
   const nomStock = ([n, , nom]) => nom || n;
   // Produits du stock qui correspondent à un bouton d'ajout (« beurre de cacahuète » n'est pas du beurre).
   const dansStock = (it, st) => st.filter((x) => x.n > 0 && it[1].test(norm(x.nom)) && composeDe(x.nom) === composeDe(nomStock(it)));
+  // L'écran Stock : le gros bouton Scanner, la recherche, les filtres, et tous les produits tout de suite.
+  const triStock = (a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : a.nom.localeCompare(b.nom);
+  function ligneProduit(x) {
+    const et = etiquetteDate(x), img = x.photo || photoFL(x.nom);
+    return `<div class="produit2 et-${et.cls}">
+      <button class="p2-ouvrir" data-modifier="${x.id}">
+        <span class="p2-photo l-${x.lieu}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<i aria-hidden="true">${esc(x.nom.slice(0, 1).toUpperCase())}</i></span>
+        <span class="p2-txt"><strong>${esc(maj(x.nom))}</strong>${x.aCompleter ? `<em class="p2-acompleter">À compléter</em>` : ""}
+          <span class="p2-date ${et.cls}">${esc(et.txt)}</span><small>${LIEU_NOM[x.lieu]}${x.date ? " · " + (x.estimee ? "estimée" : x.typeDate === "dlc" ? "DLC" : "DDM") : ""}</small></span></button>
+      <div class="pr-qte"><button data-moins="${x.id}" aria-label="Un ${esc(x.nom)} de moins">−</button><span aria-label="Quantité">${x.n}</span><button data-plus="${x.id}" aria-label="Un ${esc(x.nom)} de plus">+</button></div>
+    </div>`;
+  }
+  function listeStockHTML(st, filtre, q) {
+    const qn = norm(q || "").trim();
+    const l = st.filter((x) => (filtre === "tout" || x.lieu === filtre) && (!qn || norm(x.nom).includes(qn))).sort(triStock);
+    if (!st.length) return `<div class="vide-stock"><strong>Ton stock est vide</strong><p>Scanne ce que tu as, ou touche « Fruits et légumes ». Je te dirai quoi manger avec.</p></div>`;
+    if (!l.length) return `<p class="vide">${qn ? `Rien qui s'appelle « ${esc(q)} »` : `Rien au ${LIEU_NOM[filtre].toLowerCase()}`}.</p>`;
+    return l.map(ligneProduit).join("");
+  }
   function stockPage() {
-    const st = stock().filter((x) => x.n > 0);
+    completerInconnus();
+    const st = stock().filter((x) => x.n > 0), filtre = lireS("stockFiltre", "tout"), q = lireS("stockRecherche", "");
+    const nb = (k) => st.filter((x) => k === "tout" || x.lieu === k).length, vite = st.filter(urgent).length;
     app.innerHTML = `
-      ${entete("Mon stock", st.length ? `${st.length} produit${st.length > 1 ? "s" : ""} chez toi` : "Dis-moi ce que tu as, je te dis quoi manger")}
-      ${vueAi(st)}`;
+      ${entete("Mon stock", st.length ? `${st.length} produit${st.length > 1 ? "s" : ""}${vite ? ` · ${vite} à manger vite` : ""}` : "Scanne ce que tu as chez toi")}
+      <section class="bloc stock-haut">
+        <button class="gros-bouton gros-scan" data-scan>${ICO.photo} Scanner un produit</button>
+        <div class="sd-deux"><button class="gros-bouton secondaire" data-fl>Fruits et légumes</button><button class="gros-bouton secondaire" data-main>Sans code-barres</button></div>
+        ${st.length ? `<label class="stock-recherche">${ICONE_LOUPE}<input type="search" id="stock-q" value="${esc(q)}" placeholder="Chercher dans mon stock" aria-label="Chercher dans mon stock" autocomplete="off"></label>
+        <div class="segment quatre stock-filtres" role="group" aria-label="Endroit">${[["tout", "Tout"]].concat(LIEUX).map(([k, t]) => `<button data-filtre-stock="${k}" class="${filtre === k ? "oui" : ""}" aria-pressed="${filtre === k}">${t}<small>${nb(k)}</small></button>`).join("")}</div>` : ""}
+      </section>
+      <section class="bloc stock-liste" id="stock-liste" aria-live="polite">${listeStockHTML(st, filtre, q)}</section>`;
     app.querySelectorAll("[data-scan]").forEach((b) => (b.onclick = scannerProduit));
-    app.querySelectorAll("[data-main]").forEach((b) => (b.onclick = () => feuilleProduit({})));
-    brancherManque();
+    app.querySelectorAll("[data-fl]").forEach((b) => (b.onclick = grilleFruitsLegumes));
+    app.querySelectorAll("[data-main]").forEach((b) => (b.onclick = feuilleSansCode));
+    app.querySelectorAll("[data-filtre-stock]").forEach((b) => (b.onclick = () => { ecrireS("stockFiltre", b.dataset.filtreStock); garderPosition(stockPage); }));
+    const champ = document.getElementById("stock-q");
+    const brancherLignes = () => {
+      app.querySelectorAll("[data-moins]").forEach((b) => (b.onclick = () => changer(b.dataset.moins, -1)));
+      app.querySelectorAll("[data-plus]").forEach((b) => (b.onclick = () => changer(b.dataset.plus, 1)));
+      app.querySelectorAll("[data-modifier]").forEach((b) => (b.onclick = () => feuilleProduit({ id: b.dataset.modifier })));
+    };
+    if (champ) champ.oninput = () => { ecrireS("stockRecherche", champ.value); document.getElementById("stock-liste").innerHTML = listeStockHTML(stock().filter((x) => x.n > 0), lireS("stockFiltre", "tout"), champ.value); brancherLignes(); };
+    // − jusqu'à zéro : le produit est fini (et revient dans les courses s'il est « toujours »).
     const changer = (id, d) => {
       const l = stock(), x = l.find((y) => y.id === id); if (!x) return;
-      x.n += d;
-      if (x.n <= 0) { sauverStock(l.filter((y) => y.id !== id)); toast(`${maj(x.nom)} : fini, retiré du stock`); }
-      else sauverStock(l);
-      garderPosition(stockPage);
+      if (x.n + d <= 0) { sortirDuStock(id, "fini"); garderPosition(stockPage); return; }
+      x.n += d; sauverStock(l);
+      const ligne = app.querySelector(`[data-moins="${CSS.escape(id)}"]`); if (ligne) ligne.nextElementSibling.textContent = x.n;
+      if (navigator.vibrate) navigator.vibrate(15);
     };
-    app.querySelectorAll("[data-moins]").forEach((b) => (b.onclick = () => changer(b.dataset.moins, -1)));
-    app.querySelectorAll("[data-plus]").forEach((b) => (b.onclick = () => changer(b.dataset.plus, 1)));
-    app.querySelectorAll("[data-modifier]").forEach((b) => (b.onclick = () => feuilleProduit({ id: b.dataset.modifier })));
-    // Un appui ajoute, un deuxième enlève. S'il y a une date ou une quantité, on ouvre la fiche pour ne rien perdre.
-    app.querySelectorAll("[data-rapide]").forEach((b) => (b.onclick = () => {
-      const it = FRIGO_ITEMS.find(([n]) => n === b.dataset.rapide), l = stock(), deja = dansStock(it, l);
-      if (deja.length > 1) { toast(`Tu en as ${deja.length} sortes : règle-les dans la liste plus bas`, 3200); return; }
-      if (deja.length && (deja[0].n > 1 || deja[0].date)) { feuilleProduit({ id: deja[0].id }); return; }
-      if (deja.length) { sauverStock(l.filter((x) => x.id !== deja[0].id)); toast(`${maj(deja[0].nom)} : enlevé`); }
-      else { sauverStock(l.concat({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), nom: nomStock(it), n: 1, date: "" })); toast(`${maj(it[0])} : dans ton stock ✓`); if (navigator.vibrate) navigator.vibrate(20); }
-      garderPosition(stockPage);
-    }));
-    const d = document.getElementById("ajout-vite"); if (d) d.addEventListener("toggle", () => ecrireS("ajoutVite", d.open));
-  }
-  function vueAi(st) {
-    const s = st.slice().sort((a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : a.nom.localeCompare(b.nom));
-    const vite = s.filter(urgent), reste = s.filter((x) => !urgent(x)), ouvert = lireS("ajoutVite", st.length < 6);
-    ecrireS("ajoutVite", ouvert);
-    const ligne = (x) => {
-      const j = joursRestants(x.date);
-      return `<div class="produit ${j != null && j < 0 ? "perime" : j != null && j <= 2 ? "vite" : ""}">
-        <button class="pr-texte" data-modifier="${x.id}"><strong>${esc(maj(x.nom))}</strong><small>${x.date ? texteDate(x.date) : "Pas de date"}</small></button>
-        <div class="pr-qte"><button data-moins="${x.id}" aria-label="Un de moins">−</button><span>${x.n}</span><button data-plus="${x.id}" aria-label="Un de plus">+</button></div>
-      </div>`;
-    };
-    return `
-      <section class="bloc">
-        <button class="gros-bouton" data-scan>${ICO.photo} Scanner un produit</button>
-        <p class="aide sous-scan">Le code-barres, puis la date. C'est tout. <button class="lien" data-main>Écrire à la main</button></p>
-        <details class="ajout-vite" id="ajout-vite"${ouvert ? " open" : ""}><summary>Sans code-barres : un appui suffit</summary>
-          ${FRIGO.map((g) => `<h2>${g.g}</h2><div class="puces">${g.items.map((it) => { const oui = dansStock(it, st).length > 0; return `<button class="puce ${oui ? "oui" : ""}" data-rapide="${esc(it[0])}" aria-pressed="${oui}">${oui ? "✓ " : ""}${esc(maj(it[0]))}</button>`; }).join("")}</div>`).join("")}
-        </details>
-      </section>
-      ${vite.length ? `<section class="bloc"><h2>À manger vite</h2>${vite.map(ligne).join("")}</section>` : ""}
-      ${reste.length ? `<section class="bloc"><h2>${vite.length ? "Le reste" : "Chez moi"}</h2>${reste.map(ligne).join("")}</section>` : ""}`;
+    brancherLignes();
   }
   // Un article coché en magasin part tout de suite dans le stock ; décoché, il en ressort.
   function versStock(pl, l) {
@@ -2749,7 +3031,13 @@
     pl.ranges = pl.ranges || {}; if (pl.ranges[l.cle]) return;
     const nom = l.nom.replace(/\s*\(.*?\)/g, "").trim(), s = stock(), ex = s.find((x) => cleProduit(x.nom) === cleProduit(nom) && !x.date);
     let id = ex && ex.id;
-    if (ex) ex.n += 1; else { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); s.push({ id, nom, n: 1, date: "", rayon: l.rayon, achete: aujourdhui() }); }
+    if (ex) ex.n += 1;
+    else {
+      // Rangé tout seul au bon endroit. Fruits et légumes : date estimée. Le reste : la date s'ajoute après.
+      id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      const lieu = lieuDe(nom, null, l.rayon), fl = estFL(nom) ? flDe(nom) : null;
+      s.push({ id, nom, n: 1, date: fl ? plusJours(aujourdhui(), fl.jours) : "", estimee: !!fl, lieu, typeDate: fl ? "ddm" : typeDateDe(nom, lieu), photo: fl ? fl.photo : "", rayon: l.rayon, achete: aujourdhui() });
+    }
     sauverStock(s); pl.ranges[l.cle] = id;
   }
   function horsStock(pl, cle) {
@@ -2848,7 +3136,7 @@
     ];
   }
   /* ================= Sauvegarde ================= */
-  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents"];
+  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents", "cuisineProduits", "cuisineToujours", "cuisineSorties"];
   async function sauvegarder() {
     const donnees = { appli: "cuisine", version: 1, date: new Date().toISOString(), donnees: {} };
     CLES_SAUVEGARDE.forEach((k) => { const v = localStorage.getItem(k); if (v != null) donnees.donnees[k] = v; });
@@ -3037,13 +3325,20 @@
   }
   // Bouton retour d'Android : s'il y a une fenêtre ouverte (feuille, scan), il la ferme d'abord.
   const FENETRES = ".feuille-fond, .scan-fond";
-  let fenetreDansHistorique = false;
+  // retourAttendu : une fenêtre vient de se fermer et le « retour » est en route ; si une autre s'ouvre
+  // entre-temps (scan → date), ce retour-là ne doit pas la fermer.
+  let fenetreDansHistorique = false, retourAttendu = false;
   new MutationObserver(() => {
     const ouverte = !!document.querySelector(FENETRES);
-    if (ouverte && !fenetreDansHistorique) { history.pushState({ fenetre: 1 }, "", location.href); fenetreDansHistorique = true; }
-    else if (!ouverte && fenetreDansHistorique) { fenetreDansHistorique = false; if (history.state && history.state.fenetre) history.back(); }
+    if (ouverte && !fenetreDansHistorique && !retourAttendu) { history.pushState({ fenetre: 1 }, "", location.href); fenetreDansHistorique = true; }
+    else if (!ouverte && fenetreDansHistorique) { fenetreDansHistorique = false; if (history.state && history.state.fenetre) { retourAttendu = true; history.back(); } }
   }).observe(document.body, { childList: true });
   addEventListener("popstate", () => {
+    if (retourAttendu) {
+      retourAttendu = false;
+      if (document.querySelector(FENETRES)) { history.pushState({ fenetre: 1 }, "", location.href); fenetreDansHistorique = true; }
+      return;
+    }
     if (!fenetreDansHistorique) return;
     fenetreDansHistorique = false;
     document.querySelectorAll(FENETRES).forEach((f) => { const b = f.querySelector("#scan-annuler"); if (b) b.click(); else f.remove(); });

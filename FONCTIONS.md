@@ -10,14 +10,25 @@ Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, ic
 - Rien de faisable : un seul message, « il faut faire des courses »
 - Cette semaine chez moi / chez ma copine
 - Tout le reste : recettes, ma semaine, fêtes, favoris, réglages (`#/plus`)
-- À l'ouverture, une fois par jour : alerte sur ce qui périme dans les 2 jours, avec un plat pour le finir (`alerteOuverture`)
+- À l'ouverture, une fois par jour : « À manger vite », ce qui périme dans les 3 jours, avec un plat pour le finir (`alerteOuverture`, `platPourFinir`)
 
 ## Scanner
-- Code-barres (Open Food Facts), puis la date avec l'appareil photo (`dates.js` et `img/ocr`, tout dans le téléphone), puis « Ranger, et produit suivant »
+- Code-barres en direct, EAN-13 et EAN-8 (`lecteurCodes` : le lecteur de Chrome, sinon `img/zxing`, gardé hors ligne)
+- Nom et photo par Open Food Facts, retenus pour le hors ligne (`infoCode`, clé `cuisineProduits` ; l'ancienne clé `codes` reste écrite)
+- Inconnu ou hors ligne : juste le nom, ou « plus tard » (`nomRapide`, rangé « À compléter », complété dès qu'il y a du réseau par `completerInconnus`)
+- Puis la date en photo (`prendreDate`, `dates.js` et `img/ocr`) : la date lue est toujours à confirmer ; sinon gros boutons (`grilleDatesHTML`). DLC ou DDM lu sur l'étiquette quand c'est écrit
+- Endroit proposé tout seul (`lieuDe`), puis « Ranger, et produit suivant »
+- Fruits et légumes : grille de photos, ceux de saison d'abord (`FL`, `grilleFruitsLegumes`, photos dans `img/fl`)
 
 ## Mon stock
-- Quantités, dates, à manger vite, ajout en un appui sans code-barres
-- Fin de recette ou « Déjà mangé » : les produits utilisés sortent du stock
+- Gros bouton Scanner, recherche, filtres Tout / Frigo / Congélo / Placard, tout visible, ce qui périme d'abord en haut (`stockPage`, `ligneProduit`)
+- Date en couleur et en mots : Périmé, Aujourd'hui, Demain, 3 jours… (`etiquetteDate`)
+- Un appui ouvre la fiche (`feuilleProduit`) : endroit, date, DLC/DDM, « J'en rachète toujours », Fini, Jeté, Supprimer (`sortirDuStock`, journal `cuisineSorties`)
+- « Fini » + « J'en rachète toujours » (`cuisineToujours`) : l'article va dans les courses (`ajouterAuxCourses`)
+- Sécurité : un produit à DLC dépassée n'est jamais utilisé dans une recette (`utilisable`, `perimeDLC`) ; une DDM dépassée reste utilisable
+- Recettes : au plus 2 ingrédients manquants (`recettesDuStock`) ; sel, huile, épices jamais suivis (rayon placard)
+- Anciennes données : complétées à la lecture (`completerProduit`), réécrites une fois (drapeau `stockV2`)
+- Fin de recette : « Qu'est-ce qui est fini ? » en un écran
 
 ## Courses
 - Liste courte : `BUDGET` produits différents par semaine (app.js), herbes et déco dans « À vérifier chez toi »

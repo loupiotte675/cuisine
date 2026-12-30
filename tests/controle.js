@@ -74,16 +74,21 @@ async function nouvellePage(b, theme) {
   await p.click('[data-alcool="1"]'); await p.waitForTimeout(200);
   verif(/consommer avec modération/.test(await p.innerText('#app')), 'apéro avec alcool : avertissement affiché');
   await p.click('[data-alcool="0"]');
-  // Un appui ajoute vraiment au stock, un deuxième enlève ; un produit daté n'est jamais effacé d'un appui.
-  await p.goto(URL + '#/frigo'); await p.waitForTimeout(300);
+  // Stock : sans code-barres, un appui ajoute ; fruits et légumes en grille ; la fiche permet Fini / Jeté.
+  await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
   const noms = () => p.evaluate(() => JSON.parse(localStorage.getItem('stock')).map((x) => x.nom));
-  await p.evaluate(() => { document.getElementById('ajout-vite').open = true; });
+  verif(await p.$('[data-scan].gros-scan') !== null && await p.$$eval('[data-filtre-stock]', (b) => b.length) === 4, 'stock : gros bouton Scanner et filtres Tout / Frigo / Congélo / Placard');
+  await p.click('[data-main]'); await p.waitForTimeout(200);
   await p.click('[data-rapide="riz"]'); await p.waitForTimeout(150);
-  verif((await noms()).includes('riz') && await p.$('[data-rapide="riz"].oui') !== null, 'un appui sur « Riz » l\'ajoute au stock');
-  await p.click('[data-rapide="riz"]'); await p.waitForTimeout(150);
-  verif(!(await noms()).includes('riz'), 'un deuxième appui l\'enlève');
-  await p.click('[data-rapide="œufs"]'); await p.waitForTimeout(200);
-  verif(await p.$('.feuille #p-retirer') !== null && (await noms()).includes('Œufs'), 'œufs datés : la fiche s\'ouvre, rien n\'est effacé');
+  verif((await noms()).includes('riz'), 'sans code-barres : un appui sur « Riz » l\'ajoute au stock');
+  await p.click('.feuille [data-fermer]'); await p.waitForTimeout(200);
+  await p.click('[data-fl]'); await p.waitForTimeout(250);
+  verif(await p.$$eval('.tuile-fl img', (i) => i.length) >= 40, 'fruits et légumes : grille avec photos');
+  await p.click('[data-fl="poireaux"]'); await p.waitForTimeout(150);
+  verif((await noms()).includes('poireaux'), 'fruits et légumes : un appui ajoute');
+  await p.click('#fl-fini'); await p.waitForTimeout(250);
+  await p.click('.produit2 [data-modifier]'); await p.waitForTimeout(200);
+  verif(await p.$('.feuille #p-fini') !== null && await p.$('.feuille #p-jete') !== null && await p.$$eval('.feuille [data-lieu]', (b) => b.length) === 3, 'fiche produit : endroit, Fini, Jeté');
   await p.click('#p-annuler'); await p.waitForTimeout(200);
   // Noms d'emballage reconnus, plats préparés ignorés, « Voir plus », loupes.
   const stockTest = (l) => p.evaluate((noms) => { localStorage.setItem('stock', JSON.stringify(noms.map((nom, i) => ({ id: 't' + i, nom, n: 1, date: '' })))); sessionStorage.setItem('avecGroupe', '"repas"'); sessionStorage.setItem('stockVue', '"faire"'); }, l);
@@ -104,16 +109,16 @@ async function nouvellePage(b, theme) {
   await p.evaluate((d) => { sessionStorage.setItem('garde', localStorage.getItem('stock')); localStorage.setItem('stock', JSON.stringify([{ id: 'v1', nom: 'Œufs', n: 6, date: d[0] }, { id: 'v2', nom: 'Jambon', n: 1, date: d[1] }, { id: 'v3', nom: 'Pâtes', n: 1, date: '' }, { id: 'v4', nom: 'Fromage râpé', n: 1, date: '' }])); localStorage.removeItem('alerteVue'); }, [jour(1), jour(-2)]);
   await p.goto('about:blank'); await p.goto(URL); await p.waitForTimeout(900);
   verif(await p.$$eval('.alerte .al-ligne', (l) => l.length) === 2, 'ouverture : alerte pour les produits qui périment');
-  verif(await p.$$eval('.alerte .al-ligne.passe', (l) => l.length) === 1, 'ouverture : la date dépassée est à part');
-  await p.click('[data-plus-la="v2"]'); await p.waitForTimeout(150);
-  verif(!(await p.evaluate(() => localStorage.getItem('stock'))).includes('v2'), '« J\'en ai plus » retire le produit du stock');
+  verif(await p.$$eval('.alerte .al-ligne.et-perime', (l) => l.length) === 1, 'ouverture : le périmé est marqué « Périmé »');
+  await p.click('[data-al-jete="v2"]'); await p.waitForTimeout(150);
+  verif(!(await p.evaluate(() => localStorage.getItem('stock'))).includes('v2'), '« Jeté » retire le produit du stock');
   await p.click('.alerte [data-fermer]'); await p.goto('about:blank'); await p.goto(URL); await p.waitForTimeout(900);
   verif(await p.$('.alerte') === null, 'ouverture : l\'alerte ne revient pas deux fois le même jour');
   await p.evaluate(() => { localStorage.setItem('alerteVue', '"non"'); localStorage.setItem('stock', sessionStorage.getItem('garde')); });
   // Scan simulé : la feuille s'ouvre avec le nom trouvé.
   await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
   await p.evaluate(() => { localStorage.setItem('codes', JSON.stringify({ '3017620422003': 'Pâte à tartiner' })); });
-  await p.goto(URL + '#/frigo'); await p.waitForTimeout(300); await p.click('[data-main]'); await p.waitForTimeout(300); await p.fill('#p-nom', 'Farine');
+  await p.goto(URL + '#/frigo'); await p.waitForTimeout(300); await p.click('[data-main]'); await p.waitForTimeout(300); await p.click('#sc-ecrire'); await p.waitForTimeout(200); await p.fill('#p-nom', 'Farine');
   verif(await p.$('.feuille') !== null, 'stock : la feuille d\'ajout s\'ouvre');
   await p.click('#p-ok'); await p.waitForTimeout(300);
   // Fin de recette : le stock est décompté une seule fois.

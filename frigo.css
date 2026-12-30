@@ -159,3 +159,76 @@ h1, h2, h3, strong { letter-spacing: -.015em; }
   .tete-manger { padding: 8px 20px; } .v-texte h2 { font-size: 22px; } .v-boutons { margin-top: 8px; } .v-boutons .gros-bouton { min-height: 48px; font-size: 18px; }
   .portes strong { font-size: 19px; padding-top: 4px; } .portes small { padding-bottom: 5px; } .outils > * { padding: 8px 10px; } .outils small { display: none; } .outils .ico { width: 24px; height: 24px; margin-bottom: 0; }
 }
+
+/* ---------- Mon stock : tout visible, comme un inventaire ---------- */
+.stock-haut { padding-bottom: 8px; }
+.stock-haut .gros-scan { min-height: 72px; font-size: 22px; }
+.stock-haut .sd-deux .gros-bouton { min-height: 56px; font-size: 17px; }
+.stock-recherche { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; padding: 0 14px; min-height: 56px; border-radius: 16px; background: var(--surface); }
+.stock-recherche svg { width: 24px; height: 24px; flex: none; color: var(--texte-doux); }
+.stock-recherche input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 18px; color: var(--texte); padding: 14px 0; }
+.stock-recherche input:focus { outline: none; }
+.stock-recherche:focus-within { box-shadow: inset 0 0 0 3px var(--tomate); }
+.segment.quatre { grid-template-columns: repeat(4, 1fr); }
+.segment.trois { grid-template-columns: repeat(3, 1fr); }
+.stock-filtres button { min-height: 58px; font-size: 16px; line-height: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.stock-filtres button small { font-size: 13px; font-weight: 600; opacity: .8; }
+.stock-liste { padding-top: 4px; }
+.produit2 { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 8px; border-radius: 18px; background: var(--surface); margin-bottom: 8px; }
+.p2-ouvrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; min-height: 64px; }
+.p2-photo { position: relative; flex: none; width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: #fff; display: grid; place-items: center; }
+.p2-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.p2-photo i { font-style: normal; font-weight: 800; font-size: 26px; color: #2a1306; }
+.p2-photo.l-frigo { background: #cfe7f5; } .p2-photo.l-congelo { background: #dfe3ff; } .p2-photo.l-placard { background: var(--beurre); }
+.p2-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.p2-txt strong { font-size: 19px; line-height: 1.15; overflow-wrap: anywhere; }
+.p2-txt small { font-size: 14px; color: var(--texte-doux); }
+.p2-date { align-self: flex-start; font-size: 15px; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: var(--fond); color: var(--texte); }
+.p2-date.perime { background: #b3261e; color: #fff; }
+.p2-date.passe { background: #6b4a00; color: #fff; }
+.p2-date.urgent { background: #e8590c; color: #1d0a00; }
+.p2-date.bientot { background: var(--beurre); color: #2a1306; }
+.p2-date.ok { background: #d6ecd2; color: #123d22; }
+.p2-date.sans { background: transparent; color: var(--texte-doux); box-shadow: inset 0 0 0 1.5px var(--ligne); }
+.produit2.et-perime { box-shadow: inset 5px 0 0 #b3261e; } .produit2.et-urgent { box-shadow: inset 5px 0 0 #e8590c; } .produit2.et-bientot { box-shadow: inset 5px 0 0 #e6a700; }
+.p2-acompleter { font-style: normal; font-size: 13px; font-weight: 700; color: var(--tomate); }
+.produit2 .pr-qte button { width: 46px; height: 46px; background: var(--fond); color: var(--texte); }
+.vide-stock { padding: 22px; border-radius: 18px; background: var(--surface); text-align: center; } .vide-stock strong { font-size: 22px; } .vide-stock p { margin: 8px 0 0; color: var(--texte-doux); }
+/* Fiche produit */
+.fiche-produit .fp-tete { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.fiche-produit .fp-tete img, .fp-lettre { width: 72px; height: 72px; border-radius: 16px; object-fit: cover; background: var(--surface); flex: none; display: grid; place-items: center; font-weight: 800; font-size: 30px; }
+.fiche-produit .fp-tete h2 { margin: 0; }
+.fp-lab { font-weight: 800; font-size: 17px; margin: 14px 0 8px; }
+.fp-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; } .fp-ligne .fp-lab { margin: 0; }
+.fp-ligne .compteur span { min-width: 56px; font-size: 22px; }
+.fp-lieux button, .fp-type button { min-height: 56px; font-size: 17px; }
+.fp-type { margin-top: 4px; } .fp-type button { display: flex; flex-direction: column; line-height: 1.1; gap: 2px; padding: 6px; } .fp-type small { font-size: 12.5px; font-weight: 600; opacity: .85; }
+.date-lue.a-confirmer { box-shadow: inset 0 0 0 3px #e8590c; } .date-lue .sd-deux { margin-top: 12px; }
+.fp-dates { margin-top: 12px; }
+.grille-dates { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.gd { min-height: 62px; border-radius: 14px; border: 0; background: var(--surface); color: var(--texte); font: inherit; font-weight: 800; font-size: 19px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; line-height: 1.1; }
+.gd small { font-weight: 600; font-size: 14px; color: var(--texte-doux); } .gd.oui { background: var(--orange); color: #2a1306; } .gd.oui small { color: #2a1306; }
+.sd-choix .gd { background: #fff7e4; color: #2a1306; } .sd-choix .gd small { color: #6f4f38; }
+.sd-choix .sd-bas { max-height: 82vh; overflow-y: auto; } .sd-choix .scan-cadre { display: none; } .sd-choix .sd-bas .gros-bouton { margin-top: 10px; }
+.fp-toujours { display: flex; gap: 12px; align-items: center; margin: 16px 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); cursor: pointer; }
+.fp-toujours input { width: 30px; height: 30px; flex: none; accent-color: var(--vert); }
+.fp-toujours span { display: flex; flex-direction: column; } .fp-toujours small { color: var(--texte-doux); font-size: 14px; }
+.fp-sortie { margin-top: 10px; } .fp-suppr { display: block; margin: 6px auto 0; font-size: 16px; }
+/* Scanner : boutons sous le cadre */
+.scan-actions { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 560px; margin-bottom: 10px; }
+.scan-actions .gros-bouton { font-size: 16px; }
+.scan-actions .gros-bouton:only-child { grid-column: 1 / -1; }
+/* Fruits et légumes */
+.feuille-fond.plein .feuille { max-height: 94vh; }
+.feuille-fl h3 { margin: 16px 0 8px; font-size: 18px; }
+.grille-fl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tuile-fl { position: relative; border: 0; padding: 0 0 8px; border-radius: 16px; overflow: hidden; background: var(--surface); color: var(--texte); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 120px; }
+.tuile-fl img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #fff; }
+.tuile-fl span { padding: 0 4px; line-height: 1.1; text-align: center; }
+.tuile-fl.oui { box-shadow: inset 0 0 0 3px var(--vert); }
+.tuile-fl b { position: absolute; top: 6px; right: 6px; min-width: 32px; height: 32px; border-radius: 999px; background: var(--vert); color: #fff; display: grid; place-items: center; font-size: 17px; padding: 0 6px; }
+.fl-bas { position: sticky; bottom: -1px; padding: 12px 0 2px; background: var(--fond); }
+/* Alerte */
+.al-ligne .al-actions { display: flex; gap: 6px; } .al-ligne small.p2-date { display: inline-block; margin-top: 4px; }
+:root[data-theme="dark"] .p2-photo i { color: #2a1306; }
+.al-ligne .p2-date.bientot, .al-ligne .p2-date.ok { background: #fff7e4; }

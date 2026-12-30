@@ -1235,5 +1235,215 @@ window.CREDITS = {
   "licence": "CC BY-SA 2.0",
   "page": "https://www.flickr.com/photos/26294314@N00/3187918792",
   "fichier": "Galette des Rois maison !"
+ },
+ "fl-abricots": {
+  "auteur": "naturalflow",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/70693287@N00/5972116134",
+  "fichier": "apricot still life"
+ },
+ "fl-ail": {
+  "auteur": "Image Catalog",
+  "licence": "CC0",
+  "page": "https://www.flickr.com/photos/132795455@N08/17665945114",
+  "fichier": "Group of Garlic Bulbs"
+ },
+ "fl-asperges": {
+  "auteur": "itsjustanalias",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/28885794@N00/509183469",
+  "fichier": "Asparagus asparagus (can you do the fandango)"
+ },
+ "fl-aubergine": {
+  "auteur": "NellieMcS",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/29372683@N04/5352212562",
+  "fichier": "Eggplant"
+ },
+ "fl-avocat": {
+  "auteur": "cabby dave",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/48085309@N05/8613786050",
+  "fichier": "Lunch"
+ },
+ "fl-bananes": {
+  "auteur": "Theen ...",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/57768536@N05/6957963711",
+  "fichier": "Banana Yellow"
+ },
+ "fl-betteraves": {
+  "auteur": "Rameshng",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/39107352@N08/5645035787",
+  "fichier": "Beetroot preparing for curry"
+ },
+ "fl-celeri": {
+  "auteur": "Honey Tee",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/26327184@N07/5223606057",
+  "fichier": "Carrots and Celery"
+ },
+ "fl-cerises": {
+  "auteur": "sebilden",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/81677556@N00/7494909334",
+  "fichier": "Cherry bowl"
+ },
+ "fl-chou": {
+  "auteur": "Muffet",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/53133240@N00/14739338870",
+  "fichier": "savoysquircle"
+ },
+ "fl-citrons": {
+  "auteur": "Tim-Hoggarth",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/101300267@N05/12950385095",
+  "fichier": "Lemons"
+ },
+ "fl-clementines": {
+  "auteur": "Thad Zajdowicz",
+  "licence": "CC0",
+  "page": "https://www.flickr.com/photos/40632439@N00/24507056225",
+  "fichier": "Clementines"
+ },
+ "fl-concombre": {
+  "auteur": "Muffet",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/53133240@N00/7308126710",
+  "fichier": "half-sour pickles"
+ },
+ "fl-courge": {
+  "auteur": "levork",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/86805026@N00/3763970917",
+  "fichier": "Butternut squash"
+ },
+ "fl-endives": {
+  "auteur": "arbyreed",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/19779889@N00/8265212970",
+  "fichier": "Belgian Endive"
+ },
+ "fl-fenouil": {
+  "auteur": "Stacy Spensley",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/21001756@N06/4366359416",
+  "fichier": "giant fennel bulbs"
+ },
+ "fl-figues": {
+  "auteur": "Rinaldo R",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/99252536@N04/9709219439",
+  "fichier": "Fig Fruit - Fico"
+ },
+ "fl-fraises": {
+  "auteur": "sanchom",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/7163248@N04/2842525085",
+  "fichier": "Strawberries"
+ },
+ "fl-framboises": {
+  "auteur": "Muffet",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/53133240@N00/2678646974",
+  "fichier": "raspberries in milk"
+ },
+ "fl-haricots-verts": {
+  "auteur": "shannonpatrick17",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/10799351@N00/2837170731",
+  "fichier": "green beans fresh from the Garden at the green house"
+ },
+ "fl-kiwis": {
+  "auteur": "matsuyuki",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/12173213@N00/4247251401",
+  "fichier": "Kiwi fruit"
+ },
+ "fl-melon": {
+  "auteur": "Like_the_Grand_Canyon",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/22508531@N08/45036278511",
+  "fichier": "French Cantaloupe Melon"
+ },
+ "fl-navets": {
+  "auteur": "thebittenword.com",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/22198928@N00/2622027467",
+  "fichier": "Clagett Farm CSA 2008 Week 5"
+ },
+ "fl-oignons": {
+  "auteur": "JeepersMedia",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/39160147@N03/16053237186",
+  "fichier": "Onions"
+ },
+ "fl-oranges": {
+  "auteur": "piropiro3",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/65630793@N05/16477263453",
+  "fichier": "Orange fruit"
+ },
+ "fl-patate-douce": {
+  "auteur": "matsuyuki",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/12173213@N00/3289583349",
+  "fichier": "Baked sweet potato"
+ },
+ "fl-peches": {
+  "auteur": "watts_photos",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/126288307@N05/27060075575",
+  "fichier": "peach tree peaches fruit"
+ },
+ "fl-poires": {
+  "auteur": "Julie, Dave & Family",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/64834051@N00/2745995560",
+  "fichier": "_8083372.JPG"
+ },
+ "fl-pommes": {
+  "auteur": "fotografeleen",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/53805532@N03/8033505640",
+  "fichier": "Apples"
+ },
+ "fl-prunes": {
+  "auteur": "born1945",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/12567713@N00/3596224502",
+  "fichier": "Wild Plum Fruit"
+ },
+ "fl-radis": {
+  "auteur": "nola.agent",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/12261156@N07/3032855638",
+  "fichier": "Radishes"
+ },
+ "fl-raisin": {
+  "auteur": "atxryan",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/57134288@N00/6341890710",
+  "fichier": "Grape bunches"
+ },
+ "fl-salade": {
+  "auteur": "photofarmer",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/62528187@N00/7331119710",
+  "fichier": "Lettuce Mini Heads"
+ },
+ "fl-pommes-de-terre": {
+  "auteur": "16:9clue",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/53255320@N07/6762195603",
+  "fichier": "Potatoes"
+ },
+ "fl-poireaux": {
+  "auteur": "CharlesFred",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/40279823@N00/11501616533",
+  "fichier": "What makes you fart more? Parsnips??"
  }
 };

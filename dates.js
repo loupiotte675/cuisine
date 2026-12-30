@@ -31,7 +31,10 @@ window.LecteurDate = (() => {
       while ((m = ma.exec(c))) if (m[1] >= 1 && m[1] <= 12) poser(m[2], m[1], dernierJour(Number(m[2]), Number(m[1])), false);
     }
     trouves.sort((x, y) => (x.date < y.date ? 1 : -1));
-    return trouves[0] || null;
+    if (!trouves.length) return null;
+    // « À consommer jusqu'au » (DLC) ou « de préférence avant » (DDM), si c'est écrit à côté.
+    const type = /JUSQU|\bDLC\b|USE BY/.test(c) ? "dlc" : /PREFERENCE|\bDDM\b|\bDLUO\b|AVANT FIN|BEST BEFORE|\bBBE\b/.test(c) ? "ddm" : "";
+    return Object.assign({}, trouves[0], type ? { type } : {});
   }
 
   let travailleur = null;
