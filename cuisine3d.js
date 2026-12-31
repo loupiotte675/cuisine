@@ -7,7 +7,8 @@ window.Cuisine3D = { creer() {
   const JOUR = "#573a30", NUIT = "#1c1518";
   const toile = document.createElement("canvas"); toile.className = "salle-toile"; toile.setAttribute("aria-hidden", "true");
   const R = new T.WebGLRenderer({ canvas: toile, antialias: true, alpha: !!window.__photo, powerPreference: "high-performance", preserveDrawingBuffer: !!window.__photo });
-  let finesse = Math.min(devicePixelRatio || 1, 2);
+  // Finesse de l'image : raisonnable au départ, puis celle qui a bien marché la dernière fois sur ce téléphone.
+  let finesse = Math.min(devicePixelRatio || 1, 1.6); try { finesse = Math.min(finesse, Number(localStorage.getItem("cuisineFinesse")) || 9); } catch (e) {}
   R.setPixelRatio(finesse); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping;
   const S = new T.Scene(), C = new T.PerspectiveCamera(24, 1, 1, 90), G = new T.Group(); S.add(G);
 
@@ -36,21 +37,23 @@ window.Cuisine3D = { creer() {
   const add = (p, g, m, x = 0, y = 0, z = 0, o = {}) => { const a = new T.Mesh(g, m); a.position.set(x, y, z); a.castShadow = o.s !== 0; a.receiveShadow = true; if (o.r) a.rotation.set(...o.r); if (o.e) a.scale.set(...o.e); p.add(a); return a; };
   function arrondi(w, h, d, r = .03) { r = Math.min(r, w / 2.1, h / 2.1, d / 2.1); const s = new T.Shape(), a = w / 2 - r, b = h / 2 - r; s.moveTo(-a, -b); s.lineTo(a, -b); s.lineTo(a, b); s.lineTo(-a, b); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: d - 2 * r, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, -d / 2 + r); return g; }
   const bx = (p, m, w, h, d, x, y, z, r, o) => add(p, m.map ? new T.BoxGeometry(w, h, d) : arrondi(w, h, d, r), m, x, y, z, o);
-  const cy = (p, m, a, b, h, x, y, z, o) => add(p, new T.CylinderGeometry(a, b, h, 24), m, x, y, z, o);
-  const sp = (p, m, r, x, y, z, o) => add(p, new T.SphereGeometry(r, 20, 14), m, x, y, z, o);
+  const cy = (p, m, a, b, h, x, y, z, o) => add(p, new T.CylinderGeometry(a, b, h, Math.max(a, b) < .04 ? 10 : 24), m, x, y, z, o);
+  const sp = (p, m, r, x, y, z, o) => add(p, new T.SphereGeometry(r, r < .05 ? 10 : 18, r < .05 ? 7 : 12), m, x, y, z, o);
   const lt = (p, m, pts, x, y, z, o) => add(p, new T.LatheGeometry(pts.map((a) => new T.Vector2(...a)), 28), m, x, y, z, o);
-  const tb = (p, m, pts, r, x = 0, y = 0, z = 0) => add(p, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((a) => new T.Vector3(...a))), 20, r, 8), m, x, y, z);
+  const tb = (p, m, pts, r, x = 0, y = 0, z = 0) => add(p, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((a) => new T.Vector3(...a))), 14, r, r < .012 ? 4 : 7), m, x, y, z);
   const sous = (p, x, y, z, s = 1, ry = 0) => { const g = new T.Group(); g.position.set(x, y, z); g.scale.setScalar(s); g.rotation.y = ry; p.add(g); return g; };
   const grp = (id, x = 0, y = 0, z = 0) => { const g = sous(G, x, y, z); if (id) g.userData.id = id; return g; };
   const lum = (p, c, i, x, y, z, d) => { const l = new T.PointLight(c, 1, d, 1.8); l.position.set(x, y, z); l.userData.i = i; p.add(l); lampes.push(l); };
-  // Tous les objets d'un groupe qui partagent une matière deviennent un seul objet : le téléphone respire.
+  // Des centaines d'objets deviennent quelques-uns : les matières unies partagent une seule matière, leur couleur est dans les sommets.
+  const communes = {}, commune = (m) => { if (m.vertexColors) return m; if (m.map || m.transparent || m.side !== T.FrontSide || m.metalness > .1 || m.emissive.getHex()) return null; const k = m.roughness < .4 ? .3 : m.roughness < .7 ? .55 : .85; return communes[k] || (communes[k] = new T.MeshStandardMaterial({ vertexColors: true, roughness: k, envMapIntensity: nuit ? .18 : .45 })); };
   function fondre(g) {
     g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), lots = new Map(), vieux = [];
-    (function visite(o) { for (const e of o.children) { if (e.userData.libre) continue; if (e.isMesh) { const k = e.material.uuid + e.castShadow; if (!lots.has(k)) lots.set(k, { m: e.material, s: e.castShadow, l: [] }); lots.get(k).l.push(e); vieux.push(e); } visite(e); } })(g);
+    (function visite(o) { for (const e of o.children) { if (e.userData.libre) continue; if (e.isMesh) { const c = commune(e.material), m = c || e.material, k = m.uuid + e.castShadow; if (!lots.has(k)) lots.set(k, { m, s: e.castShadow, l: [] }); lots.get(k).l.push(e); vieux.push(e); } visite(e); } })(g);
     for (const { m, s, l } of lots.values()) {
-      const gs = l.map((e) => { const q = e.geometry.index ? e.geometry.toNonIndexed() : e.geometry.clone(); return q.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, e.matrixWorld)); });
-      const f = new T.BufferGeometry();
-      for (const [a, n] of [["position", 3], ["normal", 3], ["uv", 2]]) { const v = new Float32Array(gs.reduce((t, q) => t + q.attributes[a].count, 0) * n); let i = 0; for (const q of gs) { v.set(q.attributes[a].array, i); i += q.attributes[a].count * n; } f.setAttribute(a, new T.BufferAttribute(v, n)); }
+      const gs = l.map((e) => { const q = e.geometry.index ? e.geometry.toNonIndexed() : e.geometry.clone(); q.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, e.matrixWorld)); q.teinte = e.material.color; return q; });
+      const f = new T.BufferGeometry(), total = gs.reduce((t, q) => t + q.attributes.position.count, 0);
+      for (const [a, n] of [["position", 3], ["normal", 3], ["uv", 2]]) { if (a === "uv" && m.vertexColors) continue; const v = new Float32Array(total * n); let i = 0; for (const q of gs) { v.set(q.attributes[a].array, i); i += q.attributes[a].count * n; } f.setAttribute(a, new T.BufferAttribute(v, n)); }
+      if (m.vertexColors) { const v = new Float32Array(total * 3); let i = 0; for (const q of gs) { const n = q.attributes.position.count; if (q.attributes.color) v.set(q.attributes.color.array, i); else for (let k = 0; k < n; k++) q.teinte.toArray(v, i + k * 3); i += n * 3; } f.setAttribute("color", new T.BufferAttribute(v, 3)); }
       const r = new T.Mesh(f, m); r.castShadow = s; r.receiveShadow = true; gs.forEach((q) => q.dispose()); g.add(r);
     }
     vieux.forEach((e) => { e.parent.remove(e); e.geometry.dispose(); });
@@ -176,7 +179,14 @@ window.Cuisine3D = { creer() {
     chaise(g, -.95, -.1, PI / 2); chaise(g, .1, -.98, 0); chaise(g, .95, .15, -PI / 2);
     lt(g, M("#e9f3f5", .08, 0, { transparent: true, opacity: .45 }), [[0, 0], [.06, 0], [.075, .1], [.045, .2], [.055, .25]], -.22, .82, -.42, { s: 0 }); for (let i = 0; i < 6; i++) { const a = i * 1.05; tb(g, vert, [[0, .02, 0], [Math.cos(a) * .03, .22, Math.sin(a) * .03], [Math.cos(a) * .1, .38 + .04 * (i % 2), Math.sin(a) * .1]], .005, -.22, .82, -.42); sp(g, M(["#f2b8a0", "#fff3df", "#d9512f"][i % 3], .7), .045, -.22 + Math.cos(a) * .1, 1.21 + .04 * (i % 2), -.42 + Math.sin(a) * .1, { e: [1, .7, 1] }); }
     assiette(g, 0, .82, .08, .37); for (const [x, r] of [[-.45, 0], [-.5, 0], [.45, 0]]) bx(g, inox, .016, .007, .26, x, .829, .1, .003); verre(g, .42, .82, -.25, "#d94a5c"); verre(g, .22, .82, -.42); fondre(g); dressage = sous(g, 0, 0, 0); }
-  { const g = grp("cuisiner"); bx(g, bois, .05, .86, 1.12, -2.97, 2.25, -1.3); fondre(g); const c = document.createElement("canvas"); c.width = 560; c.height = 416; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; ardoise = add(g, new T.PlaneGeometry(1.02, .76), new T.MeshStandardMaterial({ map: t, roughness: .95 }), -2.935, 2.25, -1.3, { r: [0, PI / 2, 0], s: 0 }); ardoise.userData.toile = c; }
+  { const g = grp("cuisiner"); bx(g, bois, .05, .86, 1.12, -2.97, 2.25, -1.3); fondre(g); const c = document.createElement("canvas"); c.width = 560; c.height = 416; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; ardoise = add(g, new T.PlaneGeometry(1.02, .76), new T.MeshStandardMaterial({ map: t, roughness: .95 }), -2.935, 2.25, -1.3, { r: [0, PI / 2, 0], s: 0 }); ardoise.userData.toile = c; ardoise.userData.libre = 1; }
+  // Toute la pièce fixe ne fait plus qu'un bloc. Pour savoir ce que le doigt touche, une boîte invisible par lieu suffit.
+  const boites = [];
+  if (!window.__photo) {
+    G.updateMatrixWorld(true); const tout = sous(G, 0, 0, 0), fixes = [];
+    for (const g of [...G.children]) { if (g === tout) continue; const m = g.children.filter((o) => o.isMesh && !o.userData.libre); if (g.userData.id) { const b = new T.Box3(); m.concat(g.children.filter((o) => o.userData.libre && o.isMesh)).forEach((o) => b.expandByObject(o)); b.id = g.userData.id; boites.push(b); } fixes.push(...m); }
+    fixes.forEach((m) => tout.attach(m)); fondre(tout);
+  }
 
   /* ---------- l'état réel de l'appli ---------- */
   const vu = {};
@@ -200,20 +210,21 @@ window.Cuisine3D = { creer() {
   /* ---------- caméra, gestes, images ---------- */
   const VISE = { frigo: [-2.35, 1.35, -2.4, .45], cuisiner: [.4, 1.5, -2.6, .5], bar: [-2.7, 1.45, 1, 1.05], panier: [-1.25, .85, 2.2, .7], table: [1.2, 1.05, 1.1, .75] };
   const ETIQ = { frigo: [-2.4, 3.05, -2.5], cuisiner: [1, .2, -1.9], bar: [-2.75, 2.85, 1.2], panier: [-1, -.12, 2.55], table: [2.05, -.05, 2] };
-  let az = PI / 4, azV = az, cible = null, proche = 0, doigt = null, ouv = .45, L = 1, H = 1, bas = 0, actif = false, image = 0, t0 = 0, bouge = 0, lent = 0, nb = 0;
+  let az = PI / 4, azV = az, cible = null, proche = 0, doigt = null, ouv = .45, L = 1, H = 1, bas = 0, actif = false, image = 0, t0 = 0, bouge = 0, lent = 0, nb = 0, rendu = 0;
   const vise = new T.Vector3(0, .75, 0), but = new T.Vector3(), V = new T.Vector3();
   const api = { toile, maj, surToucher: null, surCadre: null, viser(id) { cible = id; reveil(); }, marche, pause, taille, vignette, nuit: () => nuit, compte: () => R.info.render.calls };
   function taille(marge) { if (marge != null) bas = marge; const p = toile.parentElement; if (!p) return; const w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; L = w; H = h; R.setPixelRatio(finesse); R.setSize(w, h, false); C.aspect = w / h; C.updateProjectionMatrix(); reveil(); }
   function reveil() { bouge = performance.now(); if (actif && !image) { t0 = bouge; image = requestAnimationFrame(tour); } }
-  function marche() { actif = true; taille(); }
-  function pause() { actif = false; cancelAnimationFrame(image); image = 0; }
+  // « tout » : de retour d'une page, la caméra est déjà en place et l'image est prête avant d'être montrée.
+  function marche(tout) { const enRoute = actif && image; actif = true; if (toile.clientWidth !== L || toile.clientHeight !== H) taille(); if (tout && !enRoute && !cible) { azV = az; proche = 0; ouv = .45; vise.set(0, .85, 0); cadrer(.016); R.render(S, C); } else if (tout) R.render(S, C); reveil(); }
+  function pause() { actif = false; cible = null; cancelAnimationFrame(image); image = 0; }
   function cadrer(dt) {
     const k = calme ? 1 : 1 - Math.exp(-dt * 5.5), v = cible && VISE[cible]; let reste = 0; const vers = (a, b) => { reste = Math.max(reste, Math.abs(b - a)); return a + (b - a) * k; };
-    proche = vers(proche, v ? 1 : 0); azV = vers(azV, v ? v[3] : az);
+    proche = vers(proche, v ? 1 : 0); { const g = doigt && !v ? 1 - Math.exp(-dt * 22) : k, b = v ? v[3] : az; reste = Math.max(reste, Math.abs(b - azV)); azV += (b - azV) * g; }
     const f = Math.tan(C.fov * PI / 360), D = Math.max(3.92 / (f * C.aspect), 4.15 / f);
     if (v) but.set(v[0], v[1], v[2]); else but.set(0, .85, 0); reste = Math.max(reste, vise.distanceTo(but)); vise.lerp(but, k);
     const d = D * (1 - .5 * proche), e = .63; C.setViewOffset(L, H, 0, H * (.3 * proche - .04 * (1 - proche)), L, H); C.position.set(vise.x + Math.sin(azV) * Math.cos(e) * d, vise.y + Math.sin(e) * d, vise.z + Math.cos(azV) * Math.cos(e) * d); C.far = d + 30; C.updateProjectionMatrix(); C.lookAt(vise); C.updateMatrixWorld();
-    const o = cible === "frigo" ? 1.75 : .45; if (Math.abs(o - ouv) > .004) { ouv += (o - ouv) * k; R.shadowMap.needsUpdate = true; reste = 1; } porte.rotation.y = -ouv;
+    const o = cible === "frigo" ? 1.75 : .45; if (Math.abs(o - ouv) > .004) { ouv += (o - ouv) * k; if (Math.abs(o - ouv) <= .004) { ouv = o; R.shadowMap.needsUpdate = true; } reste = 1; } porte.rotation.y = -ouv;
     if (api.surCadre) { const q = {}; for (const id in ETIQ) { V.set(...ETIQ[id]).project(C); q[id] = [(V.x + 1) / 2 * L, (1 - V.y) / 2 * H]; } api.surCadre(q); }
     return reste > .002;
   }
@@ -222,18 +233,19 @@ window.Cuisine3D = { creer() {
     const ecart = t - t0, dt = Math.min(.05, Math.max(.001, ecart / 1e3)); t0 = t;
     if (cadrer(dt)) bouge = t;
     if (!calme) for (const m of vapeur) { const u = m.userData; u.t = (u.t + dt * .3) % 1; m.position.y = 1.12 + u.t * .65; m.position.x = u.x + Math.sin(u.t * 6) * .04; m.scale.setScalar(.12 + u.t * .3); m.material.opacity = .4 * Math.sin(u.t * PI); }
-    R.render(S, C);
-    // Téléphone lent : on baisse la finesse par paliers, puis les ombres douces.
-    if (ecart > 0 && ecart < 400 && ++nb > 8) { lent = lent * .9 + ecart * .1; if (nb > 45 && lent > 30 && finesse > 1) { finesse = Math.max(1, finesse - .4); nb = 0; lent = 0; taille(); } }
-    // Rien ne bouge depuis 25 s : on arrête de dessiner, pour la batterie.
-    if (t - bouge < 25000 && !document.hidden && !image) image = requestAnimationFrame(tour);
+    // Rien ne bouge à part la vapeur : 25 images par seconde suffisent, le téléphone chauffe moins.
+    const actifLa = doigt || t - bouge < 300; if (actifLa || t - rendu > 38) { rendu = t; R.render(S, C); }
+    // Pendant un mouvement, si ça descend sous 45 images par seconde, on allège tout de suite, et on s'en souvient.
+    if (actifLa && ecart > 0 && ecart < 120) { lent = nb ? lent * .85 + ecart * .15 : ecart; if (++nb > 14 && lent > 22 && finesse > 1) { finesse = Math.max(1, finesse * .82); nb = 0; try { localStorage.setItem("cuisineFinesse", finesse.toFixed(2)); } catch (e) {} taille(); } } else nb = 0;
+    // Une fiche est ouverte et la caméra est arrivée, ou rien ne bouge depuis 25 s : on arrête de dessiner.
+    if (t - bouge < (cible ? 500 : 25000) && !document.hidden && !image) image = requestAnimationFrame(tour);
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) reveil(); });
   const rayon = new T.Raycaster();
   toile.onpointerdown = (e) => { doigt = { x: e.clientX, y: e.clientY, a: az, m: 0 }; try { toile.setPointerCapture(e.pointerId); } catch (x) {} reveil(); };
-  toile.onpointermove = (e) => { if (!doigt) return; const d = e.clientX - doigt.x; doigt.m = Math.max(doigt.m, Math.hypot(d, e.clientY - doigt.y)); if (doigt.m > 8) { az = Math.min(PI / 4 + .5, Math.max(PI / 4 - .5, doigt.a - d * .005)); reveil(); } };
+  toile.onpointermove = (e) => { if (!doigt) return; const d = e.clientX - doigt.x; doigt.m = Math.max(doigt.m, Math.hypot(d, e.clientY - doigt.y)); if (doigt.m > 5) { az = Math.min(PI / 4 + .5, Math.max(PI / 4 - .5, doigt.a - d * .005)); reveil(); } };
   toile.onpointercancel = () => { doigt = null; };
-  toile.onpointerup = (e) => { const g = doigt; doigt = null; if (!g || g.m > 8) return; const b = toile.getBoundingClientRect(); rayon.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), C); for (const h of rayon.intersectObject(G, true)) { if (h.object.isSprite) continue; let o = h.object; while (o && !o.userData.id) o = o.parent; if (o && api.surToucher) api.surToucher(o.userData.id); break; } };
+  toile.onpointerup = (e) => { const g = doigt; doigt = null; if (!g || g.m > 8) return; const b = toile.getBoundingClientRect(); rayon.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), C); const p = new T.Vector3(), l = boites.map((q) => [q.id, rayon.ray.intersectBox(q, p) ? p.distanceTo(rayon.ray.origin) : Infinity]).sort((x, y) => x[1] - y[1])[0]; if (l && l[1] < Infinity && api.surToucher) api.surToucher(l[0]); };
   toile.addEventListener("webglcontextlost", (e) => { e.preventDefault(); pause(); if (api.surPerte) api.surPerte(); });
   addEventListener("resize", () => { if (actif) taille(); });
   return api;

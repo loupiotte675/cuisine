@@ -95,7 +95,7 @@ body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux,
 .fg-rang { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; position: relative; padding-bottom: 12px; min-height: 104px; }
 .fg-rang::before { content: ""; position: absolute; left: -6px; right: -6px; top: 92px; height: 9px; border-radius: 4px; }
 .fg-produit { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
-.fg-objet { position: relative; height: 94px; display: flex; align-items: flex-end; justify-content: center; } .fg-objet img { max-width: 100%; max-height: 90px; filter: drop-shadow(0 4px 3px rgba(30, 40, 60, .28)); transition: transform .2s cubic-bezier(.3, 1.8, .5, 1); }
+.fg-objet { position: relative; height: 94px; display: flex; align-items: flex-end; justify-content: center; } .fg-objet img { max-width: 100%; max-height: 90px; transition: transform .2s cubic-bezier(.3, 1.8, .5, 1); }
 .fg-produit:active img { transform: translateY(-8px) scale(1.07); }
 .fg-objet b { position: absolute; right: -8px; top: 6px; padding: 1px 8px; border-radius: 12px; background: #33190a; color: #fff; font-size: 14px; }
 .fg-nom { margin-top: 12px; font-size: 15px; line-height: 1.12; font-weight: 750; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -143,3 +143,8 @@ body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux,
 .p2-objet { position: absolute; inset: 6px; background: center / contain no-repeat; } .fiche-produit .fp-tete img.fp-objet { object-fit: contain; padding: 6px; background: #eaf7fe; }
 @media (prefers-reduced-motion: reduce) { .li-bulle, .fg-produit.vite img, .hop img { animation: none; } }
 .fg-bar .fg-nom { -webkit-line-clamp: 3; }
+/* Fluidité : ombre dessinée (pas calculée) sous les objets, et couches séparées pour ce qui bouge. */
+.fg-objet::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: -3px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(30, 40, 60, .34), transparent); } .fg-objet img { position: relative; }
+.salle-lieux button, .feuille-fond.sur-scene .feuille { will-change: transform; } .salle-toile { will-change: opacity; }
+.salle.directe .salle-toile { transition: none; }
+.feuille-part { position: fixed; inset: 0; z-index: 49; display: flex; align-items: flex-end; pointer-events: none; } .feuille-part .feuille { animation: descend .25s cubic-bezier(.5, 0, .9, .5) both; will-change: transform; } @keyframes descend { to { transform: translateY(105%); } }

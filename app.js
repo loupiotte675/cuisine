@@ -916,7 +916,15 @@
     fond.className = "feuille-fond";
     fond.innerHTML = `<div class="feuille" role="dialog" aria-label="${esc(titre)}"><h2>${esc(titre)}</h2><div class="feuille-corps">${html}</div><button class="gros-bouton secondaire" data-fermer>Fermer</button></div>`;
     document.body.appendChild(fond);
-    const fermer = () => fond.remove();
+    const fermer = () => {
+      // Fiche de la cuisine : elle glisse vers le bas pendant que la caméra recule.
+      const c = fond.firstElementChild;
+      if (salle && c && fond.classList.contains("sur-scene") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const part = document.createElement("div"), y = c.scrollTop; part.className = fond.className.replace(/feuille-fond|sur-scene/g, "") + " feuille-part"; part.setAttribute("aria-hidden", "true"); part.inert = true; c.style.height = c.offsetHeight + "px";
+        fond.remove(); part.appendChild(c); document.body.appendChild(part); c.scrollTop = y; setTimeout(() => part.remove(), 260);
+      } else fond.remove();
+    };
+    fond.fermer = fermer;
     fond.onclick = (e) => { if (e.target === fond || e.target.closest("[data-fermer]")) fermer(); };
     return fond;
   }
@@ -1751,8 +1759,11 @@
     return { frigo: st.filter((x) => x.lieu === "frigo").sort((a, b) => ((a.date || "9") < (b.date || "9") ? -1 : 1)).slice(0, 12).map((x) => ({ n: norm(x.nom), vite: !!urgent(x) })), panier: reste, saison, plat: conseil.plat, nuit: faitNuit() };
   }
   function placerLieux(pos) {
-    const z = document.querySelector(".salle-lieux"); if (!z) return; const L = z.clientWidth, H = z.clientHeight, l = Math.min(L, H * 3.92 / 4.15);
-    z.querySelectorAll("[data-ouvre]").forEach((b) => { const p = pos ? pos[b.dataset.ouvre] : (() => { const q = COINS.find((x) => x[0] === b.dataset.ouvre)[2]; return [L / 2 + q[0] * l, H * .54 + q[1] * l]; })(); const w = b.offsetWidth / 2; b.style.transform = `translate(${Math.min(L - w - 10, Math.max(w + 10, p[0])) - w}px, ${p[1] - b.offsetHeight / 2}px)`; });
+    const z = document.querySelector(".salle-lieux"); if (!z) return;
+    // Mesurer oblige le téléphone à recalculer la page : on ne le fait qu'une fois, pas à chaque image.
+    if (z.largeur !== innerWidth || z.hauteur !== innerHeight || !z.mesure) { z.mesure = [z.clientWidth, z.clientHeight]; z.largeur = innerWidth; z.hauteur = innerHeight; z.querySelectorAll("[data-ouvre]").forEach((b) => { b.largeur = b.offsetWidth; b.hauteur = b.offsetHeight; }); }
+    const [L, H] = z.mesure, l = Math.min(L, H * 3.92 / 4.15);
+    z.querySelectorAll("[data-ouvre]").forEach((b) => { const p = pos ? pos[b.dataset.ouvre] : (() => { const q = COINS.find((x) => x[0] === b.dataset.ouvre)[2]; return [L / 2 + q[0] * l, H * .54 + q[1] * l]; })(); const w = b.largeur / 2; b.style.transform = `translate3d(${(Math.min(L - w - 10, Math.max(w + 10, p[0])) - w).toFixed(1)}px, ${(p[1] - b.hauteur / 2).toFixed(1)}px, 0)`; });
   }
   // La 3D se charge une fois. Sans carte graphique (ou en cas de souci), la photo de la cuisine reste, avec les mêmes boutons.
   function chargerSalle() {
@@ -1764,15 +1775,18 @@
         if (/swiftshader|llvmpipe|software/i.test(nom) && !sessionStorage.getItem("force3d")) throw new Error("pas de carte graphique");
         if (!window.THREE) await chargerScript("img/three/three.min.js");
         salle = window.Cuisine3D.creer(); salle.surCadre = placerLieux; salle.surToucher = ouvrirLieu;
-        salle.surPerte = () => { salle.toile.remove(); salle = null; salleRatee = true; if (surAccueil()) { document.querySelector(".salle").classList.remove("vivante"); placerLieux(); } };
+        salle.surPerte = () => { dejaVue = false; salle.toile.remove(); salle = null; salleRatee = true; if (surAccueil()) { document.querySelector(".salle").classList.remove("vivante"); placerLieux(); } };
       } catch (e) { salleRatee = true; }
       return salle;
     })());
   }
+  let dejaVue = false;
   function poserSalle(etat) {
     const z = document.querySelector(".salle-scene"); if (!z || !salle) return;
     if (salle.toile.parentElement !== z) z.appendChild(salle.toile);
-    salle.maj(etat); salle.marche(); requestAnimationFrame(() => requestAnimationFrame(() => { const s = document.querySelector(".salle"); if (s) s.classList.add("vivante"); }));
+    // De retour d'une page : la cuisine est déjà prête, on la montre sans fondu.
+    if (dejaVue) { salle.maj(etat); salle.marche(true); document.querySelector(".salle").classList.add("vivante", "directe"); return; }
+    dejaVue = true; salle.maj(etat); salle.marche(); requestAnimationFrame(() => requestAnimationFrame(() => { const s = document.querySelector(".salle"); if (s) s.classList.add("vivante"); }));
   }
   function accueil() {
     if (!reglages()) { location.replace("#/reglages"); return; }
@@ -1808,8 +1822,10 @@
     else if (defi.fete) { delete defi.fete; ecrire("cuisineDefi", defi); setTimeout(() => feter("Défi de la semaine réussi ✓"), 500); }
   }
   // Une fenêtre vient de se fermer sur l'accueil : le stock, la liste ou la mission ont pu changer.
-  let fenetreAvant = false;
-  new MutationObserver(() => { const f = !!document.querySelector(".feuille-fond, .scan-fond"); if (salle && !document.querySelector(".feuille-fond.sur-scene")) salle.viser(null); if (fenetreAvant && !f && surAccueil()) setTimeout(() => { if (surAccueil() && !document.querySelector(".feuille-fond, .scan-fond")) accueil(); }, 60); fenetreAvant = f; }).observe(document.body, { childList: true });
+  let fenetreAvant = false, etatAvant = "";
+  const empreinte = () => ["stock", "plans", "reglages", "propositions", "cuisineSorties", "cuisineMission", "cuisineJournal", "ecartes"].map((k) => localStorage.getItem(k)).join("|") + aujourdhui();
+  new MutationObserver(() => { const f = !!document.querySelector(".feuille-fond, .scan-fond"); if (f && !fenetreAvant) etatAvant = empreinte(); if (salle && !document.querySelector(".feuille-fond.sur-scene")) salle.viser(null); if (fenetreAvant && !f && surAccueil()) setTimeout(() => { if (surAccueil() && !document.querySelector(".feuille-fond, .scan-fond") && etatAvant !== empreinte()) accueil(); }, salle ? 900 : 60); // la caméra revient d'abord, on recalcule après
+    fenetreAvant = f; }).observe(document.body, { childList: true });
   const ligneDate = (x) => { const et = etiquetteDate(x); return `<button class="ls-produit" data-fiche="${x.id}"><strong>${esc(maj(x.nom))}</strong><span class="p2-date ${et.cls}">${esc(et.txt)}</span></button>`; };
   const ligneLieu = (href, titre, sous, photo) => `<a class="ls-lien" href="${href}">${photo ? `<img src="${photoMini(photo)}" alt="" onerror="pasDePhoto(this)">` : ""}<span><strong>${titre}</strong><small>${sous}</small></span>${ICONE_CHEVRON}</a>`;
   /* « Je mange quoi ? » : quatre moments, et toujours quelque chose de concret dedans. */
@@ -2735,7 +2751,15 @@
   // Recettes faisables avec le stock : celles qui utilisent le plus de produits (et d'abord ceux à finir vite).
   const BOISSON_4H = /^(smoothie-|chocolat-chaud)/; // rangées avec le 4 heures, pas avec l'apéro
   const GROUPES_STOCK = { petitdej: ["petitdej"], repas: ["plat", "entree"], dessert: ["dessert", "gouter"], gouter: ["gouter", "dessert"], apero: ["cocktail"] };
+  // Même stock, mêmes réglages : même réponse. On ne refait pas le calcul à chaque ouverture de fiche.
+  let memoRecettes = { cle: "", l: new Map() };
   function recettesDuStock(max, groupe, avecAlcool) {
+    const cle = ["stock", "reglages", "ecartes", "avis"].map((k) => localStorage.getItem(k)).join("|") + aujourdhui(), q = [max, groupe, !!avecAlcool].join();
+    if (memoRecettes.cle !== cle) memoRecettes = { cle, l: new Map() };
+    if (!memoRecettes.l.has(q)) memoRecettes.l.set(q, calculerRecettes(max, groupe, avecAlcool));
+    return memoRecettes.l.get(q).slice();
+  }
+  function calculerRecettes(max, groupe, avecAlcool) {
     const st = stock().filter(utilisable);
     if (!st.length) return [];
     const cats = groupe ? GROUPES_STOCK[groupe] : null;
@@ -3614,7 +3638,7 @@
     }
     if (!fenetreDansHistorique) return;
     fenetreDansHistorique = false;
-    document.querySelectorAll(FENETRES).forEach((f) => { const b = f.querySelector("#scan-annuler"); if (b) b.click(); else f.remove(); });
+    document.querySelectorAll(FENETRES).forEach((f) => { const b = f.querySelector("#scan-annuler"); if (b) b.click(); else if (f.fermer) f.fermer(); else f.remove(); });
   });
   let posAvant = 0;
   addEventListener("scroll", () => { posAvant = scrollY; }, { passive: true });

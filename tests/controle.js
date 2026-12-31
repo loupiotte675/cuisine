@@ -258,6 +258,9 @@ async function nouvellePage(b, theme) {
       const f = await g.$eval('[data-ouvre="frigo"]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.bottom + 45]; });
       await g.mouse.click(f[0], f[1]); await g.waitForSelector('.sur-scene [data-ls-scan]', { timeout: 20000 }).catch(() => err.push('le frigo ne répond pas au doigt'));
       await g.goto(URL + '#/plus'); await g.goto(URL + '#/'); await g.waitForSelector('.salle.vivante', { timeout: 30000 }); verif(await g.$$eval('.salle-toile', (l) => l.length) === 1, '3D : une seule toile après un aller-retour');
+      // Retour au salon sans rien avoir changé : la page n'est pas refaite pendant que la caméra bouge.
+      await g.evaluate(() => { document.querySelector('.salle').dataset.temoin = '1'; }); await g.click('[data-ouvre="bar"]'); await g.waitForSelector('.lieu-bar .fg-bar'); await g.click('.feuille [data-fermer]'); await g.waitForTimeout(1600);
+      verif(await g.$('.salle[data-temoin="1"]') !== null && await g.$('.feuille') === null, '3D : retour au salon sans rien recalculer');
       verif(!err.length, '3D : elle s\'affiche et le frigo s\'ouvre au doigt ' + err.join(' | ')); }
     await c3.close(); }
   // La voix : chaque étape de chaque recette a son enregistrement.
