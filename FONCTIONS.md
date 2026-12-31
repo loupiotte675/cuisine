@@ -1,11 +1,12 @@
 # Où trouver chaque fonction (barre du bas : Manger | Scanner | Mon stock | Courses)
 
-Règle de base : l'appli part de ce qu'il a chez lui. Elle ne propose jamais, sur les écrans du quotidien, un plat où il manque quelque chose.
+Règle de base : l'appli part de ce qu'il a chez lui. Un plat où il manque quelque chose n'est jamais conseillé en premier : il est rangé à part, avec un seul achat, et seulement quand le stock donne peu d'idées.
 Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, icône frigo ouvert. Pas d'emojis dans l'interface.
 
 ## La cuisine (écran de base, `accueil` dans app.js, `cuisine3d.js`, `salle.css`)
 - Une cuisine de bistrot en 3D, en plein écran. On touche un objet ou son étiquette, la caméra s'approche et sa fiche s'ouvre (`ouvrirLieu`) :
   Frigo (scanner, produits à finir d'abord), Je cuisine (le plat du moment), Apéro (avec ou sans alcool), Courses, À table (petit-déj, deux repas, 4 heures, ma semaine)
+- « Je mange quoi ? » (`contenuMoment`) : Matin, Repas, 4 heures ou Apéro, ouvert sur le moment de la journée. Dedans : le plat conseillé, ce que tu as d'autre, la fête du moment (`blocFete`), ce que tu peux apporter chez ta copine (`blocCopine`), et, à part, les recettes à un seul achat avec le bouton pour l'ajouter. Jamais vide
 - Toujours visibles : « Je mange quoi ? », Scanner, chez moi / chez ma copine, loupe, menu « Tout le reste » (`#/plus`)
 - La scène montre l'état réel (`etatSalle`) : produits du frigo, panier selon ce qui reste à acheter et la saison, photo du plat sur la table, ardoise, jour ou nuit
 - Pas de carte graphique ou souci de 3D : la photo `icones/salle-jour.jpg` ou `salle-nuit.jpg`, avec les mêmes boutons. Si la scène change, refaire ces photos et `COINS`

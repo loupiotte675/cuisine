@@ -61,3 +61,14 @@ body.mode-salle .tabbar { display: none; }
 /* Une fiche est ouverte : on ne garde que l'objet touché. */
 .salle-tete, .salle-mission, .salle-lieux, .salle-bas { transition: opacity .2s; }
 body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux, .salle-bas) { opacity: 0; }
+/* « Je mange quoi ? » */
+.ls-moments { position: sticky; top: 0; z-index: 2; } .ls-moments button { min-height: 50px; font-size: 16px; padding: 0 4px; }
+.feuille .ls-titre { margin: 18px 0 10px; font-size: 21px; line-height: 1.15; font-weight: 800; }
+.ls-defile { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px 12px; padding: 0 20px 4px; scroll-snap-type: x proximity; scroll-padding: 20px; }
+.ls-defile a { flex: 0 0 150px; scroll-snap-align: start; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: var(--beurre); color: #2a1306; text-decoration: none; padding-bottom: 10px; }
+.ls-defile img { width: 100%; height: 100px; object-fit: cover; } .ls-defile strong { padding: 8px 12px 2px; font-size: 17px; line-height: 1.15; } .ls-defile small { padding: 0 12px; font-size: 14px; font-weight: 600; }
+.ls-defile .ls-tout { justify-content: center; background: var(--surface); color: var(--texte); }
+.ls-apporte { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; } .ls-apporte li { padding: 6px 12px; border-radius: 10px; background: rgba(255, 247, 228, .16); font-size: 16px; font-weight: 650; } .ls-apporte .pris { background: #d6ecd2; color: #123d22; }
+.sur-scene .faut-courses h2 { font-size: 23px; } .sur-scene .faut-courses p { margin-bottom: 8px; }
+.ls-un { display: block; padding: 10px 12px 12px; } .ls-un > a { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; } .ls-un > a > span { min-width: 0; } .ls-un .ajout-manque { min-height: 48px; margin: 6px 0 0 68px; }
+.ls-astuce { margin: 18px 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--vert-clair); color: var(--texte); font-size: 17px; line-height: 1.4; }
