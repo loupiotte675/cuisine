@@ -148,3 +148,8 @@ body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux,
 .salle-lieux button, .feuille-fond.sur-scene .feuille { will-change: transform; } .salle-toile { will-change: opacity; }
 .salle.directe .salle-toile { transition: none; }
 .feuille-part { position: fixed; inset: 0; z-index: 49; display: flex; align-items: flex-end; pointer-events: none; } .feuille-part .feuille { animation: descend .25s cubic-bezier(.5, 0, .9, .5) both; will-change: transform; } @keyframes descend { to { transform: translateY(105%); } }
+/* Vraies photos des produits scannés, et mes marques */
+.fg-objet img.vraie { width: 74px; height: 84px; object-fit: contain; padding: 4px; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(30, 40, 60, .25); } .pn-grille img.vraie { height: 76px; mix-blend-mode: multiply; }
+.pn-grille span small { display: block; margin-top: 3px; font-size: 14px; color: #a63c00; } .ma-marque { display: inline-block; padding: 1px 9px; border-radius: 9px; background: #ffcb47; color: #2a1306; font-size: .8em; font-weight: 750; vertical-align: 1px; }
+.marque-ajout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .marque-ajout .champ-bonus { min-width: 0; width: 100%; } .marque-ajout button { grid-column: 1 / -1; }
+.marque-ajout input { min-height: 56px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--surface); color: var(--texte); font: inherit; font-size: 18px; } .marque-ajout input::placeholder { color: var(--texte-doux); opacity: 1; }

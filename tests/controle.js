@@ -94,6 +94,15 @@ async function nouvellePage(b, theme) {
   await p.click('.feuille [data-fermer]'); await p.waitForTimeout(250);
   const imgs = await p.evaluate(async () => { const src = await (await fetch('app.js')).text(); return [...src.slice(src.indexOf('const OBJETS'), src.indexOf('const imageProduit')).matchAll(/\["(\w+)", \//g)].map((m) => m[1]); });
   verif(imgs.length > 40 && imgs.every((n) => fs.existsSync(__dirname + `/../img/p/${n}.webp`)), `objets 3D : ${imgs.length} images présentes`);
+  // Mes marques : dans la liste, et la vraie photo d'un produit scanné dans le placard.
+  const gMq = await p.evaluate(() => { const l = localStorage; const g = [l.stock, l.cuisineProduits || '']; l.stock = JSON.stringify([{ id: 'm1', nom: 'Coquillettes', n: 1, date: '', lieu: 'placard' }]); l.cuisineProduits = JSON.stringify({ 3038350012005: { nom: 'Torti', marque: 'Panzani', photo: 'icones/frigo-192.png' } }); return g; });
+  await p.click('[data-ouvre="frigo"]'); await p.waitForTimeout(200); await p.click('[data-ou="placard"]'); await p.waitForTimeout(200);
+  verif(await p.$('.fg-placard img.vraie') !== null, 'placard : la vraie photo du produit de ma marque');
+  await p.click('.feuille [data-fermer]'); await p.waitForTimeout(250);
+  await p.evaluate((g) => { localStorage.stock = g[0]; if (g[1]) localStorage.cuisineProduits = g[1]; else localStorage.removeItem('cuisineProduits'); }, gMq);
+  await p.goto(URL + '#/reglages'); await p.waitForTimeout(200); await p.fill('#mq-mot', 'café'); await p.fill('#mq-nom', 'Maison'); await p.click('#marque-ajout button'); await p.waitForTimeout(200);
+  verif(await p.evaluate(() => JSON.parse(localStorage.cuisineMarques).map((x) => x.marque).join()) === 'Panzani,Heinz,Maison', 'mes marques : Panzani, Heinz, et on peut en ajouter');
+  await p.goto(URL + '#/'); await p.waitForTimeout(250);
   // Missions : un produit pressé à sauver, réussie quand il est « Fini », jamais quand il est jeté.
   const mission = () => p.evaluate(() => JSON.parse(localStorage.getItem('cuisineMission')));
   await p.evaluate(() => localStorage.removeItem('cuisineMission')); await p.reload(); await p.waitForTimeout(300);

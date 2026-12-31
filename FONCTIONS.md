@@ -9,6 +9,7 @@ Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, ic
 - « Je mange quoi ? » (`contenuMoment`) : Matin, Repas, 4 heures ou Apéro, ouvert sur le moment de la journée. Dedans : le plat conseillé, ce que tu as d'autre, la fête du moment (`blocFete`), ce que tu peux apporter chez ta copine (`blocCopine`), et, à part, les recettes à un seul achat avec le bouton pour l'ajouter. Jamais vide
 - Les intérieurs (`ouvrirLieu`, fin de `salle.css`) : chaque lieu a son décor en couleur, même en thème sombre. Frigo, congélo, placard et bar en étagères ; panier où l'on touche ce qu'on prend ; assiettes sur la nappe ; plat dans la poêle. Une phrase du jour par lieu (`PHRASES`)
 - Objets en 3D détourés dans `img/p` (`imageProduit`, `imageVerre`), refaits par `outils/vignettes.py`
+- Mes marques (`marques`, clé `cuisineMarques`, Réglages) : Panzani pour les pâtes, Heinz pour les sauces au départ ; affichées dans les courses. Photo réelle si le produit est scanné (`photoVraie`), sinon objet 3D
 - Thème clair par défaut ; Sombre ou Comme le téléphone dans Réglages
 - Toujours visibles : « Je mange quoi ? », Scanner, chez moi / chez ma copine, loupe, menu « Tout le reste » (`#/plus`)
 - La scène montre l'état réel (`etatSalle`) : produits du frigo, panier selon ce qui reste à acheter et la saison, photo du plat sur la table, ardoise, jour ou nuit

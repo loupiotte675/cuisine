@@ -1883,12 +1883,27 @@
     return html + `<p class="ls-astuce"><strong>Le petit truc.</strong> ${as[((jour % as.length) + as.length) % as.length]}</p>${ligneLieu(`#/manger/${mo}`, "Tout voir", l.length ? `${l.length} idée${l.length > 1 ? "s" : ""} avec ce que tu as` : "Et toutes les recettes")}`;
   }
   /* ---------- Les objets en 3D (img/p, refaits par outils/vignettes.py) : un produit = son image, d'après son nom. ---------- */
-  const OBJETS = [["conserve", /en boite|conserve|bocal|concass|pelee|pulpe|passata|haricots? (rouge|blanc)|flageolet|lentille|pois|\bmais\b|\bthon\b|sardine|maquereau|olive(?!.*huile)|cornichon/], ["surgele", /surgel|congel|glace|sorbet|poelee/], ["chocolat", /chocolat|cacao/], ["yaourt", /ya?ou?rt|skyr|faisselle|fromage blanc|suisse|compote|dessert|mousse|flan|riz au lait/], ["soupe", /soupe|veloute|bouillon|gaspacho/], ["jus", /\bjus\b|smoothie/], ["bouteille", /\bbiere|\bvin\b|cidre|huile|sirop|rhum|\bgin\b|vodka|creme de cassis|champagne|cremant|prosecco|liqueur/], ["eau", /\beau\b|limonade|tonic|petillant|soda|coca|ginger/], ["sauce", /ketchup|sauce|vinaigr|mayo|moutarde|pesto|miel|confiture/], ["cereales", /cereale|muesli|flocon|avoine|granola|biscuit|gateau|cookie|noix|amande|noisette|chips/], ["pates", /\bpates?\b(?! (de|en|a|feuil|bris|sabl))|coquillette|macaroni|spaghett|penne|fusilli|farfalle|tagliatelle|nouille|gnocchi|lasagne|torsade|ramen/], ["riz", /\briz\b|semoule|couscous|quinoa|boulgour|\bble\b|polenta/], ["pain", /\bpain|baguette|brioche|toast|biscotte|wrap|tortilla|\bbuns?\b|croissant/], ["farine", /farine|sucre|levure|fecule|maizena/], ["oeufs", /\boeufs?\b/], ["lait", /\blait\b/], ["creme", /creme|mascarpone|ricotta|fromage frais/], ["mozzarella", /mozza|chevre|feta|camembert|brie|coulommiers/], ["fromage", /fromage|emmental|comte|gruyere|cheddar|parmesan|raclette|reblochon/], ["beurre", /beurre|margarine/], ["saumon", /saumon|truite|crevette/], ["poisson", /poisson|cabillaud|colin|merlu|poulet|dinde|volaille|tofu/], ["jambon", /jambon|lardon|bacon|saucisse|knack|chorizo|charcut|porc|pate (de|en)/], ["viande", /boeuf|steak|viande|hache|veau|agneau|burger/],
+  const OBJETS = [["conserve", /en boite|conserve|bocal|concass|pelee|pulpe|passata|haricots? (rouge|blanc)|flageolet|lentille|pois|\bmais\b|\bthon\b|sardine|maquereau|olive(?!.*huile)|cornichon/], ["surgele", /surgel|congel|glace|sorbet|poelee/], ["chocolat", /chocolat|cacao/], ["yaourt", /ya?ou?rt|skyr|faisselle|fromage blanc|suisse|compote|dessert|mousse|flan|riz au lait/], ["soupe", /soupe|veloute|bouillon|gaspacho/], ["jus", /\bjus\b|smoothie/], ["bouteille", /\bbiere|\bvin\b|cidre|huile|sirop|rhum|\bgin\b|vodka|creme de cassis|champagne|cremant|prosecco|liqueur/], ["eau", /\beau\b|limonade|tonic|petillant|soda|coca|ginger/], ["sauce", /heinz|ketchup|barbecue|sauce|vinaigr|mayo|moutarde|pesto|miel|confiture/], ["cereales", /cereale|muesli|flocon|avoine|granola|biscuit|gateau|cookie|noix|amande|noisette|chips/], ["pates", /^panzani$|\btorti\b|serpentini|capellini|\bpates?\b(?! (de|en|a|feuil|bris|sabl))|coquillette|macaroni|spaghett|penne|fusilli|farfalle|tagliatelle|nouille|gnocchi|lasagne|torsade|ramen/], ["riz", /\briz\b|semoule|couscous|quinoa|boulgour|\bble\b|polenta/], ["pain", /\bpain|baguette|brioche|toast|biscotte|wrap|tortilla|\bbuns?\b|croissant/], ["farine", /farine|sucre|levure|fecule|maizena/], ["oeufs", /\boeufs?\b/], ["lait", /\blait\b/], ["creme", /creme|mascarpone|ricotta|fromage frais/], ["mozzarella", /mozza|chevre|feta|camembert|brie|coulommiers/], ["fromage", /fromage|emmental|comte|gruyere|cheddar|parmesan|raclette|reblochon/], ["beurre", /beurre|margarine/], ["saumon", /saumon|truite|crevette/], ["poisson", /poisson|cabillaud|colin|merlu|poulet|dinde|volaille|tofu/], ["jambon", /jambon|lardon|bacon|saucisse|knack|chorizo|charcut|porc|pate (de|en)/], ["viande", /boeuf|steak|viande|hache|veau|agneau|burger/],
     ["patate", /pommes? de terre|patate|navet|celeri|fenouil|grenaille/], ["carotte", /carotte|panais/], ["clementine", /clement|mandarin/], ["orange", /orange|pamplemousse|abricot|peche|melon/], ["citron", /citron/], ["tomate", /tomate/], ["poireau", /poireau|asperge/], ["poire", /poire/], ["pomme", /pomme|nectar/], ["kiwi", /kiwi/], ["oignon", /oignon|\bail\b|echalote/], ["betterave", /betterave|radis/], ["courgette", /courgette|concombre|avocat/], ["aubergine", /aubergine/], ["poivron", /poivron/], ["courge", /courge|potiron|potimarron|butternut/], ["choufleur", /chou-?fleur|champignon/], ["brocoli", /brocoli/], ["salade", /salade|laitue|epinard|mache|endive|chou|herbe|persil|basilic|menthe|haricots? vert|legume|roquette/], ["banane", /banane/], ["raisin", /raisin|cerise|myrtille|figue|prune/], ["fraise", /fraise|framboise|fruits? rouge/]];
   const imageProduit = (nom, lieu) => { const n = norm(nom); return `img/p/${lieu === "congelo" ? "surgele" : (OBJETS.find(([, re]) => re.test(n)) || ["boite"])[0]}.webp`; };
   // Le verre d'un cocktail : sa couleur vient de ce qu'il y a dedans.
   const VERRES = [["jaune", /colada|ananas/], ["brun", /cafe|chocolat|\bcola\b|irish/], ["vert", /concombre|kiwi|mojito|menthe|pomme verte|basilic|midori/], ["rouge", /cassis|framboise|fraise|grenadine|sangria|cranberry|canneberge|kir|fruits rouges|bloody|tomate/], ["rose", /pamplemousse|rose|cosmo|litchi|peche|bellini|goyave/], ["orange", /orange|spritz|clementine|abricot|mangue|sunrise|mimosa|passion/], ["ambre", /gingembre|ginger|whisky|rhum|cidre|the |cannelle|vin chaud|pomme/], ["jaune", /ananas|citron|limonade|colada|banane/]];
   const imageVerre = (r) => { const t = norm(r.titre + " " + (r.titreSans || "")), c = VERRES.find(([, re]) => re.test(t)) || VERRES.find(([, re]) => re.test(texteRecette(r))) || ["clair"]; return `img/p/verre-${/mojito|tonic|mule|colada|limonade|the |sunrise|smoothie|ginger|virgin/.test(t) ? "haut" : "coupe"}-${c[0]}.webp`; };
+  /* ---------- Mes marques : affichées dans les courses. Un produit de cette marque déjà scanné prête sa vraie photo. ---------- */
+  const marques = () => lire("cuisineMarques", [{ mot: "pâtes", marque: "Panzani" }, { mot: "sauces", marque: "Heinz" }]);
+  const FAMILLES_MARQUE = { pates: (n) => /\bpates?\b|coquillette|macaroni|spaghett|penne|fusilli|farfalle|tagliatelle|linguin|torsade|\btorti\b|serpentini|lasagne/.test(n) && !/nouille|feuilletee|brisee|sablee|a pizza|a tartiner|pate (de|en) |a crepe/.test(n), sauces: (n) => /ketchup|mayo|barbecue|\bsauce\b/.test(n) && !/soja|tomate|bolognaise|pesto|nuoc|huitre/.test(n) };
+  function marqueDe(nom) {
+    const n = norm(nom); if (!n) return "";
+    const m = marques().find((x) => { const k = norm(x.mot), f = FAMILLES_MARQUE[/^pates?$/.test(k) ? "pates" : /^sauces?$/.test(k) ? "sauces" : ""]; return f ? f(n) : mots(x.mot).length && mots(x.mot).every((w) => mots(nom).includes(w)); });
+    return m ? m.marque : "";
+  }
+  // La photo d'un produit : la sienne, sinon celle d'un produit de ma marque déjà scanné, sinon l'objet en 3D.
+  function photoVraie(x) {
+    if (x.photo && !x.photo.startsWith("img/")) return x.photo;
+    const mq = marqueDe(x.nom); if (!mq) return "";
+    const v = Object.values(memoireProduits()).find((p) => p && p.photo && norm(p.marque).includes(norm(mq)) && marqueDe(p.nom) === mq); return v ? v.photo : "";
+  }
+  const imgProduit = (x, lieu) => { const v = photoVraie(x), o = imageProduit(x.nom, lieu); return v ? `<img class="vraie" src="${esc(v)}" alt="" onerror="this.onerror=null;this.className='';this.src='${o}'">` : `<img src="${o}" alt="">`; };
   /* La voix de la cuisine : une phrase par lieu, qui change chaque jour et selon ce qu'il y a dedans. */
   const dit = (l) => l[((Math.floor(depuisCle(aujourdhui()) / 864e5) % l.length) + l.length) % l.length];
   const bulle = (t) => `<p class="li-bulle">${t}</p>`;
@@ -1910,7 +1925,7 @@
       if (id === "frigo") {
         const tout = stock().filter((x) => x.n > 0).sort((a, b) => ((a.date || "9") < (b.date || "9") ? -1 : 1)), nb = (l) => tout.filter((x) => x.lieu === l).length, st = tout.filter((x) => x.lieu === ou), press = st.find((x) => urgent(x) && utilisable(x)), perime = st.find(perimeDLC);
         const bac = ou === "frigo" ? st.filter((x) => estFL(x.nom)).slice(0, 6) : [], l = st.filter((x) => !bac.includes(x)).slice(0, 9), rangs = []; for (let i = 0; i < Math.max(2, Math.ceil(l.length / 3)); i++) rangs.push(l.slice(i * 3, i * 3 + 3));
-        const objet = (x) => { const et = etiquetteDate(x); return `<button class="fg-produit ${urgent(x) ? "vite" : ""}" data-fiche="${x.id}"><span class="fg-objet"><img src="${imageProduit(x.nom, x.lieu)}" alt="">${x.n > 1 ? `<b>×${x.n}</b>` : ""}</span><span class="fg-nom">${esc(maj(x.nom))}</span><span class="p2-date ${et.cls}">${esc(et.txt)}</span></button>`; };
+        const objet = (x) => { const et = etiquetteDate(x); return `<button class="fg-produit ${urgent(x) ? "vite" : ""}" data-fiche="${x.id}"><span class="fg-objet">${imgProduit(x, x.lieu)}${x.n > 1 ? `<b>×${x.n}</b>` : ""}</span><span class="fg-nom">${esc(maj(x.nom))}</span><span class="p2-date ${et.cls}">${esc(et.txt)}</span></button>`; };
         corps.innerHTML = `${bulle(perime ? `Aïe : ${esc(perime.nom.toLowerCase())}, c'est trop tard. À jeter, sans regret.` : press ? `Psst… ${esc(press.nom.toLowerCase())} : ${joursRestants(press.date) <= 0 ? "c'est aujourd'hui ou jamais !" : joursRestants(press.date) === 1 ? "demain, c'est fini. On se fait un plat ?" : "à manger vite. On se fait un plat ?"}` : dit(PHRASES[st.length ? "plein" : "vide"][ou]))}
           <div class="segment trois li-onglets" role="group" aria-label="Où ?">${LIEUX.map(([k, t]) => `<button data-ou="${k}" class="${k === ou ? "oui" : ""}" aria-pressed="${k === ou}">${t}${nb(k) ? ` ${nb(k)}` : ""}</button>`).join("")}</div>
           <div class="fg fg-${ou}">${rangs.map((q) => `<div class="fg-rang">${q.map(objet).join("")}</div>`).join("")}${ou === "frigo" ? `<div class="fg-bac"><small>Bac à légumes</small><div class="fg-rang">${bac.map(objet).join("") || "<span class=\"fg-rien\">Pas un légume à l'horizon…</span>"}</div></div>` : ""}</div>
@@ -1939,7 +1954,7 @@
         panierVu = panierVu || lignes.filter((x) => !pl.coches[x.cle]).map((x) => x.cle); const l = lignes.filter((x) => panierVu.includes(x.cle)), reste = lignes.filter((x) => !pl.coches[x.cle]).length, pris = lignes.length - reste;
         corps.innerHTML = `${bulle(dit(PHRASES[reste ? "panier" : "panierFini"]))}
           ${lignes.length ? `<div class="pn-jauge"><img src="img/p/panier.webp" alt=""><div><strong>${pris} sur ${lignes.length} dans le panier</strong><span><i style="width:${Math.round(pris / lignes.length * 100)}%"></i></span></div></div>` : ""}
-          <div class="pn-grille">${l.slice(0, 12).map((x) => `<button data-prendre="${esc(x.cle)}" aria-pressed="${!!pl.coches[x.cle]}" class="${pl.coches[x.cle] ? "pris" : ""}"><img src="${imageProduit(x.nom, x.rayon === "surgeles" ? "congelo" : "")}" alt=""><span>${esc(maj(x.nom))}</span></button>`).join("")}</div>
+          <div class="pn-grille">${l.slice(0, 12).map((x) => `<button data-prendre="${esc(x.cle)}" aria-pressed="${!!pl.coches[x.cle]}" class="${pl.coches[x.cle] ? "pris" : ""}">${imgProduit(x, x.rayon === "surgeles" ? "congelo" : "")}<span>${esc(maj(x.nom))}${marqueDe(x.nom) ? `<small>${esc(marqueDe(x.nom))}</small>` : ""}</span></button>`).join("")}</div>
           ${reste ? `<a class="gros-bouton" href="#/courses/magasin">${ICO.panier} Je suis chez ${titreMag(magActuel())}</a>` : ""}
           ${ligneLieu("#/courses", "Toute ma liste", l.length > 12 ? "Le reste de la liste, et changer de magasin" : "Ajouter, changer, choisir le magasin")}`;
         corps.querySelectorAll("[data-prendre]").forEach((b) => (b.onclick = () => {
@@ -2208,6 +2223,12 @@
           <h2>Repas écartés</h2>
           ${ec.length ? `<p class="aide">Touche ✕ pour qu'un repas puisse revenir.</p>${ec.map((id) => `<div class="ecarte"><span><strong>${esc(parId(id).titre)}</strong><small>${e[id] === "pasReussi" ? "😣 Ne m'a pas réussi" : "👎 Je n'aime pas"}</small></span><button data-retablir="${id}" aria-label="Rétablir">✕</button></div>`).join("")}` : `<p class="aide">Aucun pour l'instant. Utilise « Pas réussi » ou « J'aime pas » sous un repas.</p>`}
         </section>
+        <section class="bloc" id="mes-marques">
+          <h2>Mes marques</h2>
+          <p class="aide">Affichées dans ta liste de courses. Scanne un de ces produits une fois, et sa vraie photo apparaît partout.</p>
+          ${marques().map((m, k) => `<div class="ecarte"><span><strong>${esc(maj(m.mot))}</strong><small>${esc(m.marque)}</small></span><button data-oter-marque="${k}" aria-label="Retirer ${esc(m.marque)}">✕</button></div>`).join("")}
+          <form class="marque-ajout" id="marque-ajout"><input class="champ-bonus" id="mq-mot" placeholder="Produit (café)" aria-label="Produit" required><input class="champ-bonus" id="mq-nom" placeholder="Marque" aria-label="Marque" required><button class="gros-bouton secondaire">Ajouter</button></form>
+        </section>
         <section class="bloc">
           <h2>Mes magasins</h2>
           <p class="aide">L'ordre des rayons quand tu entres dans le magasin. Touche ↑ ou ↓ pour le changer.</p>
@@ -2264,6 +2285,8 @@
         const deplacer = (v, d) => { const [id, k] = v.split("|"); const m = mags(); const o = ordreRayons(id).map((r) => r.id); const i = Number(k); [o[i], o[i + d]] = [o[i + d], o[i]]; m.ordre[id] = o; sauverMags(m); garderPosition(dessiner); };
         app.querySelectorAll("[data-monter]").forEach((b) => (b.onclick = () => deplacer(b.dataset.monter, -1)));
         app.querySelectorAll("[data-descendre]").forEach((b) => (b.onclick = () => deplacer(b.dataset.descendre, 1)));
+        app.querySelectorAll("[data-oter-marque]").forEach((b) => (b.onclick = () => { const l = marques(); l.splice(Number(b.dataset.oterMarque), 1); ecrire("cuisineMarques", l); garderPosition(dessiner); }));
+        document.getElementById("marque-ajout").onsubmit = (e) => { e.preventDefault(); const mot = document.getElementById("mq-mot").value.trim(), marque = document.getElementById("mq-nom").value.trim(); if (!mot || !marque) return; ecrire("cuisineMarques", marques().filter((x) => norm(x.mot) !== norm(mot)).concat({ mot, marque })); toast(`${maj(mot)} : ${marque} ✓`); garderPosition(dessiner); };
         app.querySelectorAll("[data-retirer-absent]").forEach((b) => (b.onclick = () => { const [id, x] = b.dataset.retirerAbsent.split("|"); const m = mags(); m.absents[id] = m.absents[id].filter((y) => y !== x); sauverMags(m); garderPosition(dessiner); }));
         app.querySelectorAll("[data-retablir]").forEach((b) => (b.onclick = () => { const x = ecartes(); delete x[b.dataset.retablir]; ecrire("ecartes", x); toast("Il pourra revenir ✓"); garderPosition(dessiner); }));
         app.querySelectorAll("[data-theme-choix]").forEach((b) => (b.onclick = () => {
@@ -2295,7 +2318,7 @@
         <label class="case ${coches[l.cle] ? "fait" : ""}">
           <input type="checkbox" data-cle="${esc(l.cle)}" ${coches[l.cle] ? "checked" : ""}>
           <span class="coche" aria-hidden="true"></span>
-          <span class="texte">${esc(maj(l.nom))}${qteLigne(l) ? `<small class="qte-sous">${qteLigne(l)}</small>` : ""}${!coches[l.cle] && absentIci(l, ici) ? `<small class="au-lieu">pas trouvé chez ${titreMag(ici)} la dernière fois</small>` : ""}</span>
+          <span class="texte">${esc(maj(l.nom))}${marqueDe(l.nom) ? ` <b class="ma-marque">${esc(marqueDe(l.nom))}</b>` : ""}${qteLigne(l) ? `<small class="qte-sous">${qteLigne(l)}</small>` : ""}${!coches[l.cle] && absentIci(l, ici) ? `<small class="au-lieu">pas trouvé chez ${titreMag(ici)} la dernière fois</small>` : ""}</span>
         </label>
         ${l.rayon !== "placard" ? `<button class="art-options" data-options="${esc(l.cle)}" aria-label="Options : ${esc(l.nom)}">${ICO.options}</button>` : ""}
       </li>`;
@@ -2458,7 +2481,7 @@
         </div>
         ${items.map((x) => `<div class="article-m">
           <button class="article ${coches[x.cle] ? "pris" : ""}" data-cle="${esc(x.cle)}" aria-pressed="${!!coches[x.cle]}"><span class="coche" aria-hidden="true"></span>
-            <span class="nom">${esc(maj(x.nom))}${x.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
+            <span class="nom">${esc(maj(x.nom))}${marqueDe(x.nom) ? ` <b class="ma-marque">${esc(marqueDe(x.nom))}</b>` : ""}${x.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
             ${qteLigne(x) ? `<span class="qte">${qteLigne(x)}</span>` : ""}</button>
           ${coches[x.cle] ? "" : `<button class="pas-ici" data-pasici="${esc(x.nom)}">Pas trouvé ici</button>`}</div>`).join("")}
         <div class="gps-bas">
@@ -2622,7 +2645,7 @@
     ["haricots rouges", /haricots? rouges?/], ["haricots blancs", /haricots? blancs?|flageolet|haricots? coco/],
     ["lentilles corail", /lentilles? corail/], ["lentilles", /lentille/],
     ["nouilles", /nouille|\bramen\b|\budon\b|\bsoba\b/],
-    ["pâtes", /\bpates\b(?! (a |feuil|bris|sabl|d'am|de fruit|de foie|en croute))|coquillette|macaroni|spaghett|\bpenne|fusilli|farfalle|tagliatelle|linguin|torsade|rigatoni|vermicelle|conchiglie|serpentini/],
+    ["pâtes", /\bpates\b(?! (a |feuil|bris|sabl|d'am|de fruit|de foie|en croute))|coquillette|macaroni|spaghett|\bpenne|fusilli|farfalle|tagliatelle|linguin|torsade|\btorti\b|serpentini|coudes|papillons?|capellini|^panzani$|rigatoni|vermicelle|conchiglie|serpentini/],
     ["pâté", /\bpates? (de|en) /],
     ["riz à risotto", /risotto|arborio/], ["riz", /\briz\b(?! au lait)/],
     ["semoule", /semoule|couscous/], ["gnocchis", /gnocchi/],
@@ -3272,7 +3295,7 @@
   // L'écran Stock : le gros bouton Scanner, la recherche, les filtres, et tous les produits tout de suite.
   const triStock = (a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : a.nom.localeCompare(b.nom);
   function ligneProduit(x) {
-    const et = etiquetteDate(x), img = x.photo || photoFL(x.nom);
+    const et = etiquetteDate(x), img = x.photo || photoFL(x.nom) || photoVraie(x);
     return `<div class="produit2 et-${et.cls}">
       <button class="p2-ouvrir" data-modifier="${x.id}">
         <span class="p2-photo l-${x.lieu}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<b class="p2-objet" style="background-image:url(${imageProduit(x.nom, x.lieu)})"></b></span>
@@ -3433,7 +3456,7 @@
     ];
   }
   /* ================= Sauvegarde ================= */
-  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents", "cuisineProduits", "cuisineToujours", "cuisineSorties", "cuisineJournal", "cuisineMission", "cuisineDefi", "cuisineMissionsFaites"];
+  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents", "cuisineProduits", "cuisineToujours", "cuisineSorties", "cuisineJournal", "cuisineMission", "cuisineDefi", "cuisineMissionsFaites", "cuisineMarques"];
   async function sauvegarder() {
     const donnees = { appli: "cuisine", version: 1, date: new Date().toISOString(), donnees: {} };
     CLES_SAUVEGARDE.forEach((k) => { const v = localStorage.getItem(k); if (v != null) donnees.donnees[k] = v; });
