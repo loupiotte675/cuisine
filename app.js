@@ -9,7 +9,7 @@
 
   /* ================= Outils ================= */
   const mq = matchMedia("(prefers-color-scheme: dark)");
-  const themeActuel = () => localStorage.getItem("theme") || (mq.matches ? "dark" : "light");
+  const themeActuel = () => { const t = localStorage.getItem("theme") || "light"; return t === "auto" ? (mq.matches ? "dark" : "light") : t; };
   function appliquerTheme() { document.documentElement.dataset.theme = themeActuel(); }
   mq.addEventListener("change", appliquerTheme);
   appliquerTheme();
@@ -1736,7 +1736,7 @@
   }
 
   /* ---------- L'accueil : la cuisine. On touche un objet, sa fiche s'ouvre. ---------- */
-  function couleurHaut(c) { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.dataset.base = m.dataset.base || m.content; m.content = c || m.dataset.base; }); }
+  function couleurHaut(c) { document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = c || (themeActuel() === "dark" ? "#1c120b" : "#fff7e4"); }); }
   let salle = null, salleRatee = false, salleAttend = null;
   // Position des étiquettes quand la 3D n'est pas (encore) là : x et y en part de la largeur de la photo, depuis son centre.
   const COINS = [["frigo", "Frigo", [.009, -.469]], ["bar", "Apéro", [-.359, -.291]], ["cuisiner", "Je cuisine", [.256, .019]], ["panier", "Courses", [-.322, .184]], ["table", "À table", [.005, .323]]];
@@ -1866,45 +1866,79 @@
     const as = ASTUCES[mo], jour = Math.floor(depuisCle(auj) / 864e5);
     return html + `<p class="ls-astuce"><strong>Le petit truc.</strong> ${as[((jour % as.length) + as.length) % as.length]}</p>${ligneLieu(`#/manger/${mo}`, "Tout voir", l.length ? `${l.length} idée${l.length > 1 ? "s" : ""} avec ce que tu as` : "Et toutes les recettes")}`;
   }
+  /* ---------- Les objets en 3D (img/p, refaits par outils/vignettes.py) : un produit = son image, d'après son nom. ---------- */
+  const OBJETS = [["conserve", /en boite|conserve|bocal|concass|pelee|pulpe|passata|haricots? (rouge|blanc)|flageolet|lentille|pois|\bmais\b|\bthon\b|sardine|maquereau|olive(?!.*huile)|cornichon/], ["surgele", /surgel|congel|glace|sorbet|poelee/], ["chocolat", /chocolat|cacao/], ["yaourt", /ya?ou?rt|skyr|faisselle|fromage blanc|suisse|compote|dessert|mousse|flan|riz au lait/], ["soupe", /soupe|veloute|bouillon|gaspacho/], ["jus", /\bjus\b|smoothie/], ["bouteille", /\bbiere|\bvin\b|cidre|huile|sirop|rhum|\bgin\b|vodka|creme de cassis|champagne|cremant|prosecco|liqueur/], ["eau", /\beau\b|limonade|tonic|petillant|soda|coca|ginger/], ["sauce", /ketchup|sauce|vinaigr|mayo|moutarde|pesto|miel|confiture/], ["cereales", /cereale|muesli|flocon|avoine|granola|biscuit|gateau|cookie|noix|amande|noisette|chips/], ["pates", /\bpates?\b(?! (de|en|a|feuil|bris|sabl))|coquillette|macaroni|spaghett|penne|fusilli|farfalle|tagliatelle|nouille|gnocchi|lasagne|torsade|ramen/], ["riz", /\briz\b|semoule|couscous|quinoa|boulgour|\bble\b|polenta/], ["pain", /\bpain|baguette|brioche|toast|biscotte|wrap|tortilla|\bbuns?\b|croissant/], ["farine", /farine|sucre|levure|fecule|maizena/], ["oeufs", /\boeufs?\b/], ["lait", /\blait\b/], ["creme", /creme|mascarpone|ricotta|fromage frais/], ["mozzarella", /mozza|chevre|feta|camembert|brie|coulommiers/], ["fromage", /fromage|emmental|comte|gruyere|cheddar|parmesan|raclette|reblochon/], ["beurre", /beurre|margarine/], ["saumon", /saumon|truite|crevette/], ["poisson", /poisson|cabillaud|colin|merlu|poulet|dinde|volaille|tofu/], ["jambon", /jambon|lardon|bacon|saucisse|knack|chorizo|charcut|porc|pate (de|en)/], ["viande", /boeuf|steak|viande|hache|veau|agneau|burger/],
+    ["patate", /pommes? de terre|patate|navet|celeri|fenouil|grenaille/], ["carotte", /carotte|panais/], ["clementine", /clement|mandarin/], ["orange", /orange|pamplemousse|abricot|peche|melon/], ["citron", /citron/], ["tomate", /tomate/], ["poireau", /poireau|asperge/], ["poire", /poire/], ["pomme", /pomme|nectar/], ["kiwi", /kiwi/], ["oignon", /oignon|\bail\b|echalote/], ["betterave", /betterave|radis/], ["courgette", /courgette|concombre|avocat/], ["aubergine", /aubergine/], ["poivron", /poivron/], ["courge", /courge|potiron|potimarron|butternut/], ["choufleur", /chou-?fleur|champignon/], ["brocoli", /brocoli/], ["salade", /salade|laitue|epinard|mache|endive|chou|herbe|persil|basilic|menthe|haricots? vert|legume|roquette/], ["banane", /banane/], ["raisin", /raisin|cerise|myrtille|figue|prune/], ["fraise", /fraise|framboise|fruits? rouge/]];
+  const imageProduit = (nom, lieu) => { const n = norm(nom); return `img/p/${lieu === "congelo" ? "surgele" : (OBJETS.find(([, re]) => re.test(n)) || ["boite"])[0]}.webp`; };
+  // Le verre d'un cocktail : sa couleur vient de ce qu'il y a dedans.
+  const VERRES = [["jaune", /colada|ananas/], ["brun", /cafe|chocolat|\bcola\b|irish/], ["vert", /concombre|kiwi|mojito|menthe|pomme verte|basilic|midori/], ["rouge", /cassis|framboise|fraise|grenadine|sangria|cranberry|canneberge|kir|fruits rouges|bloody|tomate/], ["rose", /pamplemousse|rose|cosmo|litchi|peche|bellini|goyave/], ["orange", /orange|spritz|clementine|abricot|mangue|sunrise|mimosa|passion/], ["ambre", /gingembre|ginger|whisky|rhum|cidre|the |cannelle|vin chaud|pomme/], ["jaune", /ananas|citron|limonade|colada|banane/]];
+  const imageVerre = (r) => { const t = norm(r.titre + " " + (r.titreSans || "")), c = VERRES.find(([, re]) => re.test(t)) || VERRES.find(([, re]) => re.test(texteRecette(r))) || ["clair"]; return `img/p/verre-${/mojito|tonic|mule|colada|limonade|the |sunrise|smoothie|ginger|virgin/.test(t) ? "haut" : "coupe"}-${c[0]}.webp`; };
+  /* La voix de la cuisine : une phrase par lieu, qui change chaque jour et selon ce qu'il y a dedans. */
+  const dit = (l) => l[((Math.floor(depuisCle(aujourdhui()) / 864e5) % l.length) + l.length) % l.length];
+  const bulle = (t) => `<p class="li-bulle">${t}</p>`;
+  const PHRASES = {
+    vide: { frigo: ["Il fait froid et il n'y a personne ici. On range un truc ?", "Écho… écho… Scanne quelque chose, je m'ennuie."], congelo: ["Rien que de la glace. Un sachet de légumes, ça dépanne toujours."], placard: ["Un placard vide, c'est triste. Des pâtes, du riz, et on est sauvés."] },
+    plein: { frigo: ["Ça, c'est un frigo qui a de la gueule.", "Belle équipe ! Touche un produit pour le sortir.", "Tout ce petit monde n'attend que toi."], congelo: ["Tes sauveurs des soirs de flemme.", "Eux, ils ont tout leur temps."], placard: ["La réserve ! Avec ça, tu ne mourras jamais de faim.", "Solide. Les bases sont là."] },
+    sans: ["Zéro alcool, cent pour cent apéro.", "Joli dans le verre, tranquille le lendemain.", "Même les enfants vont en redemander."], avec: ["Un seul, bien fait, c'est toujours meilleur.", "Santé ! Et une carafe d'eau à côté."],
+    panier: ["Touche ce que tu mets dans le panier.", "On fait vite, on fait bien, et on ressort sans les bonbons. Enfin, presque.", "Liste courte, caddie léger."], panierFini: ["Panier vide, liste finie. Tu peux filer !"],
+    table: ["Installe-toi, ta journée est prête.", "À table ! Touche une assiette.", "Le chef a tout prévu. Le chef, c'est toi."],
+    matin: ["Debout ! On te cale jusqu'à midi.", "Un bon matin, ça commence dans l'assiette."], repas: ["Allez, au fourneau ! Je te guide pas à pas.", "Tu fais, je te dis comment. Facile.", "Ça va sentir bon dans dix minutes."], gouter: ["Il est l'heure du meilleur repas de la journée.", "Petit creux ? On s'en occupe."], apero: ["On trinque à quoi ?", "Sors les verres, j'arrive."],
+  };
   function ouvrirLieu(id) {
     if (document.querySelector(".feuille-fond, .scan-fond")) return;
     const titres = { frigo: "Mon frigo", cuisiner: "Je mange quoi ?", bar: "Apéro", panier: "Mes courses", table: "À table" };
-    const f = feuille(titres[id], ""), corps = f.querySelector(".feuille-corps"); f.classList.add("sur-scene");
+    const f = feuille(titres[id], ""), corps = f.querySelector(".feuille-corps"); f.classList.add("sur-scene", "lieu", "lieu-" + id);
     if (salle) salle.viser(id);
-    let moment = "";
+    let moment = "", ou = "frigo", panierVu = null;
     const dessiner = () => {
       if (id === "frigo") {
-        const st = stock().filter((x) => x.n > 0).sort((a, b) => ((a.date || "9") < (b.date || "9") ? -1 : 1)), au = st.filter((x) => x.lieu === "frigo"), l = (au.length ? au : st).slice(0, 5);
-        corps.innerHTML = `<button class="gros-bouton" data-ls-scan>${ICO.photo} Scanner un produit</button>
-          <div class="ls-liste">${l.length ? l.map(ligneDate).join("") : `<p class="aide">Rien pour l'instant. Scanne ce que tu as, je te dis quoi manger avec.</p>`}</div>
-          ${ligneLieu("#/stock", "Tout mon stock", st.length ? `${st.length} produit${st.length > 1 ? "s" : ""} : frigo, congélo, placard` : "Frigo, congélo, placard")}`;
+        const tout = stock().filter((x) => x.n > 0).sort((a, b) => ((a.date || "9") < (b.date || "9") ? -1 : 1)), nb = (l) => tout.filter((x) => x.lieu === l).length, st = tout.filter((x) => x.lieu === ou), press = st.find((x) => urgent(x) && utilisable(x)), perime = st.find(perimeDLC);
+        const bac = ou === "frigo" ? st.filter((x) => estFL(x.nom)).slice(0, 6) : [], l = st.filter((x) => !bac.includes(x)).slice(0, 9), rangs = []; for (let i = 0; i < Math.max(2, Math.ceil(l.length / 3)); i++) rangs.push(l.slice(i * 3, i * 3 + 3));
+        const objet = (x) => { const et = etiquetteDate(x); return `<button class="fg-produit ${urgent(x) ? "vite" : ""}" data-fiche="${x.id}"><span class="fg-objet"><img src="${imageProduit(x.nom, x.lieu)}" alt="">${x.n > 1 ? `<b>×${x.n}</b>` : ""}</span><span class="fg-nom">${esc(maj(x.nom))}</span><span class="p2-date ${et.cls}">${esc(et.txt)}</span></button>`; };
+        corps.innerHTML = `${bulle(perime ? `Aïe : ${esc(perime.nom.toLowerCase())}, c'est trop tard. À jeter, sans regret.` : press ? `Psst… ${esc(press.nom.toLowerCase())} : ${joursRestants(press.date) <= 0 ? "c'est aujourd'hui ou jamais !" : joursRestants(press.date) === 1 ? "demain, c'est fini. On se fait un plat ?" : "à manger vite. On se fait un plat ?"}` : dit(PHRASES[st.length ? "plein" : "vide"][ou]))}
+          <div class="segment trois li-onglets" role="group" aria-label="Où ?">${LIEUX.map(([k, t]) => `<button data-ou="${k}" class="${k === ou ? "oui" : ""}" aria-pressed="${k === ou}">${t}${nb(k) ? ` ${nb(k)}` : ""}</button>`).join("")}</div>
+          <div class="fg fg-${ou}">${rangs.map((q) => `<div class="fg-rang">${q.map(objet).join("")}</div>`).join("")}${ou === "frigo" ? `<div class="fg-bac"><small>Bac à légumes</small><div class="fg-rang">${bac.map(objet).join("") || "<span class=\"fg-rien\">Pas un légume à l'horizon…</span>"}</div></div>` : ""}</div>
+          <button class="gros-bouton" data-ls-scan>${ICO.photo} Scanner un produit</button>
+          ${press ? `<button class="gros-bouton secondaire" data-finir>Un plat pour finir ça</button>` : ""}
+          ${ligneLieu("#/stock", "Tout mon stock", `${tout.length} produit${tout.length > 1 ? "s" : ""} : chercher, compter, trier`)}`;
+        corps.querySelectorAll("[data-ou]").forEach((b) => (b.onclick = () => { ou = b.dataset.ou; dessiner(); }));
         corps.querySelector("[data-ls-scan]").onclick = () => { f.remove(); setTimeout(scannerProduit, 120); };
+        const fi = corps.querySelector("[data-finir]"); if (fi) fi.onclick = () => { const x = platPourFinir([press]); f.remove(); if (x) location.hash = `#/r/${x.r.id}`; else setTimeout(() => ouvrirLieu("cuisiner"), 120); };
         corps.querySelectorAll("[data-fiche]").forEach((b) => (b.onclick = () => { const x = stock().find((y) => y.id === b.dataset.fiche); f.remove(); if (x) setTimeout(() => feuilleProduit(x), 120); }));
       } else if (id === "cuisiner") {
         const mo = moment || momentManger(), redessiner = () => { dessiner(); if (salle) salle.maj(etatSalle(conseilDuMoment(idees()), resteAPrendre())); };
-        corps.innerHTML = `<div class="segment quatre ls-moments" role="group" aria-label="Quel repas ?">${MOMENTS.map(([k, t]) => `<button data-moment="${k}" class="${k === mo ? "oui" : ""}" aria-pressed="${k === mo}">${t}</button>`).join("")}</div>${contenuMoment(mo)}`;
+        corps.innerHTML = `${bulle(dit(PHRASES[mo === "petitdej" ? "matin" : mo]))}<div class="segment quatre ls-moments" role="group" aria-label="Quel repas ?">${MOMENTS.map(([k, t]) => `<button data-moment="${k}" class="${k === mo ? "oui" : ""}" aria-pressed="${k === mo}">${t}</button>`).join("")}</div>${contenuMoment(mo)}`;
         corps.querySelectorAll("[data-moment]").forEach((b) => (b.onclick = () => { moment = b.dataset.moment; dessiner(); f.querySelector(".feuille").scrollTop = 0; }));
         brancherVedettes(redessiner, corps); brancherManque(corps);
       } else if (id === "bar") {
-        const avec = lire("alcool", false), p = prets("apero", avec), autres = R.filter((r) => r.categorie === "cocktail" && !BOISSON_4H.test(r.id) && (!avec || r.alcool) && !exclue(r)).map((r) => ({ r, n: besoinsRecette(r, stock(), null, avec).manque.length })).sort((a, b) => a.n - b.n), l = [...new Map(p.concat(autres).map((x) => [x.r.id, x])).values()].slice(0, 4), dispo = new Set(p.map((x) => x.r.id));
-        corps.innerHTML = `<div class="segment deux" role="group" aria-label="Avec ou sans alcool"><button data-ls-alcool="0" class="${avec ? "" : "oui"}" aria-pressed="${!avec}">Sans alcool</button><button data-ls-alcool="1" class="${avec ? "oui" : ""}" aria-pressed="${avec}">Avec alcool</button></div>
-          <div class="grille-stock">${l.map(({ r }) => `<a class="carte-stock" href="#/r/${r.id}"><img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)"><strong>${esc(!avec && r.titreSans ? r.titreSans : r.titre)}</strong><small>${dispo.has(r.id) ? "Tu as de quoi le faire" : "Voir la recette"}</small></a>`).join("")}</div>
-          ${ligneLieu("#/manger/apero", "Tous les verres et l'apéro", "Choisis, je mets ce qui manque dans ta liste")}
+        const avec = lire("alcool", false), p = prets("apero", avec), autres = R.filter((r) => r.categorie === "cocktail" && !BOISSON_4H.test(r.id) && (!avec || r.alcool) && !exclue(r)).map((r) => ({ r, n: besoinsRecette(r, stock(), null, avec).manque.length })).sort((a, b) => a.n - b.n), l = [...new Map(p.concat(autres).map((x) => [x.r.id, x])).values()].slice(0, 9), dispo = new Set(p.map((x) => x.r.id)), manque = (r) => besoinsRecette(r, stock(), null, avec).manque.length, rangs = [0, 3, 6].map((i) => l.slice(i, i + 3)).filter((q) => q.length);
+        corps.innerHTML = `${bulle(dit(PHRASES[avec ? "avec" : "sans"]))}
+          <div class="segment deux li-onglets" role="group" aria-label="Avec ou sans alcool"><button data-ls-alcool="0" class="${avec ? "" : "oui"}" aria-pressed="${!avec}">Sans alcool</button><button data-ls-alcool="1" class="${avec ? "oui" : ""}" aria-pressed="${avec}">Avec alcool</button></div>
+          <div class="fg fg-bar">${rangs.map((q) => `<div class="fg-rang">${q.map(({ r }) => { const n = dispo.has(r.id) ? 0 : manque(r); return `<a class="fg-produit" href="#/r/${r.id}"><span class="fg-objet"><img src="${imageVerre(r)}" alt=""></span><span class="fg-nom">${esc(!avec && r.titreSans ? r.titreSans : r.titre)}</span><span class="p2-date ${n ? "sans" : "ok"}">${n ? `il manque ${n}` : "c'est parti"}</span></a>`; }).join("")}</div>`).join("")}</div>
+          ${ligneLieu("#/manger/apero", "Toute la carte", "Tous les verres et de quoi grignoter")}
           ${avec ? `<p class="aide">L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p>` : ""}`;
         corps.querySelectorAll("[data-ls-alcool]").forEach((b) => (b.onclick = () => { ecrire("alcool", b.dataset.lsAlcool === "1"); dessiner(); }));
       } else if (id === "panier") {
-        const pl = planDe(lundiCourses()), l = trierListe(pl).aAcheter.filter((x) => !pl.coches[x.cle] && x.rayon !== "bonus");
-        corps.innerHTML = l.length ? `<p class="aide">${l.length} produit${l.length > 1 ? "s" : ""} à prendre chez ${titreMag(magActuel())}. Ce que tu coches part dans ton stock.</p>
-          <a class="gros-bouton" href="#/courses/magasin">${ICO.panier} Je suis au magasin</a>
-          <ul class="ls-courses">${l.slice(0, 6).map((x) => `<li>${esc(maj(x.nom))}</li>`).join("")}${l.length > 6 ? `<li>et ${l.length - 6} de plus</li>` : ""}</ul>
-          ${ligneLieu("#/courses", "Toute ma liste", "Cocher, changer, ajouter, choisir le magasin")}` : `<p class="aide">Rien à acheter, ton panier est vide.</p>${ligneLieu("#/courses", "Ouvrir ma liste", "Ajouter un article, voir la semaine prochaine")}`;
+        const lk = lundiCourses(), pl = planDe(lk), lignes = trierListe(pl).aAcheter.filter((x) => x.rayon !== "bonus");
+        panierVu = panierVu || lignes.filter((x) => !pl.coches[x.cle]).map((x) => x.cle); const l = lignes.filter((x) => panierVu.includes(x.cle)), reste = lignes.filter((x) => !pl.coches[x.cle]).length, pris = lignes.length - reste;
+        corps.innerHTML = `${bulle(dit(PHRASES[reste ? "panier" : "panierFini"]))}
+          ${lignes.length ? `<div class="pn-jauge"><img src="img/p/panier.webp" alt=""><div><strong>${pris} sur ${lignes.length} dans le panier</strong><span><i style="width:${Math.round(pris / lignes.length * 100)}%"></i></span></div></div>` : ""}
+          <div class="pn-grille">${l.slice(0, 12).map((x) => `<button data-prendre="${esc(x.cle)}" aria-pressed="${!!pl.coches[x.cle]}" class="${pl.coches[x.cle] ? "pris" : ""}"><img src="${imageProduit(x.nom, x.rayon === "surgeles" ? "congelo" : "")}" alt=""><span>${esc(maj(x.nom))}</span></button>`).join("")}</div>
+          ${reste ? `<a class="gros-bouton" href="#/courses/magasin">${ICO.panier} Je suis chez ${titreMag(magActuel())}</a>` : ""}
+          ${ligneLieu("#/courses", "Toute ma liste", l.length > 12 ? "Le reste de la liste, et changer de magasin" : "Ajouter, changer, choisir le magasin")}`;
+        corps.querySelectorAll("[data-prendre]").forEach((b) => (b.onclick = () => {
+          const p = planDe(lk), k = b.dataset.prendre, li = lignes.find((x) => x.cle === k); p.coches = p.coches || {};
+          if (p.coches[k]) { delete p.coches[k]; horsStock(p, k); } else { p.coches[k] = true; versStock(p, li); if (navigator.vibrate) navigator.vibrate(20); }
+          sauverPlan(lk, p); const sc = f.querySelector(".feuille"), y = sc.scrollTop; dessiner(); sc.scrollTop = y; const nv = [...corps.querySelectorAll("[data-prendre]")].find((z) => z.dataset.prendre === k); if (nv) { nv.classList.add("hop"); nv.focus({ preventScroll: true }); }
+          if (salle) salle.maj(etatSalle(conseilDuMoment(idees()), resteAPrendre()));
+        }));
       } else {
-        const nb = idees(), auj = aujourdhui(), l = [];
-        const pd = nb.petitdej.length && proposer((new Date().getHours() >= 21 ? plusJours(auj, 1) : auj) + "|matin", nb.petitdej), g = nb.gouter.length && proposer(auj + "|gouter", nb.gouter);
-        l.push(ligneLieu("#/manger/petitdej", "Petit-déj", pd ? esc(pd.r.titre) : "Rien de prêt", pd ? pd.r.photo : photoDe("porridge-pomme") || photoDe(RUBRIQUES[0].photo)));
-        const deux = nb.repas.length ? deuxRepas(nb.repas) : []; prochainsRepas().forEach((m, i) => { const x = deux[i] && deux[i][1], cop = chezCopine(m[0]); l.push(ligneLieu("#/manger/repas", m[2], cop ? "C'est ta copine qui cuisine" : x ? esc(x.r.titre) : "Rien de prêt", x && !cop ? x.r.photo : photoDe(RUBRIQUES[1].photo))); });
-        l.push(ligneLieu("#/manger/gouter", "4 heures", g ? esc(g.r.titre) : "Rien de prêt", g ? g.r.photo : photoDe(RUBRIQUES[2].photo)));
-        corps.innerHTML = l.join("") + ligneLieu("#/semaine", "Ma semaine", "Tous les repas prévus");
+        const nb = idees(), auj = aujourdhui(), h = new Date().getHours(), pd = nb.petitdej.length && proposer((h >= 21 ? plusJours(auj, 1) : auj) + "|matin", nb.petitdej), g = nb.gouter.length && proposer(auj + "|gouter", nb.gouter), deux = nb.repas.length ? deuxRepas(nb.repas) : [];
+        const place = (href, quand, x, mot) => `<a class="tb-place" href="${href}"><span class="tb-assiette ${x ? "" : "vide"}">${x ? `<img src="${photoMini(x.r.photo)}" alt="" onerror="pasDePhoto(this)">` : ""}</span><strong>${quand}</strong><small>${x ? esc(x.r.titre) : mot}</small></a>`;
+        corps.innerHTML = `${bulle(dit(PHRASES.table))}<div class="tb-nappe">${place(pd ? `#/r/${pd.r.id}` : "#/manger/petitdej", h >= 10 && h < 21 ? "Petit-déj" : "Matin", pd, "À remplir")}
+          ${prochainsRepas().map((m, i) => { const cop = chezCopine(m[0]), x = !cop && deux[i] && deux[i][1]; return place(x ? `#/r/${x.r.id}` : "#/manger/repas", m[2], x, cop ? "Ta copine s'en occupe" : "À remplir"); }).join("")}
+          ${place(g ? `#/r/${g.r.id}` : "#/manger/gouter", "4 heures", g, "À remplir")}</div>
+          ${ligneLieu("#/manger/petitdej", "Changer le petit-déj", `${nb.petitdej.length} idée${nb.petitdej.length > 1 ? "s" : ""} avec ce que tu as`)}${ligneLieu("#/manger/repas", "Changer les repas", `${nb.repas.length} idée${nb.repas.length > 1 ? "s" : ""} avec ce que tu as`)}${ligneLieu("#/semaine", "Ma semaine", "Tous les repas prévus")}`;
       }
     };
     dessiner(); return f;
@@ -1917,7 +1951,7 @@
         ${m.fait ? `<p class="ms-ok">Réussie ✓</p>` : t.r ? `<div class="ms-idee"><img src="${photoMini(t.r.photo)}" alt="" onerror="pasDePhoto(this)"><span>${esc(t.r.titre)}<small>${fmtDuree(t.r.duree)}</small></span></div><button class="gros-bouton" data-cuisiner="${t.r.id}">Je cuisine</button>` : t.scan ? `<button class="gros-bouton" data-ms-scan>${ICO.photo} Scanner</button>` : `<a class="gros-bouton" href="${t.lien}">${t.action}</a>`}</section>
       <section class="ms-carte ms-defi ${d.fait ? "faite" : ""}"><small>Défi de la semaine</small><h3>${esc(titreDefi(d))}</h3>${d.fait ? `<p class="ms-ok">Réussi ✓</p>` : ideesDefi(d).map((x) => ligneLieu(`#/r/${x.r.id}`, esc(x.r.titre), x.n ? `Il manque ${x.n} produit${x.n > 1 ? "s" : ""}` : "Tu as tout", x.r.photo)).join("")}</section>
       <p class="aide">${n ? `${n} mission${n > 1 ? "s" : ""} réussie${n > 1 ? "s" : ""} depuis le début. ` : ""}Un jour sauté, ça ne change rien.</p>`);
-    f.classList.add("missions"); brancherVedettes(() => {}, f);
+    f.classList.add("missions", "lieu"); brancherVedettes(() => {}, f);
     const s = f.querySelector("[data-ms-scan]"); if (s) s.onclick = () => { f.remove(); setTimeout(scannerProduit, 120); };
   }
   // Petits sous-menus, affichés seulement s'il y a quelque chose dedans.
@@ -2167,7 +2201,7 @@
         <section class="bloc">
           <h2>Affichage</h2>
           <div class="segment" role="group" aria-label="Thème">
-            ${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([v, t]) => `<button data-theme-choix="${v}" class="${(localStorage.getItem("theme") || "auto") === v ? "oui" : ""}">${t}</button>`).join("")}
+            ${[["light", "Clair"], ["dark", "Sombre"], ["auto", "Comme le téléphone"]].map(([v, t]) => `<button data-theme-choix="${v}" class="${(localStorage.getItem("theme") || "light") === v ? "oui" : ""}">${t}</button>`).join("")}
           </div>
         </section>
         <section class="bloc">
@@ -2217,8 +2251,8 @@
         app.querySelectorAll("[data-retirer-absent]").forEach((b) => (b.onclick = () => { const [id, x] = b.dataset.retirerAbsent.split("|"); const m = mags(); m.absents[id] = m.absents[id].filter((y) => y !== x); sauverMags(m); garderPosition(dessiner); }));
         app.querySelectorAll("[data-retablir]").forEach((b) => (b.onclick = () => { const x = ecartes(); delete x[b.dataset.retablir]; ecrire("ecartes", x); toast("Il pourra revenir ✓"); garderPosition(dessiner); }));
         app.querySelectorAll("[data-theme-choix]").forEach((b) => (b.onclick = () => {
-          if (b.dataset.themeChoix === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", b.dataset.themeChoix);
-          appliquerTheme(); garderPosition(dessiner);
+          localStorage.setItem("theme", b.dataset.themeChoix);
+          appliquerTheme(); couleurHaut(""); garderPosition(dessiner);
         }));
         document.getElementById("sauver").onclick = sauvegarder;
         const bMaj = document.getElementById("maj-forcer"); if (bMaj) bMaj.onclick = () => window.forcerMiseAJour && window.forcerMiseAJour(bMaj);
@@ -2486,7 +2520,7 @@
   const LIEUX = [["frigo", "Frigo"], ["congelo", "Congélo"], ["placard", "Placard"]];
   const LIEU_NOM = Object.fromEntries(LIEUX);
   const A_LA_CORBEILLE = /pommes? de terre|patates? douces?|oignon|\bail\b|echalote|banane|courge|potiron|butternut|avocat|\bpommes?\b|\bpoires?\b|\boranges?\b|clementine|mandarine|citron|kiwi|melon|\btomates?\b(?! (cerise|concass|pelee|en boite))|\bpain\b|baguette/;
-  const AU_FRAIS = /ya?ourt|fromage|beurre|\bcreme\b|\blait\b|jambon|lardon|bacon|poulet|dinde|boeuf|steak|viande|hache|\bporc\b|saucisse|knack|chorizo|charcuterie|saumon|poisson|cabillaud|colin|crevette|\boeufs?\b|mozzarella|chevre|skyr|faisselle|ricotta|mascarpone|feta|pate (feuilletee|brisee|a pizza|sablee)|gnocchi|salade|mache|roquette|epinard|champignon|courgette|brocoli|poireau|carotte|\bchou|endive|concombre|radis|betterave|poivron|aubergine|haricots? verts?|fraise|framboise|cerise|raisin|persil|coriandre|basilic|menthe|tofu|houmous|celeri|fenouil|asperge|compote fraiche/;
+  const AU_FRAIS = /emmental|gruyere|\bcomte\b|parmesan|cheddar|raclette|reblochon|camembert|\bbrie\b|\bfeta\b|chevre|ya?ourt|fromage|beurre|\bcreme\b|\blait\b|jambon|lardon|bacon|poulet|dinde|boeuf|steak|viande|hache|\bporc\b|saucisse|knack|chorizo|charcuterie|saumon|poisson|cabillaud|colin|crevette|\boeufs?\b|mozzarella|chevre|skyr|faisselle|ricotta|mascarpone|feta|pate (feuilletee|brisee|a pizza|sablee)|gnocchi|salade|mache|roquette|epinard|champignon|courgette|brocoli|poireau|carotte|\bchou|endive|concombre|radis|betterave|poivron|aubergine|haricots? verts?|fraise|framboise|cerise|raisin|persil|coriandre|basilic|menthe|tofu|houmous|celeri|fenouil|asperge|compote fraiche/;
   function lieuDe(nom, cats, rayon) {
     const t = norm(nom || ""), c = (cats || []).join(" ");
     if (/surgel|congel|\bglaces?\b|frozen/.test(t) || /frozen/.test(c) || rayon === "surgeles") return "congelo";
@@ -3074,7 +3108,7 @@
     const dessiner = () => {
       const img = e.photo || photoFL(e.nom);
       fond.innerHTML = `<div class="feuille fiche-produit" role="dialog" aria-label="Produit">
-        <div class="fp-tete">${img ? `<img src="${esc(img)}" alt="" onerror="this.remove()">` : `<span class="fp-lettre">${esc((e.nom || "?").slice(0, 1).toUpperCase())}</span>`}
+        <div class="fp-tete">${img ? `<img src="${esc(img)}" alt="" onerror="this.remove()">` : `<img class="fp-objet" src="${imageProduit(e.nom, e.lieu)}" alt="">`}
           <h2>${existant ? "Mon produit" : "Ranger ce produit"}</h2></div>
         ${inconnu || e.aCompleter ? `<p class="aide">${e.aCompleter ? "Nom à compléter : je le chercherai quand il y aura du réseau. Tu peux aussi l'écrire." : "Produit pas trouvé : écris son nom."}</p>` : ""}
         <input class="champ-bonus" id="p-nom" list="p-noms" value="${esc(e.aCompleter ? "" : e.nom)}" placeholder="${e.aCompleter ? "Nom (plus tard si tu veux)" : "Nom (ex. : pâtes, yaourts…)"}" autocomplete="off" aria-label="Nom du produit">
@@ -3217,7 +3251,7 @@
     const et = etiquetteDate(x), img = x.photo || photoFL(x.nom);
     return `<div class="produit2 et-${et.cls}">
       <button class="p2-ouvrir" data-modifier="${x.id}">
-        <span class="p2-photo l-${x.lieu}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<i aria-hidden="true">${esc(x.nom.slice(0, 1).toUpperCase())}</i></span>
+        <span class="p2-photo l-${x.lieu}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<b class="p2-objet" style="background-image:url(${imageProduit(x.nom, x.lieu)})"></b></span>
         <span class="p2-txt"><strong>${esc(maj(x.nom))}</strong>${x.aCompleter ? `<em class="p2-acompleter">À compléter</em>` : ""}
           <span class="p2-date ${et.cls}">${esc(et.txt)}</span><small>${LIEU_NOM[x.lieu]}${x.date ? " · " + (x.estimee ? "estimée" : x.typeDate === "dlc" ? "DLC" : "DDM") : ""}</small></span></button>
       <div class="pr-qte"><button data-moins="${x.id}" aria-label="Un ${esc(x.nom)} de moins">−</button><span aria-label="Quantité">${x.n}</span><button data-plus="${x.id}" aria-label="Un ${esc(x.nom)} de plus">+</button></div>

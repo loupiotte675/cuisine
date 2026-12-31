@@ -1,7 +1,7 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v38";
+const VERSION = "cuisine-v39";
 const PHOTOS = "cuisine-photos-2"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
@@ -46,12 +46,15 @@ const FICHIERS = [
   "icones/frigo-maskable-512.png",
 ];
 
+// Les objets en 3D des fiches (frigo, bar, panier).
+const OBJETS = "aubergine banane betterave beurre boite bouteille brocoli carotte cereales chocolat chou choufleur citron clementine conserve courge courgette creme eau farine fraise fromage jambon jus kiwi lait mozzarella oeufs oignon orange pain patate pates poire poireau poisson poivron pomme raisin riz salade sauce saumon soupe surgele tomate verre-coupe-ambre verre-coupe-brun verre-coupe-clair verre-coupe-jaune verre-coupe-orange verre-coupe-rose verre-coupe-rouge verre-coupe-vert verre-haut-ambre verre-haut-brun verre-haut-clair verre-haut-jaune verre-haut-orange verre-haut-rose verre-haut-rouge verre-haut-vert viande yaourt panier".split(" ").map((n) => `img/p/${n}.webp`);
+
 // Photos des fruits et légumes (grille d'ajout) : gardées dès l'installation, pour marcher hors ligne.
 const PHOTOS_FL = ["abricots", "ail", "asperges", "aubergine", "avocat", "bananes", "betteraves", "brocoli", "carottes", "celeri", "cerises", "champignons", "chou-fleur", "chou", "citrons", "clementines", "concombre", "courge", "courgettes", "endives", "epinards", "fenouil", "figues", "fraises", "framboises", "haricots-verts", "kiwis", "melon", "navets", "oignons", "oranges", "patate-douce", "peches", "poireaux", "poires", "poivrons", "pommes-de-terre", "pommes", "prunes", "radis", "raisin", "salade", "tomates"].map((n) => `img/fl/${n}.jpg`);
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" }))))
-    .then(() => caches.open(PHOTOS)).then((c) => Promise.all(PHOTOS_FL.map((f) => c.match(f).then((r) => r || c.add(f)).catch(() => {}))))
+    .then(() => caches.open(PHOTOS)).then((c) => Promise.all(PHOTOS_FL.concat(OBJETS).map((f) => c.match(f).then((r) => r || c.add(f)).catch(() => {}))))
     .then(() => self.skipWaiting()));
 });
 

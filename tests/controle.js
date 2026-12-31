@@ -17,7 +17,7 @@ async function nouvellePage(b, theme) {
   p.erreurs = []; p.on('pageerror', (e) => p.erreurs.push(e.message));
   // Open Food Facts simulé : le test ne dépend pas d'Internet.
   await ctx.route(/openfoodfacts/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name_fr: 'Pâtes complètes' } }) }));
-  await p.goto(URL); await p.evaluate(() => localStorage.clear()); await p.reload();
+  await p.goto(URL); await p.evaluate((t) => { localStorage.clear(); localStorage.setItem('theme', t); }, theme); await p.reload();
   await p.click('[data-ici="moi"]'); await p.click('#ok');
   await p.evaluate(() => localStorage.setItem('alerteVue', '"non"')); // l'alerte d'ouverture a son propre test
   return { ctx, p };
@@ -82,6 +82,18 @@ async function nouvellePage(b, theme) {
   }
   await p.click('[data-semaine]'); await p.waitForTimeout(150); await p.click('[data-type-auj="moi"]'); await p.waitForTimeout(300);
   await p.evaluate((g) => localStorage.setItem('stock', g), gardeStock);
+  // Les intérieurs : clayettes, placard, panier. Toucher un article le met dans le panier et dans le stock.
+  await p.click('[data-ouvre="frigo"]'); await p.waitForTimeout(300);
+  verif(await p.$$eval('.fg-produit img', (l) => l.length > 0 && l.every((i) => i.complete && i.naturalWidth > 0)), 'frigo : chaque produit a son image');
+  await p.click('[data-ou="placard"]'); await p.waitForTimeout(200); verif(await p.$('.fg-placard') !== null, 'frigo : on passe au placard');
+  await p.click('.feuille [data-fermer]'); await p.waitForTimeout(250);
+  const nStock = () => p.evaluate(() => JSON.parse(localStorage.getItem('stock')).reduce((n, x) => n + x.n, 0)), n1 = await nStock();
+  await p.click('[data-ouvre="panier"]'); await p.waitForTimeout(300); await p.click('[data-prendre]'); await p.waitForTimeout(200);
+  verif(await nStock() === n1 + 1 && await p.$('[data-prendre].pris') !== null, 'panier : un article touché part dans le stock');
+  await p.click('[data-prendre].pris'); await p.waitForTimeout(200); verif(await nStock() === n1, 'panier : retouché, il en ressort');
+  await p.click('.feuille [data-fermer]'); await p.waitForTimeout(250);
+  const imgs = await p.evaluate(async () => { const src = await (await fetch('app.js')).text(); return [...src.slice(src.indexOf('const OBJETS'), src.indexOf('const imageProduit')).matchAll(/\["(\w+)", \//g)].map((m) => m[1]); });
+  verif(imgs.length > 40 && imgs.every((n) => fs.existsSync(__dirname + `/../img/p/${n}.webp`)), `objets 3D : ${imgs.length} images présentes`);
   // Missions : un produit pressé à sauver, réussie quand il est « Fini », jamais quand il est jeté.
   const mission = () => p.evaluate(() => JSON.parse(localStorage.getItem('cuisineMission')));
   await p.evaluate(() => localStorage.removeItem('cuisineMission')); await p.reload(); await p.waitForTimeout(300);
