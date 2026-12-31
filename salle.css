@@ -1,0 +1,63 @@
+/* L'accueil : la cuisine en 3D, en plein écran. Les fiches s'ouvrent par-dessus, la caméra s'approche. */
+body.mode-salle { padding: 0; overflow: hidden; background: #573a30; }
+body.mode-salle .tabbar { display: none; }
+.salle { position: fixed; inset: 0; overflow: hidden; background: #573a30; color: #fff7e4; --verre: #1f1512; }
+.salle.nuit { background: #1c1518; --verre: #35272a; }
+.salle-scene { position: absolute; inset: 0; container-type: size; }
+.salle-affiche { position: absolute; left: 50%; top: 54%; width: min(100cqw, 94.460cqh); height: auto; transform: translate(-50%, -50%); }
+.salle-toile { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; touch-action: none; transition: opacity .35s; }
+.salle.vivante .salle-toile { opacity: 1; }
+.salle-lieux { position: absolute; inset: 0; pointer-events: none; }
+.salle-lieux button { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 15px; background: var(--verre); color: #fff7e4; font: inherit; font-size: 16px; font-weight: 750; white-space: nowrap; pointer-events: auto; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+.salle-lieux b { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; display: grid; place-items: center; background: #ffcb47; color: #2a1306; font-size: 14px; }
+.salle-lieux b.vite { background: #ff9238; }
+.salle-tete { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: calc(14px + env(safe-area-inset-top)) 16px 0; pointer-events: none; }
+.salle-tete > * { pointer-events: auto; }
+.salle-tete > div { flex: 1; min-width: 0; pointer-events: none; }
+.salle-tete p { margin: 0; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.salle-tete h1 { margin: 0; font-size: 31px; line-height: 1.05; font-weight: 800; letter-spacing: -.035em; }
+.salle-semaine { min-height: 48px; padding: 0 13px; border: 0; border-radius: 15px; background: var(--verre); color: #fff7e4; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.salle .salle-rond { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 15px; background: var(--verre); color: #fff7e4; }
+.salle-rond svg, .salle-mission svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.200; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.salle-mission { position: absolute; left: 16px; right: 16px; top: calc(78px + env(safe-area-inset-top)); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 18px; background: #ffcb47; color: #2a1306; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+.salle-mission > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.salle-mission small { font-size: 14px; font-weight: 650; line-height: 1.2; }
+.salle-mission strong { font-size: 18px; line-height: 1.15; font-weight: 800; }
+.salle-mission em { font-style: normal; font-size: 15px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-rond { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; flex: none; background: #2a1306; color: #ffcb47; }
+.salle-mission.faite { background: #d6ecd2; color: #123d22; } .salle-mission.faite .sm-rond { background: #1f6b43; color: #fff; }
+.salle-bas { position: absolute; left: 0; right: 0; bottom: 0; max-width: 552px; margin: 0 auto; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); }
+.salle-bas .ligne-lien { margin: 0 0 10px; }
+.salle-boutons { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.salle-boutons .gros-bouton, :root[data-theme="dark"] .salle-boutons .gros-bouton { min-height: 66px; border-radius: 20px; background: #ff9238; color: #2a1306; font-size: 23px; font-weight: 800; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+.salle-boutons .salle-scan, :root[data-theme="dark"] .salle-boutons .salle-scan { flex-direction: column; gap: 1px; padding: 6px 16px; background: #fff7e4; font-size: 15px; }
+@media (max-height: 700px) { .salle-mission em { display: none; } .salle-tete h1 { font-size: 26px; } .salle-mission { top: calc(68px + env(safe-area-inset-top)); padding: 8px 12px; } }
+@media (max-width: 389px) { .salle-semaine { padding: 0 10px; font-size: 14px; } .salle-tete p { font-size: 13.500px; } .salle .salle-rond { width: 44px; } }
+
+/* Les fiches ouvertes depuis la cuisine : on voit encore l'objet au-dessus. */
+.feuille-fond.sur-scene { background: linear-gradient(transparent 30%, rgba(0, 0, 0, .35)); }
+.feuille-fond.sur-scene .feuille { max-height: 62vh; animation: monte .3s cubic-bezier(.2, .8, .2, 1); }
+@keyframes monte { from { transform: translateY(60%); } }
+.sur-scene .vedette, .sur-scene .faut-courses { margin: 0 0 12px; }
+.sur-scene .segment { margin-bottom: 12px; }
+.sur-scene .grille-stock { padding: 0; margin-bottom: 12px; }
+.ls-liste { margin: 12px 0; display: grid; gap: 8px; }
+.ls-produit { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--surface); color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
+.ls-produit strong { font-size: 18px; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; } .ls-produit .p2-date { align-self: center; flex: none; }
+.ls-lien { display: flex; align-items: center; gap: 12px; min-height: 60px; margin-bottom: 8px; padding: 8px 12px; border-radius: 16px; background: var(--surface); color: var(--texte); text-decoration: none; }
+.ls-lien img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; } .ls-lien > span { flex: 1; min-width: 0; }
+.ls-lien strong { display: block; font-size: 18px; line-height: 1.2; } .ls-lien small { display: block; font-size: 15px; line-height: 1.25; color: var(--texte-doux); }
+.ls-lien svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.200; }
+.ls-courses { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; } .ls-courses li { padding: 8px 14px; border-radius: 12px; background: var(--surface); font-size: 17px; font-weight: 650; }
+.ms-carte { padding: 16px; margin-bottom: 14px; border-radius: 20px; background: var(--beurre); color: #2a1306; }
+.ms-carte > small { font-size: 15px; font-weight: 700; } .feuille .ms-carte h3 { margin: 2px 0 4px; font-size: 23px; line-height: 1.12; } .ms-carte > p { margin: 0 0 12px; font-size: 17px; }
+.ms-carte .gros-bouton, :root[data-theme="dark"] .ms-carte .gros-bouton { width: 100%; background: #2a1306; color: #fff1d8; }
+.ms-carte.ms-defi { background: var(--bouteille); color: #fff7e4; } .ms-defi h3 { margin-bottom: 12px !important; } .ms-carte .ms-ok { margin: 6px 0 0; font-weight: 800; }
+.ms-idee { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 18px; font-weight: 700; line-height: 1.15; } .ms-idee img { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; } .ms-idee small { display: block; font-size: 15px; font-weight: 600; }
+.confettis { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.confettis i { position: absolute; top: -20px; width: 10px; height: 15px; border-radius: 3px; background: var(--c); animation: tombe var(--t) var(--d) cubic-bezier(.3, .4, .7, 1) both; }
+@keyframes tombe { to { transform: translate(var(--x), 105vh) rotate(620deg); } }
+@media (prefers-reduced-motion: reduce) { .feuille-fond.sur-scene .feuille { animation: none; } .salle-toile { transition: none; } }
+/* Une fiche est ouverte : on ne garde que l'objet touché. */
+.salle-tete, .salle-mission, .salle-lieux, .salle-bas { transition: opacity .2s; }
+body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux, .salle-bas) { opacity: 0; }

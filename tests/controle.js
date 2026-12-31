@@ -52,11 +52,34 @@ async function nouvellePage(b, theme) {
   const textes = await p.$$eval('.liste-courses li', (l) => l.map((x) => x.innerText));
   verif(!textes.some((t) => /[¼½¾]|\d+[,.]\d+ (concombre|citron|oignon)/.test(t)), 'pas de quantité impossible à acheter');
   await p.evaluate((st) => localStorage.setItem('stock', JSON.stringify(st)), [{ id: 'a', nom: 'Œufs', n: 6, date: jour(1) }, { id: 'b', nom: 'Lentilles corail', n: 1, date: '' }, { id: 'c', nom: 'Épinards', n: 1, date: '' }, { id: 'd', nom: 'Lait', n: 1, date: jour(-2) }]);
-  // L'écran de base : les quatre portes, les outils, et un plat conseillé.
+  // L'écran de base : la cuisine. Tout est à l'écran, rien ne défile.
   await p.goto(URL + '#/'); await p.waitForTimeout(300);
-  verif(await p.$$eval('.portes a', (a) => a.map((x) => x.dataset.porte).join()) === 'petitdej,repas,gouter,apero', 'accueil : Petit-déj, Repas, 4 heures, Apéro');
-  verif(await p.$$eval('.outils > *', (a) => a.map((x) => x.querySelector('strong').textContent).join()) === 'Scanner,Mon stock,Courses', 'accueil : Scanner, Mon stock et Courses visibles');
-  verif(await p.$eval('.outils', (e) => e.getBoundingClientRect().bottom) < 831, 'accueil : tout tient sur le premier écran');
+  verif(await p.$$eval('[data-ouvre]', (a) => a.map((x) => x.dataset.ouvre).join()) === 'frigo,bar,cuisiner,panier,table', 'accueil : frigo, apéro, plan de travail, courses, table');
+  verif(await p.$('#je-mange') !== null && await p.$('.salle-scan') !== null && await p.$('.salle-tete a[href="#/plus"]') !== null, 'accueil : « Je mange quoi ? », Scanner et le reste sont visibles');
+  verif(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), 'accueil : tout tient sur le premier écran');
+  const recouvre = () => p.evaluate(() => { const l = [...document.querySelectorAll('[data-ouvre], .salle-mission, .salle-boutons .gros-bouton, .salle-tete a, .salle-tete button')].map((e) => [e.textContent.trim() || e.getAttribute('aria-label'), e.getBoundingClientRect()]); const t = []; l.forEach(([n, a], i) => { if (a.left < 0 || a.right > innerWidth || a.top < 0 || a.bottom > innerHeight) t.push(n + ' hors écran'); l.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) t.push(n + ' sur ' + m); }); }); return t; });
+  for (const [w, h] of [[412, 915], [360, 640], [390, 780], [820, 1180]]) { await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => { location.hash = '#/plus'; }); await p.waitForTimeout(120); await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(250); const t = await recouvre(); verif(!t.length, `accueil ${w}x${h} : aucun bouton l'un sur l'autre ${t.join(' ; ')}`); }
+  await p.setViewportSize({ width: 412, height: 915 });
+  for (const [id, attendu] of [['frigo', '[data-ls-scan]'], ['bar', '[data-ls-alcool]'], ['cuisiner', '.vedette, .faut-courses'], ['panier', 'a[href="#/courses"]'], ['table', 'a[href="#/manger/petitdej"]']]) {
+    await p.click(`[data-ouvre="${id}"]`); await p.waitForTimeout(450);
+    verif(await p.$('.sur-scene ' + attendu.split(', ').join(', .sur-scene ')) !== null, `accueil : la fiche « ${id} » s'ouvre`);
+    if (axeSrc) { await p.addScriptTag({ content: axeSrc }); const v = await p.evaluate(async () => (await axe.run('.feuille', { resultTypes: ['violations'] })).violations.map((x) => x.id + ' : ' + x.nodes[0].target.join(' '))); verif(!v.length, `fiche « ${id} » accessibilité ${v.join(' ; ')}`); }
+    await p.click('.feuille [data-fermer]'); await p.waitForTimeout(200);
+  }
+  // Missions : un produit pressé à sauver, réussie quand il est « Fini », jamais quand il est jeté.
+  const mission = () => p.evaluate(() => JSON.parse(localStorage.getItem('cuisineMission')));
+  await p.evaluate(() => localStorage.removeItem('cuisineMission')); await p.reload(); await p.waitForTimeout(300);
+  verif((await mission()).type === 'sauver' && /œufs/i.test(await p.innerText('.salle-mission')), 'mission du jour : sauver les œufs qui périment demain');
+  await p.click('[data-missions]'); await p.waitForTimeout(200);
+  verif(await p.$$eval('.missions .ms-carte', (c) => c.length) === 2, 'missions : celle du jour et le défi de la semaine');
+  await p.click('.feuille [data-fermer]'); await p.waitForTimeout(200);
+  const avantMission = await p.evaluate(() => localStorage.getItem('stock'));
+  await p.click('[data-ouvre="frigo"]'); await p.waitForTimeout(200); await p.click('[data-fiche="a"]'); await p.waitForTimeout(350); await p.click('#p-fini'); await p.waitForTimeout(500);
+  verif((await mission()).fait === true && await p.$('.salle-mission.faite') !== null, 'mission réussie quand le produit est « Fini »');
+  await p.evaluate((x) => { localStorage.setItem('stock', x); localStorage.removeItem('cuisineMission'); localStorage.removeItem('cuisineSorties'); }, avantMission);
+  await p.goto(URL + '#/r/dhal-lentilles/fin'); await p.waitForTimeout(200);
+  verif(await p.evaluate(() => JSON.parse(localStorage.getItem('cuisineJournal')).some((x) => x.id === 'dhal-lentilles' && x.neuf)), 'une recette terminée est notée dans le journal');
+  await p.evaluate((x) => { localStorage.setItem('stock', x); localStorage.removeItem('stockUtilise'); localStorage.removeItem('cuisineMission'); }, avantMission);
   const stock0 = await p.evaluate(() => localStorage.getItem('stock'));
   await p.evaluate((l) => localStorage.setItem('stock', JSON.stringify(l.map((nom, i) => ({ id: 'r' + i, nom, n: 1, date: '' })))), ['Coquillettes', 'Thon', 'Tomates concassées', 'Emmental râpé', 'Œufs', 'Jambon', 'Riz', 'Haricots verts', 'Carottes', 'Crème fraîche']);
   // Repas : deux plats différents, tous faisables, « Autre idée » change le premier.
@@ -102,8 +125,10 @@ async function nouvellePage(b, theme) {
   await p.goto(URL + '#/manger/repas'); await p.reload(); await p.waitForTimeout(300);
   verif((await titres()).length === 0, 'stock : les plats préparés ne comptent pas comme des ingrédients');
   await p.goto(URL + '#/'); await p.waitForTimeout(300);
-  verif(await p.$('.tete-manger .loupe-haut') !== null, 'accueil : loupe en haut');
-  verif(await p.$('.faut-courses a[href="#/courses"]') !== null, 'accueil : rien de faisable, on envoie aux courses');
+  verif(await p.$('.salle-tete .loupe-haut') !== null, 'accueil : loupe en haut');
+  await p.click('#je-mange'); await p.waitForTimeout(250);
+  verif(await p.$('.sur-scene .faut-courses a[href="#/courses"]') !== null, 'accueil : rien de faisable, on envoie aux courses');
+  await p.click('.feuille [data-fermer]'); await p.waitForTimeout(150);
   await p.evaluate((s) => localStorage.setItem('stock', s), stockAvant);
   // Alerte à l'ouverture : une fois par jour, avec une idée pour finir le produit.
   await p.evaluate((d) => { sessionStorage.setItem('garde', localStorage.getItem('stock')); localStorage.setItem('stock', JSON.stringify([{ id: 'v1', nom: 'Œufs', n: 6, date: d[0] }, { id: 'v2', nom: 'Jambon', n: 1, date: d[1] }, { id: 'v3', nom: 'Pâtes', n: 1, date: '' }, { id: 'v4', nom: 'Fromage râpé', n: 1, date: '' }])); localStorage.removeItem('alerteVue'); }, [jour(1), jour(-2)]);
@@ -157,10 +182,12 @@ async function nouvellePage(b, theme) {
   verif(await p.$$eval('details.rayon-bloc .compte-rayon', (d) => d.length) > 2, 'courses : rayons repliables avec compteur');
   // Semaine : un seul appui change le type, la liste suit.
   await p.goto(URL + '#/'); await p.waitForTimeout(300);
+  await p.click('[data-semaine]'); await p.waitForTimeout(200);
   verif(await p.$('.inter-semaine') !== null, 'accueil : interrupteur Chez moi / Chez ma copine');
   const typeAvant = await p.getAttribute('.inter-semaine .oui', 'data-type-auj');
   const autre = typeAvant === 'moi' ? 'copine' : 'moi';
-  await p.click(`[data-type-auj="${autre}"]`); await p.waitForTimeout(300);
+  await p.click(`[data-type-auj="${autre}"]`); await p.waitForTimeout(400);
+  await p.click('[data-semaine]'); await p.waitForTimeout(200);
   verif(await p.getAttribute('.inter-semaine .oui', 'data-type-auj') === autre, 'accueil : la semaine change en un appui');
   await p.goto(URL + '#/semaine'); await p.waitForTimeout(300);
   verif(await p.$('[data-type-sem]') !== null, 'semaine : interrupteur présent');
@@ -191,6 +218,16 @@ async function nouvellePage(b, theme) {
   const le28 = new Date(2026, 11, 28), dates = [["A consommer jusqu'au 12/01/27", '2027-01-12'], ['12.01.2027 14:32', '2027-01-12'], ['L2634 05 JAN 2027', '2027-01-05'], ['EXP 05/2027', '2027-05-31'], ['O5/O1/27', '2027-01-05'], ['Fab 20/12/26 DLC 09/01/27', '2027-01-09'], ['15 FÉV. 27', '2027-02-15'], ['31/02/27', null], ['3 560070 123456', null]];
   const ratees = dates.filter(([t, d]) => ((extraire(t, le28) || {}).date || null) !== d).map(([t]) => t);
   verif(!ratees.length, `dates : ${dates.length} formats reconnus ${ratees.join(' | ')}`);
+  // La 3D : elle se dessine, on touche le frigo du doigt, et une seule scène sert toute la vie de l'appli.
+  { const c3 = await b.newContext({ viewport: { width: 412, height: 915 }, serviceWorkers: 'block' }), g = await c3.newPage(), err = []; g.on('pageerror', (e) => err.push(e.message));
+    await g.goto(URL); const gl = await g.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+    if (!gl) console.log('  --    pas de WebGL ici : 3D non testée');
+    else { await g.evaluate(() => sessionStorage.setItem('force3d', '1')); await g.click('[data-ici="moi"]'); await g.click('#ok'); await g.waitForSelector('.salle.vivante', { timeout: 60000 });
+      const f = await g.$eval('[data-ouvre="frigo"]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.bottom + 45]; });
+      await g.mouse.click(f[0], f[1]); await g.waitForSelector('.sur-scene [data-ls-scan]', { timeout: 20000 }).catch(() => err.push('le frigo ne répond pas au doigt'));
+      await g.goto(URL + '#/plus'); await g.goto(URL + '#/'); await g.waitForSelector('.salle.vivante', { timeout: 30000 }); verif(await g.$$eval('.salle-toile', (l) => l.length) === 1, '3D : une seule toile après un aller-retour');
+      verif(!err.length, '3D : elle s\'affiche et le frigo s\'ouvre au doigt ' + err.join(' | ')); }
+    await c3.close(); }
   // La voix : chaque étape de chaque recette a son enregistrement.
   const pv = await (await b.newContext({ serviceWorkers: 'block' })).newPage(); await pv.goto(URL);
   const voix = await pv.evaluate(() => { const h = (t) => { let a = 5381; for (const c of t) a = ((a * 33) ^ c.codePointAt(0)) >>> 0; return a.toString(36); }; return window.RECETTES.flatMap((r) => r.etapes.map((e) => h(e.texte))); });

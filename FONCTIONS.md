@@ -3,13 +3,20 @@
 Règle de base : l'appli part de ce qu'il a chez lui. Elle ne propose jamais, sur les écrans du quotidien, un plat où il manque quelque chose.
 Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, icône frigo ouvert. Pas d'emojis dans l'interface.
 
-## Manger (écran de base)
+## La cuisine (écran de base, `accueil` dans app.js, `cuisine3d.js`, `salle.css`)
+- Une cuisine de bistrot en 3D, en plein écran. On touche un objet ou son étiquette, la caméra s'approche et sa fiche s'ouvre (`ouvrirLieu`) :
+  Frigo (scanner, produits à finir d'abord), Je cuisine (le plat du moment), Apéro (avec ou sans alcool), Courses, À table (petit-déj, deux repas, 4 heures, ma semaine)
+- Toujours visibles : « Je mange quoi ? », Scanner, chez moi / chez ma copine, loupe, menu « Tout le reste » (`#/plus`)
+- La scène montre l'état réel (`etatSalle`) : produits du frigo, panier selon ce qui reste à acheter et la saison, photo du plat sur la table, ardoise, jour ou nuit
+- Pas de carte graphique ou souci de 3D : la photo `icones/salle-jour.jpg` ou `salle-nuit.jpg`, avec les mêmes boutons. Si la scène change, refaire ces photos et `COINS`
+- La finesse baisse toute seule si le téléphone rame, et le dessin s'arrête après 25 s sans bouger
+- Mission du jour (`missionDuJour`, clé `cuisineMission`) : sauver un produit pressé, sinon ranger 3 produits, avancer les courses ou cuisiner. Défi de la semaine (`defiSemaine`, clé `cuisineDefi`) : un légume de saison ou un plat jamais fait. Tout est ouvert, rien à débloquer, aucune série à tenir
+- `cuisineJournal` : les recettes terminées (`noterCuisine`)
+
+## Manger
 - Un plat conseillé pour le moment : « Je cuisine » ou « Autre idée » (`proposer` dans app.js : d'abord ce qui périme, pas deux fois la même chose midi et soir, pas ce qu'il a mangé ces derniers jours)
-- Quatre portes : Petit-déj, Repas, 4 heures, Apéro (avec ou sans alcool dedans). Dans chacune, des petits sous-menus (`SOUS_MENUS`)
-- Scanner, Mon stock, Courses
+- Quatre pages : Petit-déj, Repas, 4 heures, Apéro. Dans chacune, des petits sous-menus (`SOUS_MENUS`)
 - Rien de faisable : un seul message, « il faut faire des courses »
-- Cette semaine chez moi / chez ma copine
-- Tout le reste : recettes, ma semaine, fêtes, favoris, réglages (`#/plus`)
 - À l'ouverture, une fois par jour : « À manger vite », ce qui périme dans les 3 jours, avec un plat pour le finir (`alerteOuverture`, `platPourFinir`)
 
 ## Scanner

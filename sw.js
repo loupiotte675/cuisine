@@ -1,13 +1,18 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v36";
+const VERSION = "cuisine-v37";
 const PHOTOS = "cuisine-photos-2"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
   "index.html",
   "style.css",
   "frigo.css",
+  "salle.css",
+  "cuisine3d.js",
+  "img/three/three.min.js",
+  "icones/salle-jour.jpg",
+  "icones/salle-nuit.jpg",
   "icones/bricolage.woff2",
   "saison.js",
   "conseils.js",

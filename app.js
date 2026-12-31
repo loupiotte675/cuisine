@@ -1055,6 +1055,7 @@
     document.body.classList.add("mode-etape");
     localStorage.removeItem("cuisineEnCours");
     ecrire("mangesRecents", lire("mangesRecents", []).filter((x) => x.id !== r.id && x.date > plusJours(aujourdhui(), -10)).concat({ id: r.id, date: aujourdhui() }));
+    noterCuisine(r);
     app.innerHTML = `
       <section class="etape">
         <h1 class="cache-ecran">${esc(r.titre)} : terminé</h1>
@@ -1638,7 +1639,8 @@
         <div class="v-boutons"><button class="gros-bouton" data-cuisiner="${r.id}">Je cuisine</button>${autre ? `<button class="gros-bouton secondaire" data-autre="${cle}">Autre idée</button>` : ""}</div>
       </div></section>`;
   }
-  function brancherVedettes(redessiner) {
+  function brancherVedettes(redessiner, racine) {
+    const app = racine || document.getElementById("app");
     app.querySelectorAll("[data-autre]").forEach((b) => (b.onclick = () => { autreIdee(b.dataset.autre); garderPosition(redessiner); }));
     app.querySelectorAll("[data-cuisiner]").forEach((b) => (b.onclick = () => { ecrireS("cuisine", { id: b.dataset.cuisiner, portions: lire("portionsRecette", {})[b.dataset.cuisiner] || 1, alcool: false }); location.hash = `#/r/${b.dataset.cuisiner}/1`; }));
   }
@@ -1653,36 +1655,206 @@
       <a class="gros-bouton secondaire" href="#/stock">${vide ? "J'ai déjà des trucs chez moi" : "J'ai autre chose chez moi"}</a>
     </section>`;
   }
+  // Le plat du moment : ce qui s'affiche dans « Je mange quoi ? », sur l'ardoise et sur la table.
+  function conseilDuMoment(nb) {
+    const h = new Date().getHours(), auj = aujourdhui(), matin = h >= 21 || h < 10, jourMatin = h >= 21 ? plusJours(auj, 1) : auj, [m0] = prochainsRepas();
+    const plat = (quand, r) => ({ quand, titre: r.titre, duree: fmtDuree(r.duree), photo: photoPetite(r.photo) });
+    if (matin && nb.petitdej.length) { const cle = jourMatin + "|matin", x = proposer(cle, nb.petitdej), q = h >= 21 ? "Demain matin" : "Ce matin"; return { html: vedette(q, cle, x, nb.petitdej.length > 1), plat: plat(q, x.r), r: x.r }; }
+    if (chezCopine(matin ? jourMatin : m0[0]) && !matin) return { html: `<section class="faut-courses copine"><h2>${m0[2]}, c'est ta copine qui cuisine</h2><p>Ton coup de main de la semaine est dans ta liste de courses.</p><a class="gros-bouton" href="#/courses">${ICO.panier} Voir ma liste</a></section>`, plat: { quand: m0[2], titre: "Ta copine cuisine", duree: "" } };
+    if (nb.repas.length) { const [[m, x]] = deuxRepas(nb.repas); return { html: vedette(m[2], m[0] + "|" + m[1], x, nb.repas.length > 1), plat: plat(m[2], x.r), r: x.r }; }
+    return { html: faireLesCourses(!stock().some((x) => x.n > 0)), plat: null };
+  }
+
+  /* ---------- Missions : une par jour, avec tes vrais produits, et un défi par semaine. Rien à perdre si tu sautes un jour. ---------- */
+  if (!lire("cuisineJournal", null)) ecrire("cuisineJournal", lire("mangesRecents", []).filter((x) => x && x.id));
+  const journal = () => lire("cuisineJournal", []);
+  function noterCuisine(r) { const j = journal(); if (j.some((x) => x.id === r.id && x.date === aujourdhui())) return; ecrire("cuisineJournal", j.concat({ id: r.id, date: aujourdhui(), neuf: !j.some((x) => x.id === r.id) }).slice(-800)); }
+  const nbCoches = () => { const p = planDe(lundiCourses()); return Object.keys(p.coches || {}).filter((k) => p.coches[k]).length; };
+  function missionReussie(m) {
+    const auj = aujourdhui();
+    if (m.type === "sauver") return lire("cuisineSorties", []).some((x) => x.nom === m.nom && x.comment === "fini" && x.jour === auj)
+      || journal().some((x) => x.date === auj && parId(x.id) && ingredientsDe(parId(x.id), false).some((i) => produitPour(i, [{ id: m.id, nom: m.nom, n: 1, date: "", typeDate: "ddm" }])));
+    if (m.type === "ranger") return stock().length - m.base >= 3;
+    if (m.type === "courses") return nbCoches() - m.base >= 3 || (nbCoches() > m.base && !resteAPrendre());
+    return journal().some((x) => x.date === auj);
+  }
+  function nouvelleMission() {
+    const st = stock().filter((x) => x.n > 0), vite = st.filter((x) => urgent(x) && utilisable(x)).sort((a, b) => (a.date < b.date ? -1 : 1))[0], jour = aujourdhui();
+    if (vite) { const x = platPourFinir([vite]); return { jour, type: "sauver", id: vite.id, nom: vite.nom, r: x && !x.manque.length ? x.r.id : "" }; }
+    if (st.length < 4) return { jour, type: "ranger", base: stock().length };
+    if (chezCopine(jour) && resteAPrendre()) return { jour, type: "courses", base: nbCoches() };
+    return { jour, type: "cuisiner" };
+  }
+  function missionDuJour() {
+    let m = lire("cuisineMission", null);
+    const tient = m && m.jour === aujourdhui() && (m.fait || missionReussie(m) || m.type !== "sauver" || stock().some((x) => x.id === m.id && urgent(x) && utilisable(x)));
+    if (!tient) m = nouvelleMission();
+    // Un produit devient pressé dans la journée : il passe devant.
+    else if (!m.fait && m.type !== "sauver" && !missionReussie(m)) { const n = nouvelleMission(); if (n.type === "sauver") m = n; }
+    if (!m.fait && missionReussie(m)) { m.fait = true; m.fete = true; ecrire("cuisineMissionsFaites", lire("cuisineMissionsFaites", 0) + 1); }
+    ecrire("cuisineMission", m); return m;
+  }
+  function texteMission(m, conseil) {
+    if (m.type === "sauver") {
+      const x = stock().find((y) => y.id === m.id), j = x && joursRestants(x.date), r = m.r && parId(m.r);
+      return { titre: `Sauve : ${m.nom.toLowerCase()}`, sous: m.fait ? "Rien de perdu, bien joué" : j === 0 ? "À manger aujourd'hui" : j === 1 ? "À manger avant demain soir" : j > 1 ? `Il te reste ${j} jours` : "", r, lien: r ? "" : "#/stock", action: r ? "Je cuisine" : "Voir mon stock" };
+    }
+    if (m.type === "ranger") { const n = Math.min(3, Math.max(0, stock().length - m.base)); return { titre: "Range 3 produits chez toi", sous: m.fait ? "Ton stock prend forme" : `${n} sur 3. Scanne, je m'occupe du reste`, scan: true, action: "Scanner" }; }
+    if (m.type === "courses") { const n = Math.min(3, Math.max(0, nbCoches() - m.base)); return { titre: "Coche 3 articles de ta liste", sous: m.fait ? "Le coup de main est lancé" : `${n} sur 3`, lien: "#/courses", action: "Voir ma liste" }; }
+    const r = conseil && conseil.r; return { titre: "Cuisine un vrai plat aujourd'hui", sous: m.fait ? "C'est fait, bon appétit" : r ? `Idée : ${r.titre}` : "Même un truc tout simple", r, lien: r ? "" : "#/recettes", action: r ? "Je cuisine" : "Voir les recettes" };
+  }
+  const contient = (r, mot) => ingredientsDe(r, false).some((i) => mots(mot).every((w) => mots(i.achat || i.nom).includes(w)));
+  function defiSemaine() {
+    const lk = lundiCette(), sem = Math.round(depuisCle(lk) / 6048e5);
+    let d = lire("cuisineDefi", null);
+    if (!d || d.lk !== lk) {
+      const legs = legumesDuMois(moisActuel()).filter((l) => !["champignons", "carotte", "mâche"].includes(l) && R.filter((r) => /plat|entree/.test(r.categorie) && !r.fete && !exclue(r) && contient(r, l)).length >= 2);
+      d = sem % 2 === 0 && legs.length ? { lk, type: "legume", leg: legs[(sem / 2) % legs.length] } : { lk, type: "nouveau" };
+    }
+    const l = journal().filter((x) => x.date >= lk && parId(x.id));
+    if (!d.fait && (d.type === "legume" ? l.some((x) => contient(parId(x.id), d.leg)) : l.some((x) => x.neuf))) { d.fait = true; d.fete = true; ecrire("cuisineMissionsFaites", lire("cuisineMissionsFaites", 0) + 1); }
+    ecrire("cuisineDefi", d); return d;
+  }
+  const titreDefi = (d) => (d.type === "legume" ? `Cuisine un légume de saison : ${d.leg}` : "Cuisine un plat que tu n'as jamais fait");
+  function ideesDefi(d) {
+    const st = stock().filter(utilisable), deja = new Set(journal().map((x) => x.id)), aLeg = d.type !== "legume" || st.some((x) => mots(d.leg).every((w) => mots(x.nom).includes(w)));
+    return R.filter((r) => /plat|entree/.test(r.categorie) && !r.fete && !exclue(r) && (d.type === "legume" ? contient(r, d.leg) : !deja.has(r.id))).map((r) => ({ r, n: (() => { const b = besoinsRecette(r, st); return b.manque.length + (aLeg || b.manque.some((i) => mots(d.leg).every((w) => mots(i.nom).includes(w))) ? 0 : 1); })() })).sort((a, b) => a.n - b.n || a.r.duree - b.r.duree).slice(0, 3);
+  }
+  function feter(titre) {
+    toast(titre, 3600); if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = document.createElement("div"); c.className = "confettis"; c.setAttribute("aria-hidden", "true");
+    c.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--c:${["#ff9238", "#ffcb47", "#b5362a", "#8ad6a4", "#fff1d8"][i % 5]};--d:${(i % 9) * 70}ms;--x:${((i * 53) % 120) - 60}px;--t:${1500 + (i % 6) * 220}ms"></i>`).join("");
+    document.body.appendChild(c); setTimeout(() => c.remove(), 3400);
+  }
+
+  /* ---------- L'accueil : la cuisine. On touche un objet, sa fiche s'ouvre. ---------- */
+  let salle = null, salleRatee = false, salleAttend = null;
+  // Position des étiquettes quand la 3D n'est pas (encore) là : x et y en part de la largeur de la photo, depuis son centre.
+  const COINS = [["frigo", "Frigo", [.009, -.469]], ["bar", "Apéro", [-.359, -.291]], ["cuisiner", "Je cuisine", [.256, .019]], ["panier", "Courses", [-.322, .184]], ["table", "À table", [.005, .323]]];
+  // Lever et coucher du soleil en France, à peu près, mois par mois.
+  const SOLEIL = [[8.6, 17.3], [8, 18.2], [7.1, 19], [7, 20.7], [6.4, 21.4], [6.1, 21.9], [6.3, 21.8], [6.9, 21.1], [7.6, 20.1], [8.2, 19], [8, 17.4], [8.6, 17.1]];
+  const faitNuit = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60, [a, b] = SOLEIL[d.getMonth()]; return h < a || h > b; };
+  const surAccueil = () => !!document.querySelector(".salle");
+  function idees() { return { petitdej: prets("petitdej"), repas: prets("repas"), gouter: prets("gouter") }; }
+  function etatSalle(conseil, reste) {
+    const st = stock().filter((x) => x.n > 0), fr = fruitsDuMois(moisActuel()), lg = legumesDuMois(moisActuel()).filter((l) => /poireau|carotte|courge|chou|tomate|courgette|aubergine|poivron|asperge|brocoli|betterave/.test(l));
+    const saison = []; for (let i = 0; i < 4; i++) { if (fr[i]) saison.push(norm(fr[i])); if (lg[i]) saison.push(norm(lg[i])); }
+    return { frigo: st.filter((x) => x.lieu === "frigo").sort((a, b) => ((a.date || "9") < (b.date || "9") ? -1 : 1)).slice(0, 12).map((x) => ({ n: norm(x.nom), vite: !!urgent(x) })), panier: reste, saison, plat: conseil.plat, nuit: faitNuit() };
+  }
+  function placerLieux(pos) {
+    const z = document.querySelector(".salle-lieux"); if (!z) return; const L = z.clientWidth, H = z.clientHeight, l = Math.min(L, H * 3.92 / 4.15);
+    z.querySelectorAll("[data-ouvre]").forEach((b) => { const p = pos ? pos[b.dataset.ouvre] : (() => { const q = COINS.find((x) => x[0] === b.dataset.ouvre)[2]; return [L / 2 + q[0] * l, H * .54 + q[1] * l]; })(); const w = b.offsetWidth / 2; b.style.transform = `translate(${Math.min(L - w - 10, Math.max(w + 10, p[0])) - w}px, ${p[1] - b.offsetHeight / 2}px)`; });
+  }
+  // La 3D se charge une fois. Sans carte graphique (ou en cas de souci), la photo de la cuisine reste, avec les mêmes boutons.
+  function chargerSalle() {
+    if (salle || salleRatee) return Promise.resolve(salle);
+    return salleAttend || (salleAttend = (async () => {
+      try {
+        const g = document.createElement("canvas").getContext("webgl2"); if (!g) throw new Error("pas de WebGL");
+        const d = g.getExtension("WEBGL_debug_renderer_info"), nom = d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ""; const p = g.getExtension("WEBGL_lose_context"); if (p) p.loseContext();
+        if (/swiftshader|llvmpipe|software/i.test(nom) && !sessionStorage.getItem("force3d")) throw new Error("pas de carte graphique");
+        if (!window.THREE) await chargerScript("img/three/three.min.js");
+        salle = window.Cuisine3D.creer(); salle.surCadre = placerLieux; salle.surToucher = ouvrirLieu;
+        salle.surPerte = () => { salle.toile.remove(); salle = null; salleRatee = true; if (surAccueil()) { document.querySelector(".salle").classList.remove("vivante"); placerLieux(); } };
+      } catch (e) { salleRatee = true; }
+      return salle;
+    })());
+  }
+  function poserSalle(etat) {
+    const z = document.querySelector(".salle-scene"); if (!z || !salle) return;
+    if (salle.toile.parentElement !== z) z.appendChild(salle.toile);
+    salle.maj(etat); salle.marche(); requestAnimationFrame(() => requestAnimationFrame(() => { const s = document.querySelector(".salle"); if (s) s.classList.add("vivante"); }));
+  }
   function accueil() {
     if (!reglages()) { location.replace("#/reglages"); return; }
-    const d = new Date(), h = d.getHours(), auj = aujourdhui(), st = stock().filter((x) => x.n > 0);
-    const matin = h >= 21 || h < 10, jourMatin = h >= 21 ? plusJours(auj, 1) : auj;
-    const nb = { petitdej: prets("petitdej"), repas: prets("repas"), gouter: prets("gouter"), apero: prets("apero", false).concat(prets("apero", true)) };
-    const [m0] = prochainsRepas(), copine = chezCopine(matin ? jourMatin : m0[0]);
-    let haut = "";
-    if (matin && nb.petitdej.length) { const cle = jourMatin + "|matin", x = proposer(cle, nb.petitdej); haut = vedette(h >= 21 ? "Demain matin" : "Ce matin", cle, x, nb.petitdej.length > 1); }
-    else if (copine && !matin) haut = `<section class="faut-courses copine"><h2>${m0[2]}, c'est ta copine qui cuisine</h2><p>Ton coup de main de la semaine est dans ta liste de courses.</p><a class="gros-bouton" href="#/courses">${ICO.panier} Voir ma liste</a></section>`;
-    else if (nb.repas.length) { const [[m, x]] = deuxRepas(nb.repas); haut = vedette(m[2], m[0] + "|" + m[1], x, nb.repas.length > 1); }
-    else haut = faireLesCourses(!st.length);
-    const n = resteAPrendre(), e = enCours(), er = e && parId(e.id);
+    const d = new Date(), h = d.getHours(), conseil = conseilDuMoment(idees()), reste = resteAPrendre(), presses = stock().filter(urgent).length, copine = chezCopine(aujourdhui());
+    const m = missionDuJour(), t = texteMission(m, conseil), defi = defiSemaine(), e = enCours(), er = e && parId(e.id), nuit = faitNuit();
+    const badge = { frigo: presses, panier: reste }, dit = { frigo: presses ? `, ${presses} à manger vite` : "", panier: reste ? `, ${reste} à prendre` : "" };
+    document.body.classList.add("mode-salle");
     app.innerHTML = `
-      <header class="tete-manger"><div><p>${maj(JOURS[d.getDay()])} ${d.getDate()} ${MOIS[d.getMonth()]}</p><h1>Je mange quoi ?</h1></div>
-        <a class="loupe-haut seule" href="#/recherche" aria-label="Chercher une recette">${ICONE_LOUPE}</a></header>
-      ${er ? `<a class="ligne-lien reprendre" href="#/r/${er.id}/${e.n}"><span><strong>Reprendre ma recette</strong><small>${esc(er.titre)}, étape ${e.n} sur ${er.etapes.length}</small></span>${ICONE_CHEVRON}</a>` : ""}
-      ${haut}
-      <nav class="portes" aria-label="Que veux-tu manger ?">
-        ${RUBRIQUES.map((x) => { const k = new Set(nb[x.id].map((y) => y.r.id)).size; return `<a href="#/manger/${x.id}" data-porte="${x.id}"><img src="${photoMini(photoDe(x.photo))}" alt="" onerror="pasDePhoto(this)" decoding="async"><strong>${x.titre}</strong><small>${k ? `${k} idée${k > 1 ? "s" : ""}` : x.id === "apero" ? "choisir un verre" : "rien de prêt"}</small></a>`; }).join("")}
-      </nav>
-      <nav class="outils" aria-label="Mes outils">
-        <button data-ouvrir-scan>${ICO.photo}<strong>Scanner</strong><small>ranger un produit</small></button>
-        <a href="#/stock">${ICO.frigo}<strong>Mon stock</strong><small>${st.length ? `${st.length} produit${st.length > 1 ? "s" : ""}` : "vide"}</small></a>
-        <a href="#/courses">${ICO.panier}<strong>Courses</strong><small>${n ? `${n} à prendre` : "rien à prendre"}</small></a>
-      </nav>
-      <div class="ou-suis-je"><p>Cette semaine, je suis</p>${interSemaine(lundiCette(), "type-auj")}</div>
-      <a class="ligne-lien discret" href="#/plus"><span><strong>Tout le reste</strong><small>Toutes les recettes, ma semaine, fêtes, réglages</small></span>${ICONE_CHEVRON}</a>`;
+      <section class="salle ${nuit ? "nuit" : ""}">
+        <div class="salle-scene" aria-hidden="true"><img class="salle-affiche" src="icones/salle-${nuit ? "nuit" : "jour"}.jpg" alt=""></div>
+        <nav class="salle-lieux" aria-label="Ma cuisine">${COINS.map(([id, nom]) => `<button data-ouvre="${id}" aria-label="${nom}${dit[id] || ""}">${nom}${badge[id] ? `<b class="${id === "frigo" ? "vite" : ""}">${badge[id]}</b>` : ""}</button>`).join("")}</nav>
+        <header class="salle-tete">
+          <div><p>${maj(JOURS[d.getDay()])} ${d.getDate()} ${MOIS[d.getMonth()]}</p><h1>${h < 5 || h >= 18 ? "Bonsoir" : "Bonjour"}</h1></div>
+          <button class="salle-semaine" data-semaine>${copine ? "Chez ma copine" : "Chez moi"}</button>
+          <a class="salle-rond loupe-haut" href="#/recherche" aria-label="Chercher une recette">${ICONE_LOUPE}</a>
+          <a class="salle-rond" href="#/plus" aria-label="Tout le reste : recettes, ma semaine, fêtes, réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
+        </header>
+        <button class="salle-mission ${m.fait ? "faite" : ""}" data-missions><span class="sm-rond" aria-hidden="true">${m.fait ? '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 21V4h11l-2.500 4L17 12H6"/></svg>'}</span><span><small>${m.fait ? "Mission réussie" : "Mission du jour"}</small><strong>${esc(t.titre)}</strong><em>${esc(t.sous)}</em></span>${ICONE_CHEVRON}</button>
+        <div class="salle-bas">
+          ${er ? `<a class="ligne-lien reprendre" href="#/r/${er.id}/${e.n}"><span><strong>Reprendre ma recette</strong><small>${esc(er.titre)}, étape ${e.n} sur ${er.etapes.length}</small></span>${ICONE_CHEVRON}</a>` : ""}
+          <div class="salle-boutons"><button class="gros-bouton" id="je-mange">Je mange quoi ?</button><button class="gros-bouton salle-scan" data-ouvrir-scan aria-label="Scanner un produit">${ICO.photo}<span>Scanner</span></button></div>
+        </div>
+      </section>`;
+    placerLieux();
+    const etat = etatSalle(conseil, reste);
+    if (salle) poserSalle(etat); else chargerSalle().then(() => { if (surAccueil()) poserSalle(etatSalle(conseil, reste)); });
+    app.querySelectorAll("[data-ouvre]").forEach((b) => (b.onclick = () => ouvrirLieu(b.dataset.ouvre)));
     app.querySelector("[data-ouvrir-scan]").onclick = scannerProduit;
-    brancherInter(lundiCette(), "type-auj", accueil);
-    brancherVedettes(accueil);
+    app.querySelector("#je-mange").onclick = () => ouvrirLieu("cuisiner");
+    app.querySelector("[data-missions]").onclick = feuilleMissions;
+    app.querySelector("[data-semaine]").onclick = () => { const f = feuille("Cette semaine, je suis", `${interSemaine(lundiCette(), "type-auj")}<p class="aide" style="margin-top:12px">Tes repas et ta liste de courses suivent. Ensuite, j'alterne tout seul.</p>`); brancherInter(lundiCette(), "type-auj", () => f.remove(), f); };
+    if (m.fete) { delete m.fete; ecrire("cuisineMission", m); setTimeout(() => feter("Mission réussie ✓"), 500); }
+    else if (defi.fete) { delete defi.fete; ecrire("cuisineDefi", defi); setTimeout(() => feter("Défi de la semaine réussi ✓"), 500); }
+  }
+  // Une fenêtre vient de se fermer sur l'accueil : le stock, la liste ou la mission ont pu changer.
+  let fenetreAvant = false;
+  new MutationObserver(() => { const f = !!document.querySelector(".feuille-fond, .scan-fond"); if (salle && !document.querySelector(".feuille-fond.sur-scene")) salle.viser(null); if (fenetreAvant && !f && surAccueil()) setTimeout(() => { if (surAccueil() && !document.querySelector(".feuille-fond, .scan-fond")) accueil(); }, 60); fenetreAvant = f; }).observe(document.body, { childList: true });
+  const ligneDate = (x) => { const et = etiquetteDate(x); return `<button class="ls-produit" data-fiche="${x.id}"><strong>${esc(maj(x.nom))}</strong><span class="p2-date ${et.cls}">${esc(et.txt)}</span></button>`; };
+  const ligneLieu = (href, titre, sous, photo) => `<a class="ls-lien" href="${href}">${photo ? `<img src="${photoMini(photo)}" alt="" onerror="pasDePhoto(this)">` : ""}<span><strong>${titre}</strong><small>${sous}</small></span>${ICONE_CHEVRON}</a>`;
+  function ouvrirLieu(id) {
+    if (document.querySelector(".feuille-fond, .scan-fond")) return;
+    const titres = { frigo: "Mon frigo", cuisiner: "Je mange quoi ?", bar: "Apéro", panier: "Mes courses", table: "À table" };
+    const f = feuille(titres[id], ""), corps = f.querySelector(".feuille-corps"); f.classList.add("sur-scene");
+    if (salle) salle.viser(id);
+    const dessiner = () => {
+      if (id === "frigo") {
+        const st = stock().filter((x) => x.n > 0).sort((a, b) => ((a.date || "9") < (b.date || "9") ? -1 : 1)), au = st.filter((x) => x.lieu === "frigo"), l = (au.length ? au : st).slice(0, 5);
+        corps.innerHTML = `<button class="gros-bouton" data-ls-scan>${ICO.photo} Scanner un produit</button>
+          <div class="ls-liste">${l.length ? l.map(ligneDate).join("") : `<p class="aide">Rien pour l'instant. Scanne ce que tu as, je te dis quoi manger avec.</p>`}</div>
+          ${ligneLieu("#/stock", "Tout mon stock", st.length ? `${st.length} produit${st.length > 1 ? "s" : ""} : frigo, congélo, placard` : "Frigo, congélo, placard")}`;
+        corps.querySelector("[data-ls-scan]").onclick = () => { f.remove(); setTimeout(scannerProduit, 120); };
+        corps.querySelectorAll("[data-fiche]").forEach((b) => (b.onclick = () => { const x = stock().find((y) => y.id === b.dataset.fiche); f.remove(); if (x) setTimeout(() => feuilleProduit(x), 120); }));
+      } else if (id === "cuisiner") {
+        const nb = idees(), c = conseilDuMoment(nb), k = nb.repas.length;
+        corps.innerHTML = `${c.html}${ligneLieu("#/manger/repas", "Voir d'autres repas", k ? `${k} idée${k > 1 ? "s" : ""} avec ce que tu as` : "Rien de prêt pour l'instant")}${ligneLieu("#/recettes", "Toutes les recettes", "Même s'il te manque des produits")}`;
+        brancherVedettes(dessiner, corps); if (salle) salle.maj(etatSalle(c, resteAPrendre()));
+      } else if (id === "bar") {
+        const avec = lire("alcool", false), p = prets("apero", avec), autres = R.filter((r) => r.categorie === "cocktail" && !BOISSON_4H.test(r.id) && (!avec || r.alcool) && !exclue(r)).map((r) => ({ r, n: besoinsRecette(r, stock(), null, avec).manque.length })).sort((a, b) => a.n - b.n), l = [...new Map(p.concat(autres).map((x) => [x.r.id, x])).values()].slice(0, 4), dispo = new Set(p.map((x) => x.r.id));
+        corps.innerHTML = `<div class="segment deux" role="group" aria-label="Avec ou sans alcool"><button data-ls-alcool="0" class="${avec ? "" : "oui"}" aria-pressed="${!avec}">Sans alcool</button><button data-ls-alcool="1" class="${avec ? "oui" : ""}" aria-pressed="${avec}">Avec alcool</button></div>
+          <div class="grille-stock">${l.map(({ r }) => `<a class="carte-stock" href="#/r/${r.id}"><img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)"><strong>${esc(!avec && r.titreSans ? r.titreSans : r.titre)}</strong><small>${dispo.has(r.id) ? "Tu as tout" : "Voir la recette"}</small></a>`).join("")}</div>
+          ${ligneLieu("#/manger/apero", "Tous les verres et l'apéro", "Choisis, je mets ce qui manque dans ta liste")}
+          ${avec ? `<p class="aide">L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p>` : ""}`;
+        corps.querySelectorAll("[data-ls-alcool]").forEach((b) => (b.onclick = () => { ecrire("alcool", b.dataset.lsAlcool === "1"); dessiner(); }));
+      } else if (id === "panier") {
+        const pl = planDe(lundiCourses()), l = trierListe(pl).aAcheter.filter((x) => !pl.coches[x.cle] && x.rayon !== "bonus");
+        corps.innerHTML = l.length ? `<p class="aide">${l.length} produit${l.length > 1 ? "s" : ""} à prendre chez ${titreMag(magActuel())}. Ce que tu coches part dans ton stock.</p>
+          <a class="gros-bouton" href="#/courses/magasin">${ICO.panier} Je suis au magasin</a>
+          <ul class="ls-courses">${l.slice(0, 6).map((x) => `<li>${esc(maj(x.nom))}</li>`).join("")}${l.length > 6 ? `<li>et ${l.length - 6} de plus</li>` : ""}</ul>
+          ${ligneLieu("#/courses", "Toute ma liste", "Cocher, changer, ajouter, choisir le magasin")}` : `<p class="aide">Rien à acheter, ton panier est vide.</p>${ligneLieu("#/courses", "Ouvrir ma liste", "Ajouter un article, voir la semaine prochaine")}`;
+      } else {
+        const nb = idees(), auj = aujourdhui(), l = [];
+        const pd = nb.petitdej.length && proposer((new Date().getHours() >= 21 ? plusJours(auj, 1) : auj) + "|matin", nb.petitdej), g = nb.gouter.length && proposer(auj + "|gouter", nb.gouter);
+        l.push(ligneLieu("#/manger/petitdej", "Petit-déj", pd ? esc(pd.r.titre) : "Rien de prêt", pd ? pd.r.photo : photoDe("porridge-pomme") || photoDe(RUBRIQUES[0].photo)));
+        const deux = nb.repas.length ? deuxRepas(nb.repas) : []; prochainsRepas().forEach((m, i) => { const x = deux[i] && deux[i][1], cop = chezCopine(m[0]); l.push(ligneLieu("#/manger/repas", m[2], cop ? "C'est ta copine qui cuisine" : x ? esc(x.r.titre) : "Rien de prêt", x && !cop ? x.r.photo : photoDe(RUBRIQUES[1].photo))); });
+        l.push(ligneLieu("#/manger/gouter", "4 heures", g ? esc(g.r.titre) : "Rien de prêt", g ? g.r.photo : photoDe(RUBRIQUES[2].photo)));
+        corps.innerHTML = l.join("") + ligneLieu("#/semaine", "Ma semaine", "Tous les repas prévus");
+      }
+    };
+    dessiner(); return f;
+  }
+  function feuilleMissions() {
+    if (document.querySelector(".feuille-fond, .scan-fond")) return;
+    const m = missionDuJour(), c = conseilDuMoment(idees()), t = texteMission(m, c), d = defiSemaine(), n = lire("cuisineMissionsFaites", 0);
+    const f = feuille("Mes missions", `
+      <section class="ms-carte ${m.fait ? "faite" : ""}"><small>Aujourd'hui</small><h3>${esc(t.titre)}</h3><p>${esc(t.sous)}</p>
+        ${m.fait ? `<p class="ms-ok">Réussie ✓</p>` : t.r ? `<div class="ms-idee"><img src="${photoMini(t.r.photo)}" alt="" onerror="pasDePhoto(this)"><span>${esc(t.r.titre)}<small>${fmtDuree(t.r.duree)}</small></span></div><button class="gros-bouton" data-cuisiner="${t.r.id}">Je cuisine</button>` : t.scan ? `<button class="gros-bouton" data-ms-scan>${ICO.photo} Scanner</button>` : `<a class="gros-bouton" href="${t.lien}">${t.action}</a>`}</section>
+      <section class="ms-carte ms-defi ${d.fait ? "faite" : ""}"><small>Défi de la semaine</small><h3>${esc(titreDefi(d))}</h3>${d.fait ? `<p class="ms-ok">Réussi ✓</p>` : ideesDefi(d).map((x) => ligneLieu(`#/r/${x.r.id}`, esc(x.r.titre), x.n ? `Il manque ${x.n} produit${x.n > 1 ? "s" : ""}` : "Tu as tout", x.r.photo)).join("")}</section>
+      <p class="aide">${n ? `${n} mission${n > 1 ? "s" : ""} réussie${n > 1 ? "s" : ""} depuis le début. ` : ""}Un jour sauté, ça ne change rien.</p>`);
+    f.classList.add("missions"); brancherVedettes(() => {}, f);
+    const s = f.querySelector("[data-ms-scan]"); if (s) s.onclick = () => { f.remove(); setTimeout(scannerProduit, 120); };
   }
   // Petits sous-menus, affichés seulement s'il y a quelque chose dedans.
   const SOUS_MENUS = {
@@ -1749,7 +1921,7 @@
       ${idee ? `<a class="al-idee" href="#/r/${idee.r.id}"><img src="${photoMini(idee.r.photo)}" alt="" onerror="pasDePhoto(this)"><span><small>Pour les finir, fais</small><strong>${esc(idee.r.titre)}</strong><small>${fmtDuree(idee.r.duree)}, ${idee.manque.length ? `il te manque ${esc(nomsManque(idee.manque, 2))}` : "tu as tout"}</small></span>${ICONE_CHEVRON}</a>` : ""}`);
     f.classList.add("alerte");
     f.querySelector("[data-fermer]").textContent = "Compris";
-    const sortir = (b, c) => { sortirDuStock(b.dataset[c === "fini" ? "alFini" : "alJete"], c); b.closest(".al-ligne").remove(); if (!f.querySelector(".al-ligne")) f.remove(); accueil(); };
+    const sortir = (b, c) => { sortirDuStock(b.dataset[c === "fini" ? "alFini" : "alJete"], c); b.closest(".al-ligne").remove(); if (!f.querySelector(".al-ligne")) f.remove(); };
     f.querySelectorAll("[data-al-fini]").forEach((b) => (b.onclick = () => sortir(b, "fini")));
     f.querySelectorAll("[data-al-jete]").forEach((b) => (b.onclick = () => sortir(b, "jete")));
   }
@@ -1784,7 +1956,8 @@
       <button data-${attr}="copine" class="${t === "copine" ? "oui copine" : ""}" aria-pressed="${t === "copine"}">Chez ma copine</button>
     </div>`;
   }
-  function brancherInter(lk, attr, redessiner) {
+  function brancherInter(lk, attr, redessiner, racine) {
+    const app = racine || document.getElementById("app");
     app.querySelectorAll(`[data-${attr}]`).forEach((b) => (b.onclick = () => {
       const t = b.dataset[attr.replace(/-(\w)/g, (m, c) => c.toUpperCase())];
       if (t === typeSemaine(lk)) return;
@@ -3136,7 +3309,7 @@
     ];
   }
   /* ================= Sauvegarde ================= */
-  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents", "cuisineProduits", "cuisineToujours", "cuisineSorties"];
+  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents", "cuisineProduits", "cuisineToujours", "cuisineSorties", "cuisineJournal", "cuisineMission", "cuisineDefi", "cuisineMissionsFaites"];
   async function sauvegarder() {
     const donnees = { appli: "cuisine", version: 1, date: new Date().toISOString(), donnees: {} };
     CLES_SAUVEGARDE.forEach((k) => { const v = localStorage.getItem(k); if (v != null) donnees.donnees[k] = v; });
@@ -3281,7 +3454,7 @@
     if (h[0] === "avec" || h[0] === "frigo") {
       location.replace(h[0] === "frigo" ? "#/stock" : `#/manger/${h[1] === "petitdej" ? "petitdej" : h[1] === "dessert" ? "gouter" : "repas"}`); return;
     }
-    document.body.classList.remove("mode-etape", "mode-magasin");
+    document.body.classList.remove("mode-etape", "mode-magasin", "mode-salle"); if (salle) salle.pause();
     document.querySelectorAll(".feuille-fond").forEach((f) => f.remove());
     etapeAffichee = null; taireVoix();
     if (!(h[0] === "courses" && h[1] === "magasin")) sessionStorage.removeItem("rayonMagasin");
