@@ -175,3 +175,28 @@ body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux,
 .tm-liste.oui { background: var(--vert); border-color: var(--vert); color: var(--fond); }
 .maison-courses { margin-top: 14px; }
 .maison-courses .puce small { font-weight: 500; opacity: .8; margin-left: 5px; }
+
+/* ---------- Listes de recettes : grille de 2, comme « Avec ce que tu as » (moins de place) ---------- */
+.liste { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 8px 20px 24px; }
+.liste .carte { display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: var(--surface); color: var(--texte); }
+.liste .carte-photo { aspect-ratio: auto; height: 116px; border-radius: 0; }
+.liste .carte-photo::after { display: none; }
+.liste .pastilles { left: 8px; top: 8px; gap: 4px; }
+.liste .pastilles > span { font-size: 12.5px; padding: 3px 8px; }
+.liste .duree { left: auto; right: 6px; bottom: 6px; top: auto; font-size: 12.5px; padding: 3px 8px; border-radius: 999px; }
+.liste .carte-texte { padding: 10px 12px 12px; }
+.liste .carte-texte h2 { margin: 0; font-size: 18px; line-height: 1.15; font-weight: 750; overflow-wrap: break-word; hyphens: auto; }
+.liste .trio { margin: 6px 0 0; padding: 0; gap: 4px; font-size: 13.5px; }
+.liste .trio li { padding: 2px 8px; font-size: 13.5px; }
+.liste .trio li:not(.leg):not(.plaisir) { background: var(--fond); }
+
+/* Recherche, favoris, « des recettes avec… » : la même grille de 2 */
+.resultats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.resultats > :not(.ligne-recette) { grid-column: 1 / -1; }
+.resultats .ligne-recette { flex-direction: column; align-items: stretch; gap: 0; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: var(--surface); color: var(--texte); }
+.resultats .ligne-recette img { width: 100%; height: 116px; border-radius: 0; }
+.resultats .ligne-recette > span { padding: 10px 12px 12px; }
+.resultats .ligne-recette strong { font-size: 18px; line-height: 1.15; font-weight: 750; overflow-wrap: break-word; hyphens: auto; }
+.resultats .ligne-recette small { font-size: 14px; }
+.resultats .ligne-recette svg { display: none; }
+.resultats > .ligne-recette { contain-intrinsic-size: auto 230px; }

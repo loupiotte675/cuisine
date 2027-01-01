@@ -345,7 +345,7 @@
   const photoPetite = (p) => (p && /^img\/[^/]+\.jpg$/.test(p) ? p.replace("img/", "img/t/") : p);
   function ligneRecette(r, sous) {
     return `<a class="ligne-recette" href="#/r/${r.id}">
-      <img src="${photoPetite(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">
+      <img src="${photoMini(r.photo)}" alt="" onerror="pasDePhoto(this)" loading="lazy" decoding="async">
       <span><strong>${esc(r.titre)}</strong><small>${sous || meta(r)}</small></span>
       ${ICONE_CHEVRON}
     </a>`;
