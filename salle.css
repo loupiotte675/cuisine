@@ -239,3 +239,14 @@ body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux,
 .grille-magasin .article:not(.pris) .coche { background: var(--fond); }
 .grille-magasin .article .nom, .grille-magasin .article .qte { display: block; align-self: stretch; text-align: left; margin: 0; }
 .grille-magasin .article .qte { font-size: 16px; }
+
+/* Panier (scène Courses) : 2 par ligne, grande vraie photo */
+.pn-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pn-grille button { justify-content: flex-start; gap: 0; min-height: 0; padding: 0; overflow: visible; }
+.pn-grille .pn-photo { display: block; width: 100%; height: 110px; border-radius: 20px 20px 0 0; overflow: hidden; background: #fff; }
+.pn-grille .pn-photo img, .pn-grille .pn-photo img.vraie, .pn-grille .pn-photo img[src^="img/vrai/"] { width: 100%; height: 100%; max-width: none; margin: 0; object-fit: cover; padding: 0; border-radius: 0; box-shadow: none; mix-blend-mode: normal; }
+.pn-grille .pn-photo img[src^="img/p/"] { object-fit: contain; padding: 8px; }
+.pn-grille .pn-photo .art-lettre { font-size: 40px; }
+.pn-grille button > span:not(.pn-photo) { padding: 8px 10px 12px; font-size: 17px; }
+.pn-grille .pris .pn-photo { filter: grayscale(.7); }
+.pn-grille .pris::after { top: 6px; right: 6px; }

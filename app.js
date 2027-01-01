@@ -1980,7 +1980,7 @@
         panierVu = panierVu || lignes.filter((x) => !pl.coches[x.cle]).map((x) => x.cle); const l = lignes.filter((x) => panierVu.includes(x.cle)), reste = lignes.filter((x) => !pl.coches[x.cle]).length, pris = lignes.length - reste;
         corps.innerHTML = `${bulle(dit(PHRASES[reste ? "panier" : "panierFini"]))}
           ${lignes.length ? `<div class="pn-jauge"><img src="img/p/panier.webp" alt=""><div><strong>${pris} sur ${lignes.length} dans le panier</strong><span><i style="width:${Math.round(pris / lignes.length * 100)}%"></i></span></div></div>` : ""}
-          <div class="pn-grille">${l.slice(0, 12).map((x) => `<button data-prendre="${esc(x.cle)}" aria-pressed="${!!pl.coches[x.cle]}" class="${pl.coches[x.cle] ? "pris" : ""}">${imgProduit(x, x.rayon === "surgeles" ? "congelo" : "")}<span>${esc(maj(x.nom))}${marqueDe(x.nom) ? `<small>${esc(marqueDe(x.nom))}</small>` : ""}</span></button>`).join("")}</div>
+          <div class="pn-grille">${l.slice(0, 12).map((x) => `<button data-prendre="${esc(x.cle)}" aria-pressed="${!!pl.coches[x.cle]}" class="${pl.coches[x.cle] ? "pris" : ""}"><span class="pn-photo">${x.rayon === "surgeles" ? imgProduit(x, "congelo") : photoCourse(x)}</span><span>${esc(maj(x.nom))}${marqueDe(x.nom) ? `<small>${esc(marqueDe(x.nom))}</small>` : ""}</span></button>`).join("")}</div>
           ${reste ? `<a class="gros-bouton" href="#/courses/magasin">${ICO.panier} Je suis chez ${titreMag(magActuel())}</a>` : ""}
           ${ligneLieu("#/courses", "Toute ma liste", l.length > 12 ? "Le reste de la liste, et changer de magasin" : "Ajouter, changer, choisir le magasin")}`;
         corps.querySelectorAll("[data-prendre]").forEach((b) => (b.onclick = () => {
@@ -2336,7 +2336,7 @@
   const vueCourses = () => lire("cuisineVueCourses", "grille");
   const photoCourse = (l) => {
     if (l.rayon === "maison" || estMaison(l.nom)) { const m = photoMaison(l.nom); return m ? `<img class="vraie" src="${m}" alt="" loading="lazy">` : `<b class="art-lettre" aria-hidden="true">${esc(maj(l.nom).charAt(0))}</b>`; }
-    const f = photoFL(l.nom); return f ? `<img class="vraie" src="${esc(f)}" alt="" loading="lazy">` : imgProduit({ nom: l.nom });
+    const f = /bo[iî]te|conserve|concass|coulis|surgel|jus|sauce|soupe|compote/i.test(l.nom) ? "" : photoFL(l.nom); return f ? `<img class="vraie" src="${esc(f)}" alt="" loading="lazy">` : imgProduit({ nom: l.nom });
   };
   const choixVue = () => `<div class="vue-courses" role="group" aria-label="Affichage de la liste">${[["grille", "▦ Grille"], ["liste", "☰ Liste"]].map(([v, t]) => `<button data-vue="${v}" class="${vueCourses() === v ? "oui" : ""}" aria-pressed="${vueCourses() === v}">${t}</button>`).join("")}</div>`;
   const brancherVue = (apres) => app.querySelectorAll("[data-vue]").forEach((b) => (b.onclick = () => { ecrire("cuisineVueCourses", b.dataset.vue); apres(); }));
