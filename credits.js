@@ -1541,5 +1541,143 @@ window.CREDITS = {
   "licence": "CC BY-SA 2.0",
   "page": "https://www.flickr.com/photos/24987280@N00/481069180",
   "fichier": "Heinz"
+ },
+ "vrai-boite": {
+  "auteur": "octal",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/70594506@N00/487066471",
+  "fichier": "sealand-pantry"
+ },
+ "vrai-conserve": {
+  "auteur": "Salvation Army USA West",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/36323811@N07/8508069576",
+  "fichier": "Collection of canned food items in the pantry"
+ },
+ "vrai-bouteille": {
+  "auteur": "Michael Kappel",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/78779574@N00/6693633713",
+  "fichier": "Colorful Olive Oil Bottles"
+ },
+ "vrai-cereales": {
+  "auteur": "chrismetcalfTV",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/73207064@N00/4455909737",
+  "fichier": "Honey Nut Cheerios Bowl"
+ },
+ "vrai-chocolat": {
+  "auteur": "ginnerobot",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/78011127@N00/3400397462",
+  "fichier": "caramel chocolate bar"
+ },
+ "vrai-eau": {
+  "auteur": "Muffet",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/53133240@N00/7985698964",
+  "fichier": "water bottle"
+ },
+ "vrai-farine": {
+  "auteur": "Stewf",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/23806189@N00/14757183040",
+  "fichier": "Carolina Beauty Flour Bag pillow"
+ },
+ "vrai-fromage": {
+  "auteur": "arbyreed",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/19779889@N00/460032282",
+  "fichier": "Mouse Cheese"
+ },
+ "vrai-jambon": {
+  "auteur": "CharmaineZoe's Marvelous Melange",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/53499099@N00/40162243575",
+  "fichier": "27/03/2018: Ultra thin Ham slices, Coleslaw, Cheese, Beetroot, Cherry Tomatoes & Little Gem Lettuce with Silverskin Pickled Onions = 458"
+ },
+ "vrai-jus": {
+  "auteur": "Mervi Emilia",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/14394039@N00/5563590861",
+  "fichier": "orange juice"
+ },
+ "vrai-lait": {
+  "auteur": "markhillary",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/56087830@N00/829573216",
+  "fichier": "Milk bottles"
+ },
+ "vrai-mozzarella": {
+  "auteur": "Basenisa",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/28912426@N00/2669379279",
+  "fichier": "Mozzarella boobs"
+ },
+ "vrai-oeufs": {
+  "auteur": "Ivan Radic",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/26344495@N05/49829839696",
+  "fichier": "Eggs in an egg carton"
+ },
+ "vrai-pain": {
+  "auteur": "andyaldridge",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/78462059@N00/49867712772",
+  "fichier": "Ok, that (and the one still in the oven) should do us for a day or two! #homemade #homebaked #sourdough #audrey #raisinandwalnutbread #cob #baguette #bread"
+ },
+ "vrai-pates": {
+  "auteur": "moonlightbulb",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/24532534@N02/3841694076",
+  "fichier": "Drying pasta"
+ },
+ "vrai-poisson": {
+  "auteur": "avlxyz",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/4659786618",
+  "fichier": "Wild Barramundi and Harpuka - Happy Tuna Seafood - raw"
+ },
+ "vrai-riz": {
+  "auteur": "Rowan Peter",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/58876504@N02/6740181017",
+  "fichier": "Compose a photograph that includes a 'finished product' and at least one of its 'raw materials'. Cooked rice & Uncooked rice"
+ },
+ "vrai-sauce": {
+  "auteur": "*_*",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/22539273@N00/33114472551",
+  "fichier": "Ketchup bottle @ Bistro Burger @ Montparnasse @ Paris"
+ },
+ "vrai-saumon": {
+  "auteur": "James Bowe",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/29848680@N08/3411600439",
+  "fichier": "Salmon Fillet"
+ },
+ "vrai-soupe": {
+  "auteur": "Le living and co.",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/89292944@N05/8182668947",
+  "fichier": "Pumpkin soup bowl"
+ },
+ "vrai-surgele": {
+  "auteur": "Mitch.K",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/54946289@N02/5568234511",
+  "fichier": "Mongolian Frozen Vegetable"
+ },
+ "vrai-viande": {
+  "auteur": "avlxyz",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/10559879@N00/4702604301",
+  "fichier": "Round Steak - Little Creek Cattle Company"
+ },
+ "vrai-yaourt": {
+  "auteur": "Leo Reynolds",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/49968232@N00/5474554",
+  "fichier": "Yogurt pot"
  }
 };

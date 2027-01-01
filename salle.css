@@ -200,3 +200,8 @@ body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux,
 .resultats .ligne-recette small { font-size: 14px; }
 .resultats .ligne-recette svg { display: none; }
 .resultats > .ligne-recette { contain-intrinsic-size: auto 230px; }
+
+/* Vraies photos à la place des dessins (img/vrai) */
+.p2-objet.photo { inset: 0; background-size: cover; }
+.fiche-produit .fp-tete img.fp-objet.photo { object-fit: cover; padding: 0; background: #fff; }
+.fg-objet img[src^="img/vrai/"], .pn-grille img[src^="img/vrai/"] { object-fit: cover; padding: 0; width: 76px; height: 76px; border-radius: 14px; background: #fff; box-shadow: 0 2px 5px rgba(30, 40, 60, .25); }
