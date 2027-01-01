@@ -79,7 +79,7 @@
   }
   const salutation = () => { const h = new Date().getHours(); return h >= 5 && h < 18 ? "Bonjour" : "Bonsoir"; };
 
-  /* ================= Recettes : catégories, filtres ================= */
+  /* ================= Recettes : catégories ================= */
   const TYPES = { petitdej: "Petit-déj", entree: "Entrée", plat: "Plat", dessert: "Dessert", gouter: "Goûter", cocktail: "Cocktail", bebe: "Bébé" };
   const NOTES = { petitdej: "Petit-déjeuner", entree: "Entrée", dessert: "Dessert", gouter: "Goûter", cocktail: "Cocktail", bebe: "Bébé", plat: "Plat plaisir" };
   const COLLECTIONS = [
@@ -94,12 +94,6 @@
     { id: "flemme", titre: "J'ai la flemme", photo: "omelette-champignons", test: (r) => !!r.flemme },
   ];
   const COLL = Object.fromEntries(COLLECTIONS.map((c) => [c.id, c]));
-  const FILTRES = [
-    { id: "rapide", titre: "Rapide", test: (r) => r.duree <= 20 },
-    { id: "vege", titre: "Végé", test: (r) => !!r.vege },
-    { id: "pour4", titre: "Pour 4", test: (r) => (r.pour || 1) >= 4 },
-    { id: "leger", titre: "Léger", test: (r) => !!r.leger },
-  ];
   const FETES = [
     { id: "noel", titre: "Noël", emoji: "🎄", debut: "11-20", fin: "12-25" },
     { id: "nouvelan", titre: "Nouvel An", emoji: "🥂", debut: "12-26", fin: "01-02" },
@@ -120,14 +114,10 @@
   const principaux = (r) => r.ingredients.filter((i) => i.produit && !TOUJOURS_LA.includes(i.produit) && (SAISON.legumes[i.produit] || SAISON.fruits[i.produit]));
   const deSaison = (r) => principaux(r).some((i) => estDeSaison(i.produit));
   const ingSaison = (i) => i.produit && !TOUJOURS_LA.includes(i.produit) && estDeSaison(i.produit);
-  const etiquettes = (r) => FILTRES.filter((f) => f.test(r)).map((f) => f.titre).concat(r.alcool ? ["Avec ou sans alcool"] : []);
   const texteRecette = (r) => norm(r.titre + " " + (r.titreSans || "") + " " + r.ingredients.map((i) => i.nom + " " + (i.achat || "")).join(" "));
   // Si la miniature manque, on prend la grande photo ; sinon on cache l'image.
   window.pasDePhoto = (img) => { if (/\/img\/[mt]\//.test(img.src)) { img.src = img.src.replace(/\/img\/[mt]\//, "/img/"); return; } const p = img.parentNode; if (p) p.classList.add("sans-photo"); img.remove(); };
   const photoDe = (id) => { const r = parId(id); return r ? r.photo : ""; };
-
-  const filtresActifs = () => lireS("filtres", []);
-  const appliquerFiltres = (liste) => { const fs = filtresActifs(); return liste.filter((r) => FILTRES.every((f) => !fs.includes(f.id) || f.test(r))); };
 
   /* ================= Préférences, favoris, avis ================= */
   const favoris = () => lire("favoris", []);
@@ -310,11 +300,8 @@
       return t;
     }
     if (r.flemme) t.push("Flemme");
-    if (r.duree <= 20) t.push("Rapide");
-    if (r.vege && r.categorie !== "cocktail") t.push("Végé");
     if (r.plaisir) t.push("Plaisir");
     if (r.alcool) t.push("Avec ou sans alcool");
-    if (r.leger) t.push("Léger");
     return t.slice(0, 2);
   }
   function carteHTML(r) {
@@ -328,7 +315,7 @@
         </div>
         <div class="carte-texte">
           <h2>${esc(r.titre)}</h2>
-          ${et.length ? `<ul class="trio">${et.map((e) => `<li class="${e === "Végé" ? "leg" : e === "Flemme" ? "flemme" : e === "Plaisir" ? "plaisir" : ""}">${esc(e)}</li>`).join("")}</ul>` : ""}
+          ${et.length ? `<ul class="trio">${et.map((e) => `<li class="${e === "Flemme" ? "flemme" : e === "Plaisir" ? "plaisir" : ""}">${esc(e)}</li>`).join("")}</ul>` : ""}
         </div>
       </a>`;
   }
@@ -350,22 +337,7 @@
       ${ICONE_CHEVRON}
     </a>`;
   }
-  function barreFiltres() {
-    const fs = filtresActifs();
-    return `<div class="filtres" aria-label="Filtres">
-      ${FILTRES.map((f) => `<button class="puce ${fs.includes(f.id) ? "oui" : ""}" data-filtre="${f.id}" aria-pressed="${fs.includes(f.id)}">${fs.includes(f.id) ? "✓ " : ""}${f.titre}</button>`).join("")}
-    </div>`;
-  }
-  function brancherFiltres(redessiner) {
-    app.querySelectorAll("[data-filtre]").forEach((b) => (b.onclick = () => {
-      const fs = filtresActifs(), id = b.dataset.filtre;
-      ecrireS("filtres", fs.includes(id) ? fs.filter((x) => x !== id) : fs.concat(id));
-      const barre = document.querySelector(".filtres");
-      const y = Math.min(scrollY, barre ? barre.offsetTop : 0);
-      redessiner(); scrollTo(0, y);
-    }));
-  }
-  const vide = (t) => `<p class="vide" style="margin:0 20px">${t || "Aucune recette avec ces filtres. Enlève-en un pour voir plus d'idées."}</p>`;
+  const vide = (t) => `<p class="vide" style="margin:0 20px">${t || "Aucune recette ici pour l'instant."}</p>`;
   const entete = (titre, sous, retour) => `
     <header class="entete">
       ${retour ? `<a class="bouton-rond" href="${retour}" aria-label="Retour">${ICONE_RETOUR}</a>` : ""}
@@ -471,7 +443,7 @@
   }
   function categorie(c) {
     const toutes = R.filter(c.test);
-    const liste = c.id === "bebe" ? toutes : appliquerFiltres(toutes);
+    const liste = toutes;
     let corps, intro = "";
     if (c.id === "fetes") {
       const f0 = feteEnCours(), proche = feteProchaine();
@@ -479,7 +451,7 @@
       const ordre = FETES.slice().sort((a, b) => joursAvantFete(a) - joursAvantFete(b));
       corps = ordre.map((f) => {
         const duMenu = (MENUS_FETES[f.id] || { recettes: [] }).recettes;
-        const l = appliquerFiltres(R.filter((r) => r.fete === f.id || duMenu.includes(r.id))).sort((a, b) => (duMenu.indexOf(a.id) + 1 || 99) - (duMenu.indexOf(b.id) + 1 || 99));
+        const l = R.filter((r) => r.fete === f.id || duMenu.includes(r.id)).sort((a, b) => (duMenu.indexOf(a.id) + 1 || 99) - (duMenu.indexOf(b.id) + 1 || 99));
         if (!l.length) return "";
         const j = joursAvantFete(f);
         const quand = f0 && f.id === f0.id ? "C'est bientôt !" : j < 400 ? (j <= 31 ? `dans ${j} jours` : "") : "";
@@ -505,7 +477,7 @@
         intro = `<div class="bloc-sem"><div class="segment deux" role="group" aria-label="Avec ou sans alcool">
           <button data-alcool="0" class="${avec ? "" : "oui"}" aria-pressed="${!avec}">🧃 Sans alcool<br><small>enfants OK</small></button>
           <button data-alcool="1" class="${avec ? "oui" : ""}" aria-pressed="${avec}">🍸 Avec alcool<br><small>adultes</small></button></div></div>
-          <p class="intro-coll">${avec ? "Pour les adultes. Chaque recette existe aussi sans alcool." : "Des vrais cocktails sans alcool, sympas pour les enfants aussi. « Léger » = peu sucré."}</p>`;
+          <p class="intro-coll">${avec ? "Pour les adultes. Chaque recette existe aussi sans alcool." : "Des vrais cocktails sans alcool, sympas pour les enfants aussi."}</p>`;
         const l = avec ? liste.filter((r) => r.alcool) : liste;
         corps = l.length ? `<section class="liste">${l.map((r) => carteHTML(Object.assign(Object.create(r), { titre: !avec && r.titreSans ? r.titreSans : r.titre, vueCocktail: avec ? "avec" : "sans" }))).join("")}</section>` : vide();
       } else
@@ -514,10 +486,8 @@
     app.innerHTML = `
       ${entete(c.titre, "", "#/recettes")}
       ${intro}
-      ${c.id === "bebe" ? "" : barreFiltres()}
       ${corps}
       ${c.id === "cocktail" ? '<p class="credits">L\'abus d\'alcool est dangereux pour la santé, à consommer avec modération. Pas d\'alcool pour les enfants ni pendant la grossesse.</p>' : ""}`;
-    brancherFiltres(() => categorie(c));
     app.querySelectorAll("[data-alcool]").forEach((b) => (b.onclick = () => { ecrire("alcool", b.dataset.alcool === "1"); garderPosition(() => categorie(c)); }));
     app.querySelectorAll("[data-menu-courses]").forEach((b) => (b.onclick = () => {
       const m = MENUS_FETES[b.dataset.menuCourses], lk = lundiCourses(), p = planDe(lk); if (!p) return;
@@ -554,7 +524,6 @@
     function resultats() {
       const mots = norm(etat.q).split(/\s+/).filter(Boolean);
       let l = R.filter((r) => (etat.coll ? COLL[etat.coll].test(r) : r.categorie !== "bebe"));
-      l = appliquerFiltres(l);
       if (mots.length) {
         l = l.filter((r) => { const t = texteRecette(r); return mots.every((m) => t.includes(m)); });
         l.sort((a, b) => mots.every((m) => norm(b.titre).includes(m)) - mots.every((m) => norm(a.titre).includes(m)));
@@ -565,7 +534,7 @@
       const l = resultats();
       document.getElementById("resultats").innerHTML = `
         <p class="compte">${l.length} recette${l.length > 1 ? "s" : ""}</p>
-        ${l.length ? l.map((r) => ligneRecette(r)).join("") : vide("Rien trouvé. Essaie un autre mot, ou enlève un filtre.")}`;
+        ${l.length ? l.map((r) => ligneRecette(r)).join("") : vide("Rien trouvé. Essaie un autre mot.")}`;
     }
     app.innerHTML = `
       ${entete("Rechercher", "", lireS("rechercheDe", "#/recettes"))}
@@ -573,7 +542,6 @@
       <div class="filtres colls">
         ${COLLECTIONS.map((c) => `<button class="puce ${etat.coll === c.id ? "oui" : ""}" data-coll="${c.id}">${etat.coll === c.id ? "✓ " : ""}${c.titre}</button>`).join("")}
       </div>
-      ${barreFiltres().replace('class="filtres"', 'class="filtres sans-colle"')}
       <section id="resultats" class="resultats"></section>`;
     const q = document.getElementById("q");
     q.oninput = () => { etat.q = q.value; ecrireS("recherche", etat); dessinerResultats(); };
@@ -581,7 +549,6 @@
     app.querySelectorAll("[data-coll]").forEach((b) => (b.onclick = () => {
       etat.coll = etat.coll === b.dataset.coll ? "" : b.dataset.coll; ecrireS("recherche", etat); garderPosition(recherche);
     }));
-    brancherFiltres(recherche);
     dessinerResultats();
     if (!etat.q && !etat.coll) setTimeout(() => q.focus(), 50);
   }
