@@ -1542,12 +1542,6 @@ window.CREDITS = {
   "page": "https://www.flickr.com/photos/24987280@N00/481069180",
   "fichier": "Heinz"
  },
- "vrai-boite": {
-  "auteur": "octal",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/70594506@N00/487066471",
-  "fichier": "sealand-pantry"
- },
  "vrai-conserve": {
   "auteur": "Salvation Army USA West",
   "licence": "CC BY 2.0",
@@ -1590,12 +1584,6 @@ window.CREDITS = {
   "page": "https://www.flickr.com/photos/19779889@N00/460032282",
   "fichier": "Mouse Cheese"
  },
- "vrai-jambon": {
-  "auteur": "CharmaineZoe's Marvelous Melange",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/53499099@N00/40162243575",
-  "fichier": "27/03/2018: Ultra thin Ham slices, Coleslaw, Cheese, Beetroot, Cherry Tomatoes & Little Gem Lettuce with Silverskin Pickled Onions = 458"
- },
  "vrai-jus": {
   "auteur": "Mervi Emilia",
   "licence": "CC BY 2.0",
@@ -1632,12 +1620,6 @@ window.CREDITS = {
   "page": "https://www.flickr.com/photos/21071788@N00/3280505804",
   "fichier": "Penne Pasta With Smoked Salmon"
  },
- "vrai-poisson": {
-  "auteur": "avlxyz",
-  "licence": "CC BY-SA 2.0",
-  "page": "https://www.flickr.com/photos/10559879@N00/4659786618",
-  "fichier": "Wild Barramundi and Harpuka - Happy Tuna Seafood - raw"
- },
  "vrai-riz": {
   "auteur": "Rowan Peter",
   "licence": "CC BY-SA 2.0",
@@ -1673,11 +1655,5 @@ window.CREDITS = {
   "licence": "CC BY-SA 2.0",
   "page": "https://www.flickr.com/photos/10559879@N00/4702604301",
   "fichier": "Round Steak - Little Creek Cattle Company"
- },
- "vrai-yaourt": {
-  "auteur": "Leo Reynolds",
-  "licence": "CC BY-NC-SA 2.0",
-  "page": "https://www.flickr.com/photos/49968232@N00/5474554",
-  "fichier": "Yogurt pot"
  }
 };

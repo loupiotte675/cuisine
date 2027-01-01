@@ -1,7 +1,7 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v46";
+const VERSION = "cuisine-v47";
 const PHOTOS = "cuisine-photos-2"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
@@ -56,7 +56,7 @@ const PHOTOS_FL = ["abricots", "ail", "asperges", "aubergine", "avocat", "banane
 const PHOTOS_MAISON = ["img/maison/dentifrice.jpg", "img/maison/deodorant.jpg", "img/maison/eponges.jpg", "img/maison/gel-douche.jpg", "img/maison/lessive.jpg", "img/maison/liquide-vaisselle.jpg", "img/maison/mouchoirs.jpg", "img/maison/papier-toilette.jpg", "img/maison/pastilles-lave-vaisselle.jpg", "img/maison/piles.jpg", "img/maison/produit-menager.jpg", "img/maison/sacs-poubelle.jpg", "img/maison/shampoing.jpg", "img/maison/sopalin.jpg", "img/marques/heinz-ketchup.jpg", "img/marques/heinz-mayo.jpg"];
 
 // Les vraies photos des produits (à la place des dessins).
-const PHOTOS_VRAIES = ["img/vrai/aubergine.jpg", "img/vrai/banane.jpg", "img/vrai/betterave.jpg", "img/vrai/boite.jpg", "img/vrai/bouteille.jpg", "img/vrai/brocoli.jpg", "img/vrai/carotte.jpg", "img/vrai/cereales.jpg", "img/vrai/chocolat.jpg", "img/vrai/chou.jpg", "img/vrai/choufleur.jpg", "img/vrai/citron.jpg", "img/vrai/clementine.jpg", "img/vrai/conserve.jpg", "img/vrai/courge.jpg", "img/vrai/courgette.jpg", "img/vrai/eau.jpg", "img/vrai/farine.jpg", "img/vrai/fraise.jpg", "img/vrai/fromage.jpg", "img/vrai/jambon.jpg", "img/vrai/jus.jpg", "img/vrai/kiwi.jpg", "img/vrai/lait.jpg", "img/vrai/mozzarella.jpg", "img/vrai/oeufs.jpg", "img/vrai/oignon.jpg", "img/vrai/orange.jpg", "img/vrai/pain.jpg", "img/vrai/patate.jpg", "img/vrai/pates.jpg", "img/vrai/poire.jpg", "img/vrai/poireau.jpg", "img/vrai/poisson.jpg", "img/vrai/poivron.jpg", "img/vrai/pomme.jpg", "img/vrai/raisin.jpg", "img/vrai/riz.jpg", "img/vrai/salade.jpg", "img/vrai/sauce.jpg", "img/vrai/saumon.jpg", "img/vrai/soupe.jpg", "img/vrai/surgele.jpg", "img/vrai/tomate.jpg", "img/vrai/viande.jpg", "img/vrai/yaourt.jpg"];
+const PHOTOS_VRAIES = ["img/vrai/bouteille.jpg", "img/vrai/cereales.jpg", "img/vrai/chocolat.jpg", "img/vrai/conserve.jpg", "img/vrai/eau.jpg", "img/vrai/farine.jpg", "img/vrai/fromage.jpg", "img/vrai/jus.jpg", "img/vrai/lait.jpg", "img/vrai/mozzarella.jpg", "img/vrai/oeufs.jpg", "img/vrai/pain.jpg", "img/vrai/pates.jpg", "img/vrai/riz.jpg", "img/vrai/sauce.jpg", "img/vrai/saumon.jpg", "img/vrai/soupe.jpg", "img/vrai/surgele.jpg", "img/vrai/viande.jpg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" }))))
