@@ -1627,10 +1627,10 @@ window.CREDITS = {
   "fichier": "Ok, that (and the one still in the oven) should do us for a day or two! #homemade #homebaked #sourdough #audrey #raisinandwalnutbread #cob #baguette #bread"
  },
  "vrai-pates": {
-  "auteur": "moonlightbulb",
-  "licence": "CC BY 2.0",
-  "page": "https://www.flickr.com/photos/24532534@N02/3841694076",
-  "fichier": "Drying pasta"
+  "auteur": "chuckwaters83",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/21071788@N00/3280505804",
+  "fichier": "Penne Pasta With Smoked Salmon"
  },
  "vrai-poisson": {
   "auteur": "avlxyz",

@@ -205,3 +205,37 @@ body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux,
 .p2-objet.photo { inset: 0; background-size: cover; }
 .fiche-produit .fp-tete img.fp-objet.photo { object-fit: cover; padding: 0; background: #fff; }
 .fg-objet img[src^="img/vrai/"], .pn-grille img[src^="img/vrai/"] { object-fit: cover; padding: 0; width: 76px; height: 76px; border-radius: 14px; background: #fff; box-shadow: 0 2px 5px rgba(30, 40, 60, .25); }
+
+/* ---------- Courses : grille ou liste (bouton ▦ / ☰) ---------- */
+.vue-courses { display: flex; gap: 6px; justify-content: flex-end; margin: 4px 0 10px; }
+.vue-courses button { min-height: 44px; padding: 6px 14px; border: 2px solid var(--ligne); border-radius: 999px; background: var(--surface); color: var(--texte); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+.vue-courses button.oui { background: var(--texte); border-color: var(--texte); color: var(--fond); }
+.art-photo { display: none; }
+.art-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art-lettre { display: grid; place-items: center; width: 100%; height: 100%; background: var(--beurre); color: var(--texte); font-size: 30px; font-weight: 800; }
+/* En liste : une petite vignette */
+.liste-courses:not(.grille-courses) .art-photo, .article .art-photo { display: block; flex: none; width: 46px; height: 46px; border-radius: 12px; overflow: hidden; background: #fff; }
+/* En grille : 2 tuiles par ligne */
+.grille-courses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 6px 0 10px; }
+.grille-courses > .article-ligne { display: block; border: 0; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 3px rgba(60, 30, 10, .12); contain-intrinsic-size: auto 180px; }
+.grille-courses .case { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 0; padding: 0; border: 0; }
+.grille-courses .art-photo { display: block; width: 100%; height: 96px; background: #fff; }
+.grille-courses .case .coche { position: absolute; left: 8px; top: 8px; width: 32px; height: 32px; background: var(--fond); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.grille-courses .case .texte { padding: 8px 10px 10px; font-size: 17px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.grille-courses .case .texte small { display: block; font-weight: 500; }
+.grille-courses .art-options { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 250, 240, .92); color: #33190a; }
+.grille-courses .coche-ok { opacity: .6; }
+.grille-courses .case.fait .art-photo { filter: grayscale(1); }
+/* Mode magasin en grille */
+.grille-magasin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grille-magasin .article-m { margin: 0; display: flex; flex-direction: column; }
+.grille-magasin .article { position: relative; flex: 1; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; text-align: left; }
+.grille-magasin .article .art-photo { width: 100%; height: 100px; border-radius: 0; }
+.grille-magasin .article .coche { position: absolute; left: 8px; top: 8px; }
+.grille-magasin .article .nom { padding: 8px 10px 0; font-size: 18px; overflow-wrap: anywhere; }
+.grille-magasin .article .qte { padding: 2px 10px 10px; }
+.grille-magasin .article.pris .art-photo { filter: grayscale(1); }
+.grille-magasin .pas-ici { margin-top: 6px; }
+.grille-magasin .article:not(.pris) .coche { background: var(--fond); }
+.grille-magasin .article .nom, .grille-magasin .article .qte { display: block; align-self: stretch; text-align: left; margin: 0; }
+.grille-magasin .article .qte { font-size: 16px; }

@@ -2332,6 +2332,15 @@
 
   /* ================= Courses ================= */
   const BONUS_IDEES = ["chocolat noir", "glace", "chips", "bonbons", "une pâtisserie", "biscuits", "fromage", "une bière", "une bonne bouteille"];
+  // Courses : en grille (photos, 2 par ligne) ou en liste, au choix.
+  const vueCourses = () => lire("cuisineVueCourses", "grille");
+  const photoCourse = (l) => {
+    if (l.rayon === "maison" || estMaison(l.nom)) { const m = photoMaison(l.nom); return m ? `<img class="vraie" src="${m}" alt="" loading="lazy">` : `<b class="art-lettre" aria-hidden="true">${esc(maj(l.nom).charAt(0))}</b>`; }
+    const f = photoFL(l.nom); return f ? `<img class="vraie" src="${esc(f)}" alt="" loading="lazy">` : imgProduit({ nom: l.nom });
+  };
+  const choixVue = () => `<div class="vue-courses" role="group" aria-label="Affichage de la liste">${[["grille", "▦ Grille"], ["liste", "☰ Liste"]].map(([v, t]) => `<button data-vue="${v}" class="${vueCourses() === v ? "oui" : ""}" aria-pressed="${vueCourses() === v}">${t}</button>`).join("")}</div>`;
+  const brancherVue = (apres) => app.querySelectorAll("[data-vue]").forEach((b) => (b.onclick = () => { ecrire("cuisineVueCourses", b.dataset.vue); apres(); }));
+
   function courses() {
     if (!reglages()) { location.replace("#/reglages"); return; }
     const quand = lireS("semaineCourses", new Date().getDay() === (jourChange() + 6) % 7 ? "prochaine" : "cette");
@@ -2342,6 +2351,7 @@
     const ligneHTML = (l) => `
       <li class="article-ligne ${coches[l.cle] ? "coche-ok" : ""}" data-ligne="${esc(l.cle)}">
         <label class="case ${coches[l.cle] ? "fait" : ""}">
+          <span class="art-photo" aria-hidden="true">${photoCourse(l)}</span>
           <input type="checkbox" data-cle="${esc(l.cle)}" ${coches[l.cle] ? "checked" : ""}>
           <span class="coche" aria-hidden="true"></span>
           <span class="texte">${esc(maj(l.nom))}${marqueDe(l.nom) ? ` <b class="ma-marque">${esc(marqueDe(l.nom))}</b>` : ""}${qteLigne(l) ? `<small class="qte-sous">${qteLigne(l)}</small>` : ""}${!coches[l.cle] && absentIci(l, ici) ? `<small class="au-lieu">pas trouvé chez ${titreMag(ici)} la dernière fois</small>` : ""}</span>
@@ -2356,13 +2366,14 @@
         ${pl.v ? "" : `<button class="gros-bouton secondaire" id="liste-courte">Raccourcir ma liste</button>`}
         ${aAcheter.length - faits ? `<div class="en-magasin"><p>Je fais mes courses chez</p><div class="choix-mag" role="group" aria-label="Magasin">${MAGASINS.map((m) => `<button data-mag="${m.id}" class="mag-${m.id} ${ici === m.id ? "oui" : ""}" aria-pressed="${ici === m.id}">${m.titre}</button>`).join("")}</div>
           <a class="gros-bouton" href="#/courses/magasin">C'est parti, un rayon à la fois</a></div>` : ""}
+        ${aAcheter.length ? choixVue() : ""}
         ${ordreRayons(ici).map((ry) => {
           const l = aAcheter.filter((x) => x.rayon === ry.id).sort((a, b) => !!coches[a.cle] - !!coches[b.cle] || a.nom.localeCompare(b.nom));
           if (!l.length) return "";
           const ok = l.filter((x) => coches[x.cle]).length, fini = ok === l.length, manu = lireS("rayonsOuverts", {})[ry.id];
           return `<details class="rayon-bloc ${fini ? "fini" : ""}" data-rayon="${ry.id}"${(manu != null ? manu : !fini) ? " open" : ""}>
             <summary><span class="rayon">${ry.titre}</span><span class="compte-rayon">${fini ? "Fini" : `${ok}/${l.length}`}</span></summary>
-            <ul class="liste-courses">${l.map(ligneHTML).join("")}</ul></details>`;
+            <ul class="liste-courses${vueCourses() === "grille" ? " grille-courses" : ""}">${l.map(ligneHTML).join("")}</ul></details>`;
         }).join("")}
         <form class="ajout-manuel" id="ajout"><input id="nouvel" placeholder="Ajouter un article…" autocomplete="off" enterkeyhint="done" aria-label="Ajouter un article"><button class="gros-bouton" aria-label="Ajouter">+</button></form>
         <button class="gros-bouton secondaire bouton-scan" id="scanner-courses">${ICO.photo} Scanner un produit</button>
@@ -2383,6 +2394,7 @@
       </section>`;
     const maj2 = (f) => { const p = plans()[lk]; f(p); sauverPlan(lk, p); };
     app.querySelectorAll("[data-sem]").forEach((b) => (b.onclick = () => { ecrireS("semaineCourses", b.dataset.sem); courses(); }));
+    brancherVue(() => garderPosition(courses));
     app.querySelectorAll("[data-mag]").forEach((b) => (b.onclick = () => { const m = mags(); m.actuel = b.dataset.mag; sauverMags(m); garderPosition(courses); }));
     app.querySelectorAll("[data-subst]").forEach((b) => (b.onclick = () => { const [cle, nom, qte] = b.dataset.subst.split("|"); maj2((p) => { p.subst = p.subst || {}; p.subst[cle] = { nom, qte }; }); toast(`${maj(nom)} : dans ta liste ✓`); garderPosition(courses); }));
     app.querySelectorAll("[data-annuler-subst]").forEach((b) => (b.onclick = () => { maj2((p) => { delete p.subst[b.dataset.annulerSubst]; }); garderPosition(courses); }));
@@ -2507,17 +2519,19 @@
           <h1>${ry.titre}</h1>
           <p class="gps-reste">${resteRayon ? `${resteRayon} article${resteRayon > 1 ? "s" : ""} à prendre ici` : "✓ Rayon fini"}</p>
         </div>
+        ${choixVue()}<div class="${vueCourses() === "grille" ? "grille-magasin" : ""}">
         ${items.map((x) => `<div class="article-m">
-          <button class="article ${coches[x.cle] ? "pris" : ""}" data-cle="${esc(x.cle)}" aria-pressed="${!!coches[x.cle]}"><span class="coche" aria-hidden="true"></span>
+          <button class="article ${coches[x.cle] ? "pris" : ""}" data-cle="${esc(x.cle)}" aria-pressed="${!!coches[x.cle]}"><span class="art-photo" aria-hidden="true">${photoCourse(x)}</span><span class="coche" aria-hidden="true"></span>
             <span class="nom">${esc(maj(x.nom))}${marqueDe(x.nom) ? ` <b class="ma-marque">${esc(marqueDe(x.nom))}</b>` : ""}${x.saison ? ' <span class="badge-saison">de saison</span>' : ""}</span>
             ${qteLigne(x) ? `<span class="qte">${qteLigne(x)}</span>` : ""}</button>
-          ${coches[x.cle] ? "" : `<button class="pas-ici" data-pasici="${esc(x.nom)}">Pas trouvé ici</button>`}</div>`).join("")}
+          ${coches[x.cle] ? "" : `<button class="pas-ici" data-pasici="${esc(x.nom)}">Pas trouvé ici</button>`}</div>`).join("")}</div>
         <div class="gps-bas">
           ${idx > 0 ? `<button class="gros-bouton secondaire" data-aller="${idx - 1}" aria-label="Rayon précédent">${ICONE_RETOUR}</button>` : "<span></span>"}
           <button class="gros-bouton ${resteRayon ? "secondaire" : ""}" data-aller="${idx + 1}">${suivant ? `${resteRayon ? "Passer" : "Suivant"} : ${suivant.titre}` : "Fin des courses"} →</button>
         </div>`}
       </section>`;
     app.querySelectorAll("[data-aller]").forEach((b) => (b.onclick = () => { ecrireS("rayonMagasin", Number(b.dataset.aller)); magasin(); scrollTo(0, 0); }));
+    brancherVue(() => garderPosition(magasin));
     app.querySelectorAll("[data-pasici]").forEach((b) => (b.onclick = () => {
       basculerAbsent(b.dataset.pasici, ici); toast(`Noté : pas trouvé chez ${titreMag(ici)}. Il reste dans ta liste.`, 3000);
       const reste = trierListe(plans()[lk]).aAcheter.filter((l) => l.rayon === ry.id && !plans()[lk].coches[l.cle]).length;
@@ -3552,7 +3566,7 @@
     ];
   }
   /* ================= Sauvegarde ================= */
-  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents", "cuisineProduits", "cuisineToujours", "cuisineSorties", "cuisineJournal", "cuisineMission", "cuisineDefi", "cuisineMissionsFaites", "cuisineMarques", "cuisineMaison", "cuisinePhotosMarques"];
+  const CLES_SAUVEGARDE = ["cuisineVueCourses", "reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents", "cuisineProduits", "cuisineToujours", "cuisineSorties", "cuisineJournal", "cuisineMission", "cuisineDefi", "cuisineMissionsFaites", "cuisineMarques", "cuisineMaison", "cuisinePhotosMarques"];
   async function sauvegarder() {
     const donnees = { appli: "cuisine", version: 1, date: new Date().toISOString(), donnees: {} };
     CLES_SAUVEGARDE.forEach((k) => { const v = localStorage.getItem(k); if (v != null) donnees.donnees[k] = v; });

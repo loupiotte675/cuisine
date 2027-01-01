@@ -72,3 +72,5 @@ Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, ic
 - Aliments évités, repas écartés
 - Ordre des rayons de chaque magasin
 - Thème clair / sombre, photos hors ligne, sauvegarde et restauration, crédits photos
+
+- **Courses en grille** : la liste de courses et le mode magasin s'affichent en tuiles avec photo, 2 par ligne. Bouton « ▦ Grille / ☰ Liste » pour changer (retenu).
