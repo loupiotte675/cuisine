@@ -9,7 +9,7 @@ Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, ic
 - « Je mange quoi ? » (`contenuMoment`) : Matin, Repas, 4 heures ou Apéro, ouvert sur le moment de la journée. Dedans : le plat conseillé, ce que tu as d'autre, la fête du moment (`blocFete`), ce que tu peux apporter chez ta copine (`blocCopine`), et, à part, les recettes à un seul achat avec le bouton pour l'ajouter. Jamais vide
 - Les intérieurs (`ouvrirLieu`, fin de `salle.css`) : chaque lieu a son décor en couleur, même en thème sombre. Frigo, congélo, placard et bar en étagères ; panier où l'on touche ce qu'on prend ; assiettes sur la nappe ; plat dans la poêle. Une phrase du jour par lieu (`PHRASES`)
 - Objets en 3D détourés dans `img/p` (`imageProduit`, `imageVerre`), refaits par `outils/vignettes.py`
-- Mes marques (`marques`, clé `cuisineMarques`, Réglages) : Panzani pour les pâtes, Heinz pour les sauces au départ ; affichées dans les courses. Photo réelle si le produit est scanné (`photoVraie`), sinon objet 3D
+- Mes marques (`marques`, clé `cuisineMarques`, Réglages) : Panzani pour les pâtes, Heinz pour les sauces au départ ; affichées dans les courses. Vraie photo (`photoVraie`) : le produit scanné, sinon une photo rangée dans l'appli (`img/marques`, Heinz), sinon cherchée sur Open Food Facts quand il y a du réseau et gardée (`chercherPhotoMarque`, clé `cuisinePhotosMarques`), sinon objet 3D
 - Thème clair par défaut ; Sombre ou Comme le téléphone dans Réglages
 - Toujours visibles : « Je mange quoi ? », Scanner, chez moi / chez ma copine, loupe, menu « Tout le reste » (`#/plus`)
 - La scène montre l'état réel (`etatSalle`) : produits du frigo, panier selon ce qui reste à acheter et la saison, photo du plat sur la table, ardoise, jour ou nuit
@@ -41,6 +41,11 @@ Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, ic
 - Recettes : au plus 2 ingrédients manquants (`recettesDuStock`) ; sel, huile, épices jamais suivis (rayon placard)
 - Anciennes données : complétées à la lecture (`completerProduit`), réécrites une fois (drapeau `stockV2`)
 - Fin de recette : « Qu'est-ce qui est fini ? » en un écran
+
+## Le coin maison (écran Stock, carte « Le coin maison »)
+- Papier toilette, sopalin, lessive… rangés à part, jamais dans les recettes ni les alertes (`MAISON`, `feuilleMaison`, clé `cuisineMaison`, photos `img/maison`)
+- + et − ; à zéro, l'article part dans les courses ; « À racheter » l'ajoute tout de suite
+- Courses : rayon « Maison (pas à manger) », bloc « Pour la maison » (un appui ajoute), un article tapé comme « liquide vaisselle » y va tout seul (`estMaison`) ; coché, il revient dans le coin maison
 
 ## Courses
 - Liste courte : `BUDGET` produits différents par semaine (app.js), herbes et déco dans « À vérifier chez toi »

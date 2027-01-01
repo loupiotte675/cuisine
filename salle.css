@@ -153,3 +153,25 @@ body:has(.feuille-fond.sur-scene) :is(.salle-tete, .salle-mission, .salle-lieux,
 .pn-grille span small { display: block; margin-top: 3px; font-size: 14px; color: #a63c00; } .ma-marque { display: inline-block; padding: 1px 9px; border-radius: 9px; background: #ffcb47; color: #2a1306; font-size: .8em; font-weight: 750; vertical-align: 1px; }
 .marque-ajout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .marque-ajout .champ-bonus { min-width: 0; width: 100%; } .marque-ajout button { grid-column: 1 / -1; }
 .marque-ajout input { min-height: 56px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--surface); color: var(--texte); font: inherit; font-size: 18px; } .marque-ajout input::placeholder { color: var(--texte-doux); opacity: 1; }
+
+/* ---------- Le coin maison (papier toilette, sopalin…) ---------- */
+.carte-maison { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 10px 14px 10px 10px; min-height: 72px; border: 0; border-radius: 18px; background: var(--surface); color: var(--texte); font: inherit; text-align: left; cursor: pointer; }
+.cm-photos { display: flex; flex: none; }
+.cm-photos img { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; border: 2px solid var(--surface); }
+.cm-photos img + img { margin-left: -14px; }
+.cm-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cm-txt strong { font-size: 18px; } .cm-txt small { font-size: 14px; color: var(--texte-doux); }
+.cm-fl { font-size: 28px; font-weight: 700; color: var(--texte-doux); }
+.grille-maison { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.tuile-maison { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 0 10px; border-radius: 18px; overflow: hidden; background: var(--surface); text-align: center; }
+.tuile-maison.vide .tm-photo { opacity: .55; }
+.tm-photo { width: 100%; aspect-ratio: 16 / 10; background: #fff; display: grid; place-items: center; }
+.tm-photo img { width: 100%; height: 100%; object-fit: cover; }
+.tm-photo i { font-style: normal; font-weight: 800; font-size: 34px; color: #2a1306; }
+.tuile-maison strong { font-size: 16px; line-height: 1.15; padding: 0 6px; }
+.tuile-maison .pr-qte button { width: 46px; height: 46px; background: var(--fond); color: var(--texte); }
+.tuile-maison .pr-qte span { min-width: 28px; font-size: 19px; font-weight: 800; }
+.tm-liste { min-height: 44px; width: calc(100% - 16px); border-radius: 12px; border: 2px solid var(--texte); background: transparent; color: var(--texte); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.tm-liste.oui { background: var(--vert); border-color: var(--vert); color: var(--fond); }
+.maison-courses { margin-top: 14px; }
+.maison-courses .puce small { font-weight: 500; opacity: .8; margin-left: 5px; }

@@ -1445,5 +1445,101 @@ window.CREDITS = {
   "licence": "CC BY-NC-SA 2.0",
   "page": "https://www.flickr.com/photos/40279823@N00/11501616533",
   "fichier": "What makes you fart more? Parsnips??"
+ },
+ "maison-papier-toilette": {
+  "auteur": "cobalt123",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/66606673@N00/4419482542",
+  "fichier": "Elegant Toilet Paper Roll"
+ },
+ "maison-sopalin": {
+  "auteur": "Forsaken Fotos",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/55229469@N07/27835918414",
+  "fichier": "Mini paper towel rolls? I feel cheated !"
+ },
+ "maison-mouchoirs": {
+  "auteur": "Brian Reid Furniture",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/26224615@N03/4106331345",
+  "fichier": "Brian Reid - Parquetry Tissue Box 1330"
+ },
+ "maison-liquide-vaisselle": {
+  "auteur": "MattysFlicks",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/68397968@N07/8523139605",
+  "fichier": "Battle of the brands!"
+ },
+ "maison-pastilles-lave-vaisselle": {
+  "auteur": "Ilja",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/41403643@N00/14703718",
+  "fichier": "Dishwasher tablet v4.1"
+ },
+ "maison-lessive": {
+  "auteur": "JeepersMedia",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/39160147@N03/15098068672",
+  "fichier": "Cheer Laundry Detergent"
+ },
+ "maison-eponges": {
+  "auteur": "Horia Varlan",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/10361931@N06/4273918578",
+  "fichier": "Plain blue and pink polyurethane kitchen sponges"
+ },
+ "maison-sacs-poubelle": {
+  "auteur": "KOMUnews",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/12801018@N00/8001687128",
+  "fichier": "Trash Bins"
+ },
+ "maison-produit-menager": {
+  "auteur": "Diego3336",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/31018257@N00/6195644129",
+  "fichier": "Dry Season"
+ },
+ "maison-gel-douche": {
+  "auteur": "Joe Shlabotnik",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/40646519@N00/52346630731",
+  "fichier": "The Inn At Death Valley Shampoo, Conditioner, and Body Wash"
+ },
+ "maison-shampoing": {
+  "auteur": "jazlynaguilar17",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/186771913@N05/49884112208",
+  "fichier": "Shampoo Bottles"
+ },
+ "maison-dentifrice": {
+  "auteur": "Jens Rost",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/56380734@N05/33203492312",
+  "fichier": "Squeezed out toothpaste tube and brush."
+ },
+ "maison-deodorant": {
+  "auteur": "jovike",
+  "licence": "CC BY-NC 2.0",
+  "page": "https://www.flickr.com/photos/49503078599@N01/206540684",
+  "fichier": "they've stopped making it!"
+ },
+ "maison-piles": {
+  "auteur": "DanR",
+  "licence": "CC BY-NC-SA 2.0",
+  "page": "https://www.flickr.com/photos/24638567@N00/4382226809",
+  "fichier": "BTY-brand fake NiMH AA batteries"
+ },
+ "marques-heinz-ketchup": {
+  "auteur": "Leonid Mamchenkov",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/37165469@N00/218374286",
+  "fichier": "Heinz ketchup - 57 varieties"
+ },
+ "marques-heinz-mayo": {
+  "auteur": "LoopZilla",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/24987280@N00/481069180",
+  "fichier": "Heinz"
  }
 };

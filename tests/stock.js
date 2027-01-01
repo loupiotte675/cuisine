@@ -22,6 +22,8 @@ const SIMU = () => {
     if (code === '3017620422003') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name_fr: 'Pâte à tartiner noisettes', brands: 'Marque', image_front_small_url: 'https://images.openfoodfacts.org/x.jpg', categories_tags: ['en:spreads'] } }) });
     if (code === '3250390000013') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name_fr: 'Yaourt nature', categories_tags: ['en:dairies', 'en:yogurts'] } }) });
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 0 }) }); });
+  // Recherche de la photo d'une marque (Panzani) sur Open Food Facts.
+  await ctx.route(/openfoodfacts\.org\/cgi\/search/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ products: [{ brands: 'Barilla', image_front_small_url: 'https://images.openfoodfacts.org/barilla.jpg' }, { brands: 'Panzani', product_name: 'Spaghetti', image_front_small_url: 'https://images.openfoodfacts.org/panzani.jpg' }] }) }));
   await ctx.route(/images\.openfoodfacts\.org/, (r) => r.fulfill({ path: __dirname + '/../img/fl/pommes.jpg' }));
   await ctx.addInitScript(SIMU);
   const p = await ctx.newPage();
@@ -129,6 +131,42 @@ const SIMU = () => {
   verif(await p.$('.alerte .al-idee, .alerte [href^="#/r/"]') !== null, 'un plat qui les utilise est proposé');
   await p.click('.alerte [data-fermer]'); await p.goto('about:blank'); await p.goto(URL); await p.waitForTimeout(900);
   verif(await p.$('.alerte') === null, 'pas une deuxième fois le même jour');
+
+  console.log('\n== Coin maison (papier toilette, sopalin…)');
+  await p.evaluate(() => { localStorage.removeItem('cuisineMaison'); });
+  await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
+  verif(await p.$('.carte-maison') !== null, 'stock : la carte « Le coin maison » est visible');
+  await p.click('.carte-maison'); await p.waitForTimeout(250);
+  verif(await p.$$eval('.tuile-maison', (t) => t.length) >= 15 && await p.$('.tuile-maison img[src="img/maison/papier-toilette.jpg"]') !== null, 'coin maison : papier toilette, sopalin… avec photos');
+  await p.click('[data-m-plus="Papier toilette"]'); await p.click('[data-m-plus="Papier toilette"]'); await p.waitForTimeout(100);
+  const pq = () => p.evaluate(() => (JSON.parse(localStorage.getItem('cuisineMaison') || '{}')['papier toilette'] || {}).n);
+  verif(await pq() === 2, '+ compte le papier toilette (2)');
+  verif(!(await stock()).some((x) => /papier/i.test(x.nom)), 'il ne va pas dans le stock à manger');
+  const ajoutsTxt = () => p.evaluate(() => JSON.stringify(Object.values(JSON.parse(localStorage.getItem('plans') || '{}')).map((v) => v.ajouts || [])));
+  await p.click('[data-m-moins="Papier toilette"]'); await p.click('[data-m-moins="Papier toilette"]'); await p.waitForTimeout(150);
+  verif(/Papier toilette","rayon":"maison"/.test(await ajoutsTxt()), 'à zéro : ajouté aux courses, rayon Maison');
+  await p.click('[data-m-liste="Sopalin"]'); await p.waitForTimeout(100);
+  verif(/Sopalin","rayon":"maison"/.test(await ajoutsTxt()), '« À racheter » : sopalin sur la liste');
+  await p.fill('#m-nom', 'Litière'); await p.click('#m-ajout button'); await p.waitForTimeout(100);
+  verif(await p.$('[data-m-plus="Litière"]') !== null, 'on peut ajouter autre chose (litière)');
+  await p.click('.feuille [data-fermer]'); await p.waitForTimeout(200);
+  await p.goto(URL + '#/courses'); await p.waitForTimeout(500);
+  verif(/Maison \(pas à manger\)/.test(await p.innerText('#app')), 'courses : rayon « Maison »');
+  await p.evaluate(() => { const d = document.querySelector('.maison-courses'); d.open = true; });
+  await p.click('[data-m-courses="Lessive"]'); await p.waitForTimeout(300);
+  verif(/Lessive","rayon":"maison"/.test(await ajoutsTxt()), 'courses : un appui ajoute la lessive');
+  await p.fill('#nouvel', 'liquide vaisselle'); await p.press('#nouvel', 'Enter'); await p.waitForTimeout(300);
+  verif(/liquide vaisselle","rayon":"maison"/.test(await ajoutsTxt()), 'courses : « liquide vaisselle » tapé à la main va au rayon Maison');
+  await p.evaluate(() => document.querySelectorAll('details.rayon-bloc').forEach((d) => (d.open = true)));
+  await p.click('.rayon-bloc[data-rayon="maison"] input[data-cle="ajout|Lessive"]', { force: true }); await p.waitForTimeout(200);
+  verif(await p.evaluate(() => (JSON.parse(localStorage.getItem('cuisineMaison'))['lessive'] || {}).n) === 1 && !(await stock()).some((x) => /lessive/i.test(x.nom)), 'lessive cochée aux courses → dans le coin maison, pas dans le frigo');
+
+  console.log('\n== Vraies photos de marque');
+  await p.evaluate(() => { localStorage.setItem('stock', JSON.stringify([{ id: 'k1', nom: 'Ketchup', n: 1, date: '', lieu: 'placard' }, { id: 'k2', nom: 'Spaghetti', n: 1, date: '', lieu: 'placard' }])); localStorage.removeItem('cuisinePhotosMarques'); sessionStorage.removeItem('photosMarquesEssayees'); });
+  await p.goto(URL + '#/stock'); await p.reload(); await p.waitForTimeout(1200);
+  verif(await p.$('[data-modifier="k1"] img[src="img/marques/heinz-ketchup.jpg"]') !== null, 'ketchup → vraie photo Heinz (rangée dans l\'appli)');
+  verif(await p.$('[data-modifier="k2"] img[src*="panzani.jpg"]') !== null, 'spaghetti → photo Panzani trouvée sur Open Food Facts');
+  verif(/panzani\.jpg/.test(await p.evaluate(() => localStorage.getItem('cuisinePhotosMarques'))), 'la photo Panzani est retenue pour le hors ligne');
 
   console.log('\n== Lecteur de secours (sans BarcodeDetector)');
   const p2 = await ctx.newPage(); await p2.addInitScript(() => { delete window.BarcodeDetector; });

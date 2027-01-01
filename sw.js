@@ -1,7 +1,7 @@
 // Hors ligne : le code et les icônes sont mis en cache à l'installation ;
 // les photos au fur et à mesure qu'on les regarde (ou toutes d'un coup depuis l'écran Conseil).
 // Change VERSION à chaque mise à jour de l'appli pour que le téléphone la récupère.
-const VERSION = "cuisine-v41";
+const VERSION = "cuisine-v42";
 const PHOTOS = "cuisine-photos-2"; // cache séparé, gardé d'une version à l'autre
 const FICHIERS = [
   "./",
@@ -52,9 +52,12 @@ const OBJETS = "aubergine banane betterave beurre boite bouteille brocoli carott
 // Photos des fruits et légumes (grille d'ajout) : gardées dès l'installation, pour marcher hors ligne.
 const PHOTOS_FL = ["abricots", "ail", "asperges", "aubergine", "avocat", "bananes", "betteraves", "brocoli", "carottes", "celeri", "cerises", "champignons", "chou-fleur", "chou", "citrons", "clementines", "concombre", "courge", "courgettes", "endives", "epinards", "fenouil", "figues", "fraises", "framboises", "haricots-verts", "kiwis", "melon", "navets", "oignons", "oranges", "patate-douce", "peches", "poireaux", "poires", "poivrons", "pommes-de-terre", "pommes", "prunes", "radis", "raisin", "salade", "tomates"].map((n) => `img/fl/${n}.jpg`);
 
+// Le coin maison et les photos de marques rangées dans l'appli.
+const PHOTOS_MAISON = ["img/maison/dentifrice.jpg", "img/maison/deodorant.jpg", "img/maison/eponges.jpg", "img/maison/gel-douche.jpg", "img/maison/lessive.jpg", "img/maison/liquide-vaisselle.jpg", "img/maison/mouchoirs.jpg", "img/maison/papier-toilette.jpg", "img/maison/pastilles-lave-vaisselle.jpg", "img/maison/piles.jpg", "img/maison/produit-menager.jpg", "img/maison/sacs-poubelle.jpg", "img/maison/shampoing.jpg", "img/maison/sopalin.jpg", "img/marques/heinz-ketchup.jpg", "img/marques/heinz-mayo.jpg"];
+
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" }))))
-    .then(() => caches.open(PHOTOS)).then((c) => Promise.all(PHOTOS_FL.concat(OBJETS).map((f) => c.match(f).then((r) => r || c.add(f)).catch(() => {}))))
+    .then(() => caches.open(PHOTOS)).then((c) => Promise.all(PHOTOS_FL.concat(OBJETS, PHOTOS_MAISON).map((f) => c.match(f).then((r) => r || c.add(f)).catch(() => {}))))
     .then(() => self.skipWaiting()));
 });
 

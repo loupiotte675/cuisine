@@ -1384,6 +1384,7 @@
   const RAYONS = [
     { id: "legumes", titre: "Fruits et légumes", emoji: "🥕" }, { id: "epicerie", titre: "Épicerie", emoji: "🥫" }, { id: "frais", titre: "Frais", emoji: "🧀" },
     { id: "bonus", titre: "Mon petit plaisir", emoji: "🎁" }, { id: "divers", titre: "Ajoutés par toi", emoji: "✏️" }, { id: "surgeles", titre: "Surgelés", emoji: "❄️" },
+    { id: "maison", titre: "Maison (pas à manger)", emoji: "🧻" },
     { id: "placard", titre: "À vérifier chez toi", emoji: "🏠" },
   ];
   const RAYON = Object.fromEntries(RAYONS.map((r) => [r.id, r]));
@@ -1425,7 +1426,7 @@
       const d = parId(plan.coupDeMain.dessert); if (d) ajouter(d, 1, false, { dessert: true });
     }
     (plan.extras || []).forEach((x) => { const r = parId(x.id); if (r) ajouter(r, x.portions / (r.pour || 1), x.alcool, { extra: x.id }); });
-    (plan.ajouts || []).forEach((a) => { const cle = "ajout|" + a.nom; if (!Object.values(lignes).some((l) => norm(l.nom) === norm(a.nom))) lignes[cle] = { cle, nom: a.nom, q: 0, u: "", rayon: a.rayon || "divers", saison: estDeSaison(a.nom.replace(/s$/, "")), ajout: true, sources: [] }; });
+    (plan.ajouts || []).forEach((a) => { const cle = "ajout|" + a.nom; if (!Object.values(lignes).some((l) => norm(l.nom) === norm(a.nom))) lignes[cle] = { cle, nom: a.nom, q: 0, u: "", rayon: (!a.rayon || a.rayon === "divers") && estMaison(a.nom) ? "maison" : a.rayon || "divers", saison: estDeSaison(a.nom.replace(/s$/, "")), ajout: true, sources: [] }; });
     (plan.bonus || []).forEach((b, k) => { if (b) lignes["bonus|" + k] = { cle: "bonus|" + k, nom: b, q: 0, u: "", rayon: "bonus", bonus: k, sources: [] }; });
     // Même produit compté en pièces et en grammes : on regroupe en grammes.
     const POIDS = { carottes: 100, "pommes de terre": 150, oignons: 100, oignon: 100, courgettes: 200, courgette: 200, tomates: 120, poireaux: 200, poireau: 200, poivrons: 150, pommes: 150, poires: 150, bananes: 120 };
@@ -1897,13 +1898,36 @@
     const m = marques().find((x) => { const k = norm(x.mot), f = FAMILLES_MARQUE[/^pates?$/.test(k) ? "pates" : /^sauces?$/.test(k) ? "sauces" : ""]; return f ? f(n) : mots(x.mot).length && mots(x.mot).every((w) => mots(nom).includes(w)); });
     return m ? m.marque : "";
   }
-  // La photo d'un produit : la sienne, sinon celle d'un produit de ma marque déjà scanné, sinon l'objet en 3D.
+  // La photo d'un produit : la sienne ; sinon celle d'un produit de ma marque déjà scanné ; sinon la photo rangée dans l'appli
+  // (Heinz) ; sinon celle trouvée sur Open Food Facts (gardée pour le hors ligne) ; sinon l'objet en 3D.
+  const SOUS_FAMILLES = [["ketchup", /ketchup/], ["mayonnaise", /mayo/], ["barbecue", /barbecue|bbq/], ["spaghetti", /spaghett/], ["coquillettes", /coquillette/], ["penne", /penne/], ["fusilli", /fusilli|torsade|\btorti\b/], ["tagliatelles", /tagliatelle/], ["farfalle", /farfalle|papillon/], ["macaroni", /macaroni/], ["lasagnes", /lasagne/]];
+  const clePhotoMarque = (nom) => { const mq = marqueDe(nom); if (!mq) return ""; const n = norm(nom), sf = SOUS_FAMILLES.find(([, re]) => re.test(n)); return `${norm(mq)}|${sf ? sf[0] : n.replace(/[^a-z ]/g, "").trim().split(" ")[0] || "produit"}`; };
+  const PHOTOS_MARQUES = { "heinz|ketchup": "img/marques/heinz-ketchup.jpg", "heinz|mayonnaise": "img/marques/heinz-mayo.jpg", "heinz|sauce": "img/marques/heinz-ketchup.jpg", "heinz|sauces": "img/marques/heinz-ketchup.jpg" };
+  const photosMarquesTrouvees = () => lire("cuisinePhotosMarques", {});
+  const recherchesMarque = new Set();
+  async function chercherPhotoMarque(k, marque, nom) {
+    if (recherchesMarque.has(k) || !navigator.onLine) return; recherchesMarque.add(k);
+    const essais = lireS("photosMarquesEssayees", {}); if (essais[k]) return; essais[k] = 1; ecrireS("photosMarquesEssayees", essais);
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000), mot = k.split("|")[1];
+      const rep = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(marque + " " + mot)}&search_simple=1&action=process&json=1&page_size=12&fields=brands,product_name,image_front_small_url`, { signal: ctl.signal });
+      clearTimeout(t); const j = await rep.json();
+      const p = (j.products || []).find((x) => x.image_front_small_url && norm(x.brands || "").includes(norm(marque)));
+      if (!p) return;
+      const l = photosMarquesTrouvees(); l[k] = p.image_front_small_url; ecrire("cuisinePhotosMarques", l);
+      // Les images déjà à l'écran changent tout de suite (et la photo passe dans le cache hors ligne).
+      document.querySelectorAll(`img[data-pm="${CSS.escape(k)}"]`).forEach((im) => { im.onerror = () => { im.remove(); }; im.src = p.image_front_small_url; im.hidden = false; im.classList.add("vraie"); });
+    } catch (e) { void nom; }
+  }
   function photoVraie(x) {
     if (x.photo && !x.photo.startsWith("img/")) return x.photo;
     const mq = marqueDe(x.nom); if (!mq) return "";
-    const v = Object.values(memoireProduits()).find((p) => p && p.photo && norm(p.marque).includes(norm(mq)) && marqueDe(p.nom) === mq); return v ? v.photo : "";
+    const v = Object.values(memoireProduits()).find((p) => p && p.photo && norm(p.marque).includes(norm(mq)) && marqueDe(p.nom) === mq); if (v) return v.photo;
+    const k = clePhotoMarque(x.nom), trouvee = photosMarquesTrouvees()[k]; if (trouvee) return trouvee;
+    if (PHOTOS_MARQUES[k]) return PHOTOS_MARQUES[k];
+    chercherPhotoMarque(k, mq, x.nom); return "";
   }
-  const imgProduit = (x, lieu) => { const v = photoVraie(x), o = imageProduit(x.nom, lieu); return v ? `<img class="vraie" src="${esc(v)}" alt="" onerror="this.onerror=null;this.className='';this.src='${o}'">` : `<img src="${o}" alt="">`; };
+  const imgProduit = (x, lieu) => { const v = photoVraie(x), o = imageProduit(x.nom, lieu), k = v ? "" : clePhotoMarque(x.nom); return v ? `<img class="vraie" src="${esc(v)}" alt="" onerror="this.onerror=null;this.className='';this.src='${o}'">` : `<img src="${o}" alt=""${k ? ` data-pm="${esc(k)}"` : ""}>`; };
   /* La voix de la cuisine : une phrase par lieu, qui change chaque jour et selon ce qu'il y a dedans. */
   const dit = (l) => l[((Math.floor(depuisCle(aujourdhui()) / 864e5) % l.length) + l.length) % l.length];
   const bulle = (t) => `<p class="li-bulle">${t}</p>`;
@@ -2340,6 +2364,7 @@
         }).join("")}
         <form class="ajout-manuel" id="ajout"><input id="nouvel" placeholder="Ajouter un article…" autocomplete="off" enterkeyhint="done" aria-label="Ajouter un article"><button class="gros-bouton" aria-label="Ajouter">+</button></form>
         <button class="gros-bouton secondaire bouton-scan" id="scanner-courses">${ICO.photo} Scanner un produit</button>
+        ${blocMaisonCourses(pl)}
       </section>
       <section class="bloc replis">
       ${placard.length ? `<details class="placard"><summary>À vérifier chez toi (${placard.length})</summary><p class="aide">Sel, huile, épices, herbes. Prends seulement ce qui manque.</p><ul class="liste-courses">${placard.map(ligneHTML).join("")}</ul></details>` : ""}
@@ -2418,9 +2443,10 @@
       toast(`${maj(b.dataset.idee)} : dans ta liste ✓`); garderPosition(courses);
     }));
     app.querySelectorAll("[data-extra]").forEach((b) => (b.onclick = () => { maj2((p) => { p.extras = p.extras.filter((x) => x.id !== b.dataset.extra); }); toast("Retiré de tes courses"); garderPosition(courses); }));
+    brancherMaisonCourses(() => garderPosition(courses));
     document.getElementById("ajout").onsubmit = (e) => {
       e.preventDefault(); const v = document.getElementById("nouvel").value.trim(); if (!v) return;
-      maj2((p) => { p.ajouts = (p.ajouts || []).concat({ nom: v, rayon: "divers" }); }); garderPosition(courses);
+      maj2((p) => { p.ajouts = (p.ajouts || []).concat({ nom: v, rayon: estMaison(v) ? "maison" : "divers" }); }); garderPosition(courses);
       document.getElementById("nouvel").focus();
     };
   }
@@ -2530,8 +2556,8 @@
   ];
   const rareLidl = (l) => LIDL_RARES.find(([re]) => re.test(norm(l.nom)));
   const ORDRES = {
-    lidl: ["legumes", "frais", "epicerie", "bonus", "divers", "surgeles"],
-    leclerc: ["legumes", "epicerie", "frais", "bonus", "divers", "surgeles"],
+    lidl: ["legumes", "frais", "epicerie", "bonus", "divers", "surgeles", "maison"],
+    leclerc: ["legumes", "epicerie", "frais", "bonus", "divers", "surgeles", "maison"],
   };
   const mags = () => Object.assign({ actuel: "leclerc", ordre: {}, absents: { lidl: [], leclerc: [] } }, lire("magasins", {}));
   const sauverMags = (m) => ecrire("magasins", m);
@@ -3128,8 +3154,9 @@
   function ajouterAuxCourses(x) {
     const lk = lundiCourses(), p = planDe(lk); if (!p) return false;
     const nom = x.nom.replace(/\s*\(.*?\)/g, "").trim();
-    if ((p.ajouts || []).some((a) => cleProduit(a.nom) === cleProduit(nom))) return true;
-    p.ajouts = (p.ajouts || []).concat({ nom, rayon: estFL(nom) ? "legumes" : RAYON_DU_LIEU[x.lieu] || "divers" });
+    const deja = (p.ajouts || []).find((a) => cleProduit(a.nom) === cleProduit(nom));
+    if (deja) { const c = "ajout|" + deja.nom; if (p.coches && p.coches[c]) { delete p.coches[c]; if (p.ranges) delete p.ranges[c]; sauverPlan(lk, p); } return true; } // déjà acheté cette semaine : il revient sur la liste
+    p.ajouts = (p.ajouts || []).concat({ nom, rayon: estMaison(nom) ? "maison" : estFL(nom) ? "legumes" : RAYON_DU_LIEU[x.lieu] || "divers" });
     sauverPlan(lk, p); return true;
   }
   // Sortir un produit du stock : « fini » (mangé), « jete » (à la poubelle) ou « supprime » (erreur de saisie).
@@ -3292,13 +3319,76 @@
   const nomStock = ([n, , nom]) => nom || n;
   // Produits du stock qui correspondent à un bouton d'ajout (« beurre de cacahuète » n'est pas du beurre).
   const dansStock = (it, st) => st.filter((x) => x.n > 0 && it[1].test(norm(x.nom)) && composeDe(x.nom) === composeDe(nomStock(it)));
+  /* ---------- Le coin maison : papier toilette, sopalin, lessive… Pas à manger, jamais dans les recettes ni les alertes.
+     Rangé à part (clé cuisineMaison : nom → { nom, n }), et dans les courses au rayon « Maison ». ---------- */
+  const MAISON = ["papier toilette", "sopalin", "mouchoirs", "liquide vaisselle", "pastilles lave-vaisselle", "lessive", "éponges", "sacs poubelle", "produit ménager", "papier alu", "film alimentaire", "gel douche", "shampoing", "dentifrice", "déodorant", "coton", "piles"];
+  const RE_MAISON = /papier toilette|\bpq\b|sopalin|essuie[- ]tout|mouchoir|liquide vaisselle|lave[- ]vaisselle|pastilles?|lessive|adoucissant|eponge|sacs? (poubelle|congelation)|menager|javel|nettoyant|desinfectant|papier (alu|cuisson)|aluminium|film (alimentaire|etirable)|gel douche|savon|shampo|dentifrice|brosse a dents|deodorant|\bcoton|rasoir|hygienique|lingettes?|\bcouches\b|\bpiles?\b|ampoule|allumettes|bougies?|litiere|wc\b/;
+  const estMaison = (nom) => RE_MAISON.test(norm(nom || ""));
+  const idMaison = (nom) => norm(nom).replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+  const PHOTOS_MAISON = ["dentifrice", "deodorant", "eponges", "gel-douche", "lessive", "liquide-vaisselle", "mouchoirs", "papier-toilette", "pastilles-lave-vaisselle", "piles", "produit-menager", "sacs-poubelle", "shampoing", "sopalin"];
+  const photoMaison = (nom) => { const i = idMaison(nom); return PHOTOS_MAISON.includes(i) ? `img/maison/${i}.jpg` : ""; };
+  const maison = () => lire("cuisineMaison", {});
+  // + ou − dans le coin maison. À zéro, l'article part dans les courses (sauf si on décoche justement aux courses).
+  function changerMaison(nom, d, depuisCourses) {
+    const m = maison(), k = cleProduit(nom), x = m[k] || { nom: maj(nom.replace(/\s*\(.*?\)/g, "").trim()), n: 0 };
+    x.n = Math.max(0, x.n + d); m[k] = x; ecrire("cuisineMaison", m);
+    if (x.n === 0 && d < 0 && !depuisCourses && ajouterAuxCourses({ nom: x.nom, lieu: "" })) toast(`Plus de ${x.nom.toLowerCase()} : ajouté aux courses`, 2200);
+    return x.n;
+  }
+  // Sur ma liste = ajouté aux courses de la semaine et pas encore coché.
+  const surLaListe = (nom, pl) => { const p = pl || planDe(lundiCourses()); if (!p) return false; const a = (p.ajouts || []).find((x) => cleProduit(x.nom) === cleProduit(nom)); return !!a && !(p.coches || {})["ajout|" + a.nom]; };
+  function retirerDesCourses(nom) { const lk = lundiCourses(), p = planDe(lk); if (!p) return; p.ajouts = (p.ajouts || []).filter((a) => cleProduit(a.nom) !== cleProduit(nom)); sauverPlan(lk, p); }
+  const articlesMaison = () => { const m = maison(), l = MAISON.map((n) => m[cleProduit(n)] || { nom: maj(n), n: 0 }); Object.entries(m).forEach(([k, x]) => { if (!MAISON.some((n) => cleProduit(n) === k)) l.push(x); }); return l; };
+  function carteMaison() {
+    const l = articlesMaison(), p = planDe(lundiCourses()), aRacheter = l.filter((x) => surLaListe(x.nom, p)).length, chez = l.filter((x) => x.n > 0).length;
+    return `<button class="carte-maison" data-maison><span class="cm-photos" aria-hidden="true"><img src="img/maison/papier-toilette.jpg" alt=""><img src="img/maison/sopalin.jpg" alt=""></span>
+      <span class="cm-txt"><strong>Le coin maison</strong><small>${chez ? `${chez} produit${chez > 1 ? "s" : ""} rangé${chez > 1 ? "s" : ""}` : "Papier toilette, sopalin, lessive…"}${aRacheter ? ` · ${aRacheter} sur ma liste` : ""}</small></span><span class="cm-fl" aria-hidden="true">›</span></button>`;
+  }
+  function feuilleMaison(apres) {
+    const f = feuille("Le coin maison", `<div class="feuille-maison"></div>`);
+    f.classList.add("plein");
+    const zone = f.querySelector(".feuille-maison");
+    const dessiner = () => {
+      const p = planDe(lundiCourses());
+      zone.innerHTML = `<p class="aide">Pas à manger. Touche + et − pour ce que tu as. À zéro, je l'ajoute à ta liste de courses.</p>
+        <div class="grille-maison">${articlesMaison().map((x) => { const ph = photoMaison(x.nom), liste = surLaListe(x.nom, p); return `<div class="tuile-maison ${x.n ? "" : "vide"}">
+          <span class="tm-photo">${ph ? `<img src="${ph}" alt="" loading="lazy">` : `<i aria-hidden="true">${esc(x.nom.slice(0, 1).toUpperCase())}</i>`}</span>
+          <strong>${esc(x.nom)}</strong>
+          <div class="pr-qte"><button data-m-moins="${esc(x.nom)}" aria-label="Un ${esc(x.nom.toLowerCase())} de moins">−</button><span>${x.n}</span><button data-m-plus="${esc(x.nom)}" aria-label="Un ${esc(x.nom.toLowerCase())} de plus">+</button></div>
+          <button class="tm-liste ${liste ? "oui" : ""}" data-m-liste="${esc(x.nom)}" aria-pressed="${liste}">${liste ? "✓ Sur ma liste" : "+ À racheter"}</button></div>`; }).join("")}</div>
+        <form class="ajout-manuel" id="m-ajout" style="margin-top:14px"><input id="m-nom" placeholder="Autre chose (ex. : litière)" autocomplete="off" aria-label="Autre produit de la maison"><button class="gros-bouton" aria-label="Ajouter">+</button></form>`;
+      zone.querySelectorAll("[data-m-plus]").forEach((b) => (b.onclick = () => { changerMaison(b.dataset.mPlus, 1); if (navigator.vibrate) navigator.vibrate(15); dessiner(); }));
+      zone.querySelectorAll("[data-m-moins]").forEach((b) => (b.onclick = () => { changerMaison(b.dataset.mMoins, -1); dessiner(); }));
+      zone.querySelectorAll("[data-m-liste]").forEach((b) => (b.onclick = () => {
+        const n = b.dataset.mListe;
+        if (surLaListe(n)) { retirerDesCourses(n); toast(`${n} : retiré des courses`, 1400); } else { ajouterAuxCourses({ nom: n, lieu: "" }); toast(`${n} : sur ta liste de courses`, 1400); }
+        dessiner();
+      }));
+      zone.querySelector("#m-ajout").onsubmit = (e) => { e.preventDefault(); const v = zone.querySelector("#m-nom").value.trim(); if (!v) return; const m = maison(); if (!m[cleProduit(v)]) { m[cleProduit(v)] = { nom: maj(v), n: 1 }; ecrire("cuisineMaison", m); } dessiner(); };
+    };
+    dessiner();
+    f.querySelector("[data-fermer]").textContent = "Terminé";
+    f.addEventListener("click", (ev) => { if (ev.target.closest("[data-fermer]") && apres) apres(); });
+  }
+  // Dans les courses : un appui ajoute papier toilette & co au rayon « Maison ».
+  function blocMaisonCourses(pl) {
+    const l = articlesMaison(), dans = l.filter((x) => surLaListe(x.nom, pl)).length;
+    return `<details class="placard maison-courses"${lireS("maisonOuvert", false) ? " open" : ""}><summary>Pour la maison : papier toilette, sopalin…${dans ? ` (${dans})` : ""}</summary>
+      <p class="aide">Un appui l'ajoute à ta liste, un deuxième l'enlève.</p>
+      <div class="puces">${l.map((x) => { const d = surLaListe(x.nom, pl); return `<button class="puce ${d ? "oui" : ""}" data-m-courses="${esc(x.nom)}" aria-pressed="${d}">${d ? "✓ " : ""}${esc(x.nom)}${x.n ? ` <small>(${x.n} chez toi)</small>` : ""}</button>`; }).join("")}</div></details>`;
+  }
+  function brancherMaisonCourses(redessiner) {
+    const d = app.querySelector(".maison-courses"); if (!d) return;
+    d.addEventListener("toggle", () => ecrireS("maisonOuvert", d.open));
+    d.querySelectorAll("[data-m-courses]").forEach((b) => (b.onclick = () => { const n = b.dataset.mCourses; if (surLaListe(n)) retirerDesCourses(n); else ajouterAuxCourses({ nom: n, lieu: "" }); ecrireS("maisonOuvert", true); redessiner(); }));
+  }
   // L'écran Stock : le gros bouton Scanner, la recherche, les filtres, et tous les produits tout de suite.
   const triStock = (a, b) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : a.nom.localeCompare(b.nom);
   function ligneProduit(x) {
     const et = etiquetteDate(x), img = x.photo || photoFL(x.nom) || photoVraie(x);
     return `<div class="produit2 et-${et.cls}">
       <button class="p2-ouvrir" data-modifier="${x.id}">
-        <span class="p2-photo l-${x.lieu}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}<b class="p2-objet" style="background-image:url(${imageProduit(x.nom, x.lieu)})"></b></span>
+        <span class="p2-photo l-${x.lieu}">${img ? `<img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : clePhotoMarque(x.nom) ? `<img data-pm="${esc(clePhotoMarque(x.nom))}" alt="" hidden>` : ""}<b class="p2-objet" style="background-image:url(${imageProduit(x.nom, x.lieu)})"></b></span>
         <span class="p2-txt"><strong>${esc(maj(x.nom))}</strong>${x.aCompleter ? `<em class="p2-acompleter">À compléter</em>` : ""}
           <span class="p2-date ${et.cls}">${esc(et.txt)}</span><small>${LIEU_NOM[x.lieu]}${x.date ? " · " + (x.estimee ? "estimée" : x.typeDate === "dlc" ? "DLC" : "DDM") : ""}</small></span></button>
       <div class="pr-qte"><button data-moins="${x.id}" aria-label="Un ${esc(x.nom)} de moins">−</button><span aria-label="Quantité">${x.n}</span><button data-plus="${x.id}" aria-label="Un ${esc(x.nom)} de plus">+</button></div>
@@ -3320,6 +3410,7 @@
       <section class="bloc stock-haut">
         <button class="gros-bouton gros-scan" data-scan>${ICO.photo} Scanner un produit</button>
         <div class="sd-deux"><button class="gros-bouton secondaire" data-fl>Fruits et légumes</button><button class="gros-bouton secondaire" data-main>Sans code-barres</button></div>
+        ${carteMaison()}
         ${st.length ? `<label class="stock-recherche">${ICONE_LOUPE}<input type="search" id="stock-q" value="${esc(q)}" placeholder="Chercher dans mon stock" aria-label="Chercher dans mon stock" autocomplete="off"></label>
         <div class="segment quatre stock-filtres" role="group" aria-label="Endroit">${[["tout", "Tout"]].concat(LIEUX).map(([k, t]) => `<button data-filtre-stock="${k}" class="${filtre === k ? "oui" : ""}" aria-pressed="${filtre === k}">${t}<small>${nb(k)}</small></button>`).join("")}</div>` : ""}
       </section>
@@ -3327,6 +3418,7 @@
     app.querySelectorAll("[data-scan]").forEach((b) => (b.onclick = scannerProduit));
     app.querySelectorAll("[data-fl]").forEach((b) => (b.onclick = grilleFruitsLegumes));
     app.querySelectorAll("[data-main]").forEach((b) => (b.onclick = feuilleSansCode));
+    app.querySelectorAll("[data-maison]").forEach((b) => (b.onclick = () => feuilleMaison(() => garderPosition(stockPage))));
     app.querySelectorAll("[data-filtre-stock]").forEach((b) => (b.onclick = () => { ecrireS("stockFiltre", b.dataset.filtreStock); garderPosition(stockPage); }));
     const champ = document.getElementById("stock-q");
     const brancherLignes = () => {
@@ -3349,6 +3441,7 @@
   function versStock(pl, l) {
     if (!l || l.rayon === "placard" || l.rayon === "bonus") return;
     pl.ranges = pl.ranges || {}; if (pl.ranges[l.cle]) return;
+    if (l.rayon === "maison" || estMaison(l.nom)) { changerMaison(l.nom, 1); pl.ranges[l.cle] = "maison"; return; } // papier toilette & co : dans le coin maison
     const nom = l.nom.replace(/\s*\(.*?\)/g, "").trim(), s = stock(), ex = s.find((x) => cleProduit(x.nom) === cleProduit(nom) && !x.date);
     let id = ex && ex.id;
     if (ex) ex.n += 1;
@@ -3363,6 +3456,7 @@
   function horsStock(pl, cle) {
     const id = pl.ranges && pl.ranges[cle]; if (!id) return;
     delete pl.ranges[cle]; if (id === true) return;
+    if (id === "maison") { const nom = cle.startsWith("ajout|") ? cle.slice(6) : ((listeDuPlan(pl) || []).find((y) => y.cle === cle) || {}).nom; if (nom) changerMaison(nom, -1, true); return; }
     const s = stock(), x = s.find((y) => y.id === id); if (x) { x.n -= 1; sauverStock(s.filter((y) => y.n > 0)); }
   }
   // Produits frais achetés ces derniers jours et encore sans date.
@@ -3456,7 +3550,7 @@
     ];
   }
   /* ================= Sauvegarde ================= */
-  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents", "cuisineProduits", "cuisineToujours", "cuisineSorties", "cuisineJournal", "cuisineMission", "cuisineDefi", "cuisineMissionsFaites", "cuisineMarques"];
+  const CLES_SAUVEGARDE = ["reglages", "plans", "ecartes", "stock", "magasins", "codes", "profil", "avis", "favoris", "portionsRecette", "alcool", "questionsIgnorees", "theme", "codesAlias", "mangesRecents", "cuisineProduits", "cuisineToujours", "cuisineSorties", "cuisineJournal", "cuisineMission", "cuisineDefi", "cuisineMissionsFaites", "cuisineMarques", "cuisineMaison", "cuisinePhotosMarques"];
   async function sauvegarder() {
     const donnees = { appli: "cuisine", version: 1, date: new Date().toISOString(), donnees: {} };
     CLES_SAUVEGARDE.forEach((k) => { const v = localStorage.getItem(k); if (v != null) donnees.donnees[k] = v; });
