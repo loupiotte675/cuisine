@@ -6,12 +6,12 @@ Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, ic
 ## La cuisine (écran de base, `accueil` dans app.js, `cuisine3d.js`, `salle.css`)
 - Une cuisine de bistrot en 3D, en plein écran. On touche un objet ou son étiquette, la caméra s'approche et sa fiche s'ouvre (`ouvrirLieu`) :
   Frigo (scanner, produits à finir d'abord), Je cuisine (le plat du moment), Apéro (avec ou sans alcool), Courses, À table (petit-déj, deux repas, 4 heures, ma semaine)
-- « Je mange quoi ? » (`contenuMoment`) : Matin, Repas, 4 heures ou Apéro, ouvert sur le moment de la journée. Dedans : le plat conseillé, ce que tu as d'autre, la fête du moment (`blocFete`), ce que tu peux apporter chez ta copine (`blocCopine`), et, à part, les recettes à un seul achat avec le bouton pour l'ajouter. Jamais vide
+- « Je mange quoi ? » (`contenuMoment`) : Matin, Repas, 4 heures ou Apéro, ouvert sur le moment de la journée. Dedans : le plat conseillé, ce que tu as d'autre, la fête du moment (`blocFete`), et, à part, les recettes à un seul achat avec le bouton pour l'ajouter. Jamais vide
 - Les intérieurs (`ouvrirLieu`, fin de `salle.css`) : chaque lieu a son décor en couleur, même en thème sombre. Frigo, congélo, placard et bar en étagères ; panier où l'on touche ce qu'on prend ; assiettes sur la nappe ; plat dans la poêle. Une phrase du jour par lieu (`PHRASES`)
 - Objets en 3D détourés dans `img/p` (`imageProduit`, `imageVerre`), refaits par `outils/vignettes.py`
 - Mes marques (`marques`, clé `cuisineMarques`, Réglages) : Panzani pour les pâtes, Heinz pour les sauces au départ ; affichées dans les courses. Vraie photo (`photoVraie`) : le produit scanné, sinon une photo rangée dans l'appli (`img/marques`, Heinz), sinon cherchée sur Open Food Facts quand il y a du réseau et gardée (`chercherPhotoMarque`, clé `cuisinePhotosMarques`), sinon objet 3D
 - Thème clair par défaut ; Sombre ou Comme le téléphone dans Réglages
-- Toujours visibles : « Je mange quoi ? », Scanner, chez moi / chez ma copine, loupe, menu « Tout le reste » (`#/plus`)
+- Toujours visibles : « Je mange quoi ? », Scanner, loupe, menu « Tout le reste » (`#/plus`)
 - La scène montre l'état réel (`etatSalle`) : produits du frigo, panier selon ce qui reste à acheter et la saison, photo du plat sur la table, ardoise, jour ou nuit
 - Pas de carte graphique ou souci de 3D : la photo `icones/salle-jour.jpg` ou `salle-nuit.jpg`, avec les mêmes boutons. Si la scène change, refaire ces photos et `COINS`
 - La finesse baisse toute seule si le téléphone rame, et le dessin s'arrête après 25 s sans bouger
@@ -48,7 +48,11 @@ Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, ic
 - Courses : rayon « Maison (pas à manger) », bloc « Pour la maison » (un appui ajoute), un article tapé comme « liquide vaisselle » y va tout seul (`estMaison`) ; coché, il revient dans le coin maison
 
 ## Courses
-- Liste courte : `BUDGET` produits différents par semaine (app.js), herbes et déco dans « À vérifier chez toi »
+- Deux listes (`ongletCourses`) : « Plein du mois » (`planMois`, rangé dans `plans` sous la clé `mois`) et « Frais de la semaine » (`planDe`)
+- Plein du mois : épicerie, surgelés et maison des 28 prochains jours de repas, plus `BASES_MOIS`, moins le stock (`resteAuPlein`). Il suit les repas tant que rien n'est coché, puis ne bouge plus. « Mon plein est terminé » n'y laisse que ce qui est noté pour le prochain ; il repart seul 27 jours après le premier article coché
+- Frais : fruits, légumes, viande, laitages, pain (`vaAuFrais`), plus deux fruits, un légume et deux laitages (`enPlus`). « Juste le week-end » (`portee`). Ce que la semaine demande d'autre est replié dans « Dans ton plein du mois »
+- Plusieurs paquets cochés au plein : autant dans le stock (`lot`), « Fini » n'en sort qu'un. Un produit d'épicerie fini se note pour le prochain plein (`ajouterAuxCourses`)
+- `BUDGET` : nombre de produits différents (frais par semaine, sec par mois) ; herbes et déco dans « À vérifier chez toi »
 - Un article coché part tout de suite dans le stock, décoché il en ressort (`versStock`, `horsStock`)
 - « Prendre les dates du frais » enchaîne les produits frais achetés
 - Lidl ou Leclerc, un rayon à la fois ; bouton ⋯ : déjà chez moi, mettre autre chose, retirer
@@ -66,7 +70,7 @@ Look : `frigo.css` (chargé après `style.css`), lettres Bricolage Grotesque, ic
   C'est prêt quand…, 🆘 C'est raté ?, reprise à la même étape
 
 ## Réglages
-- Cette semaine chez moi / chez ma copine, jour de changement
+- Jour où commence la semaine ; produits jamais mis dans le plein du mois (`cuisineMoisSans`)
 - Week-end avec les enfants (oui / non, combien à table)
 - Ventre fragile, Tes envies (léger, plus de protéines, végé)
 - Aliments évités, repas écartés

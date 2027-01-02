@@ -77,9 +77,6 @@ h1, h2, h3, strong { letter-spacing: -.015em; }
 .outils small { font-size: 14px; color: var(--texte-doux); line-height: 1.2; }
 .ou-suis-je { padding: 0 20px 8px; }
 .ou-suis-je p { margin: 0 0 6px; font-weight: 700; }
-.inter-semaine { background: var(--surface); border: 0; border-radius: 16px; }
-.inter-semaine button { min-height: 50px; border-radius: 12px; font-size: 17px; font-weight: 700; }
-.inter-semaine button.oui, .inter-semaine button.oui.copine, :root[data-theme="dark"] .inter-semaine button.oui, :root[data-theme="dark"] .inter-semaine button.oui.copine { background: var(--texte); color: var(--fond); box-shadow: none; }
 .ligne-lien { display: flex; align-items: center; gap: 14px; margin: 0 20px 12px; padding: 14px 16px; border-radius: 18px; background: var(--surface); text-decoration: none; }
 .ligne-lien > span { flex: 1; min-width: 0; }
 .ligne-lien strong { display: block; font-size: 19px; line-height: 1.2; }
@@ -232,3 +229,10 @@ h1, h2, h3, strong { letter-spacing: -.015em; }
 .al-ligne .al-actions { display: flex; gap: 6px; } .al-ligne small.p2-date { display: inline-block; margin-top: 4px; }
 :root[data-theme="dark"] .p2-photo i { color: #2a1306; }
 .al-ligne .p2-date.bientot, .al-ligne .p2-date.ok { background: #fff7e4; }
+/* Les deux listes de courses : le plein du mois et le frais de la semaine. */
+.onglets-courses button { min-height: 56px; font-size: 17px; }
+.deux-segments { display: grid; gap: 8px; }
+.deux-segments .segment button { min-height: 48px; }
+.plein-etat { padding: 16px; border-radius: 16px; background: var(--surface); }
+.plein-etat strong { font-size: 19px; }
+.plein-etat p { margin: 4px 0 12px; }

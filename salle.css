@@ -16,7 +16,6 @@ body.mode-salle .tabbar { display: none; }
 .salle-tete > div { flex: 1; min-width: 0; pointer-events: none; }
 .salle-tete p { margin: 0; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .salle-tete h1 { margin: 0; font-size: 31px; line-height: 1.05; font-weight: 800; letter-spacing: -.035em; }
-.salle-semaine { min-height: 48px; padding: 0 13px; border: 0; border-radius: 15px; background: var(--verre); color: #fff7e4; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .salle .salle-rond { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 15px; background: var(--verre); color: #fff7e4; }
 .salle-rond svg, .salle-mission svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.200; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .salle-mission { position: absolute; left: 16px; right: 16px; top: calc(78px + env(safe-area-inset-top)); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 18px; background: #ffcb47; color: #2a1306; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
@@ -32,7 +31,7 @@ body.mode-salle .tabbar { display: none; }
 .salle-boutons .gros-bouton, :root[data-theme="dark"] .salle-boutons .gros-bouton { min-height: 66px; border-radius: 20px; background: #ff9238; color: #2a1306; font-size: 23px; font-weight: 800; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
 .salle-boutons .salle-scan, :root[data-theme="dark"] .salle-boutons .salle-scan { flex-direction: column; gap: 1px; padding: 6px 16px; background: #fff7e4; font-size: 15px; }
 @media (max-height: 700px) { .salle-mission em { display: none; } .salle-tete h1 { font-size: 26px; } .salle-mission { top: calc(68px + env(safe-area-inset-top)); padding: 8px 12px; } }
-@media (max-width: 389px) { .salle-semaine { padding: 0 10px; font-size: 14px; } .salle-tete p { font-size: 13.500px; } .salle .salle-rond { width: 44px; } }
+@media (max-width: 389px) { .salle-tete p { font-size: 13.500px; } .salle .salle-rond { width: 44px; } }
 
 /* Les fiches ouvertes depuis la cuisine : on voit encore l'objet au-dessus. */
 .feuille-fond.sur-scene { background: linear-gradient(transparent 30%, rgba(0, 0, 0, .35)); }

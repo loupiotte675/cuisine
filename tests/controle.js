@@ -18,7 +18,7 @@ async function nouvellePage(b, theme) {
   // Open Food Facts simulé : le test ne dépend pas d'Internet.
   await ctx.route(/openfoodfacts/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name_fr: 'Pâtes complètes' } }) }));
   await p.goto(URL); await p.evaluate((t) => { localStorage.clear(); localStorage.setItem('theme', t); }, theme); await p.reload();
-  await p.click('[data-ici="moi"]'); await p.click('#ok');
+  await p.click('#ok');
   await p.evaluate(() => localStorage.setItem('alerteVue', '"non"')); // l'alerte d'ouverture a son propre test
   return { ctx, p };
 }
@@ -66,11 +66,10 @@ async function nouvellePage(b, theme) {
     if (axeSrc) { await p.addScriptTag({ content: axeSrc }); const v = await p.evaluate(async () => (await axe.run('.feuille', { resultTypes: ['violations'] })).violations.map((x) => x.id + ' : ' + x.nodes[0].target.join(' '))); verif(!v.length, `fiche « ${id} » accessibilité ${v.join(' ; ')}`); }
     await p.click('.feuille [data-fermer]'); await p.waitForTimeout(200);
   }
-  // « Je mange quoi ? » : quatre moments, jamais vides, même sans rien en stock ou chez la copine.
+  // « Je mange quoi ? » : quatre moments, jamais vides, même sans rien en stock.
   const gardeStock = await p.evaluate(() => localStorage.getItem('stock'));
-  for (const [cas, st] of [['stock normal', null], ['stock vide', '[]'], ['chez ma copine', null]]) {
+  for (const [cas, st] of [['stock normal', null], ['stock vide', '[]']]) {
     await p.evaluate(([g, x]) => localStorage.setItem('stock', x || g), [gardeStock, st]);
-    if (cas === 'chez ma copine') { await p.click('[data-semaine]'); await p.waitForTimeout(150); await p.click('[data-type-auj="copine"]'); await p.waitForTimeout(300); }
     await p.click('#je-mange'); await p.waitForTimeout(400);
     for (const mo of ['petitdej', 'repas', 'gouter', 'apero']) {
       await p.click(`[data-moment="${mo}"]`); await p.waitForTimeout(150);
@@ -80,7 +79,6 @@ async function nouvellePage(b, theme) {
     }
     await p.click('.feuille [data-fermer]'); await p.waitForTimeout(250);
   }
-  await p.click('[data-semaine]'); await p.waitForTimeout(150); await p.click('[data-type-auj="moi"]'); await p.waitForTimeout(300);
   await p.evaluate((g) => localStorage.setItem('stock', g), gardeStock);
   // Les intérieurs : clayettes, placard, panier. Toucher un article le met dans le panier et dans le stock.
   await p.click('[data-ouvre="frigo"]'); await p.waitForTimeout(300);
@@ -89,7 +87,7 @@ async function nouvellePage(b, theme) {
   await p.click('.feuille [data-fermer]'); await p.waitForTimeout(250);
   const nStock = () => p.evaluate(() => JSON.parse(localStorage.getItem('stock')).reduce((n, x) => n + x.n, 0)), n1 = await nStock();
   await p.click('[data-ouvre="panier"]'); await p.waitForTimeout(300); await p.click('[data-prendre]'); await p.waitForTimeout(200);
-  verif(await nStock() === n1 + 1 && await p.$('[data-prendre].pris') !== null, 'panier : un article touché part dans le stock');
+  verif(await nStock() > n1 && await p.$('[data-prendre].pris') !== null, 'panier : un article touché part dans le stock');
   await p.click('[data-prendre].pris'); await p.waitForTimeout(200); verif(await nStock() === n1, 'panier : retouché, il en ressort');
   await p.click('.feuille [data-fermer]'); await p.waitForTimeout(250);
   const imgs = await p.evaluate(async () => { const src = await (await fetch('app.js')).text(); return [...src.slice(src.indexOf('const OBJETS'), src.indexOf('const imageProduit')).matchAll(/\["(\w+)", \//g)].map((m) => m[1]); });
@@ -198,7 +196,7 @@ async function nouvellePage(b, theme) {
   const nbStock = () => p.evaluate(() => JSON.parse(localStorage.getItem('stock')).reduce((n, x) => n + x.n, 0));
   const n0 = await nbStock(), premier = '.rayon-bloc .article-ligne .case'; const nomPremier = await p.$eval('.rayon-bloc .article-ligne input', (x) => x.dataset.cle);
   await p.click(premier); await p.waitForTimeout(400);
-  verif(await nbStock() === n0 + 1, 'courses : un article coché arrive dans le stock');
+  verif(await nbStock() > n0, 'courses : un article coché arrive dans le stock');
   await p.click(`.article-ligne input[data-cle="${nomPremier}"] + .coche`); await p.waitForTimeout(400);
   verif(await nbStock() === n0, 'courses : décoché, il en ressort');
   await p.click('[data-options]'); await p.waitForTimeout(200);
@@ -221,17 +219,49 @@ async function nouvellePage(b, theme) {
   verif(await p.$('#scanner-courses') !== null, 'courses : gros bouton « Scanner »');
   verif(await p.$$eval('.en-magasin .choix-mag button', (d) => d.length) === 2, 'courses : Lidl | Leclerc');
   verif(await p.$$eval('details.rayon-bloc .compte-rayon', (d) => d.length) > 2, 'courses : rayons repliables avec compteur');
-  // Semaine : un seul appui change le type, la liste suit.
-  await p.goto(URL + '#/'); await p.waitForTimeout(300);
-  await p.click('[data-semaine]'); await p.waitForTimeout(200);
-  verif(await p.$('.inter-semaine') !== null, 'accueil : interrupteur Chez moi / Chez ma copine');
-  const typeAvant = await p.getAttribute('.inter-semaine .oui', 'data-type-auj');
-  const autre = typeAvant === 'moi' ? 'copine' : 'moi';
-  await p.click(`[data-type-auj="${autre}"]`); await p.waitForTimeout(400);
-  await p.click('[data-semaine]'); await p.waitForTimeout(200);
-  verif(await p.getAttribute('.inter-semaine .oui', 'data-type-auj') === autre, 'accueil : la semaine change en un appui');
-  await p.goto(URL + '#/semaine'); await p.waitForTimeout(300);
-  verif(await p.$('[data-type-sem]') !== null, 'semaine : interrupteur présent');
+  // Deux listes : le plein du mois (ce qui se garde) et le frais de la semaine.
+  const voir = async (k) => { await p.goto(URL + '#/courses'); await p.waitForTimeout(200); await p.click(`[data-onglet="${k}"]`); await p.waitForTimeout(250); return p.$$eval('details.rayon-bloc', (d) => d.flatMap((x) => [...x.querySelectorAll('input[data-cle]')].map((i) => x.dataset.rayon + ':' + i.dataset.cle))); };
+  const plans = () => p.evaluate(() => JSON.parse(localStorage.getItem('plans')));
+  await p.evaluate(() => { sessionStorage.setItem('gS', localStorage.stock); sessionStorage.setItem('gP', localStorage.plans); localStorage.stock = '[]'; localStorage.removeItem('plans'); });
+  const lMois = await voir('mois');
+  verif(lMois.length >= 30 && ['epicerie', 'surgeles', 'maison'].every((r) => lMois.some((x) => x.startsWith(r))) && !lMois.some((x) => /^(legumes|frais):/.test(x)), `plein du mois : épicerie, surgelés, maison, jamais de frais (${lMois.length})`);
+  verif(new Set((await plans()).mois.jours.map((j) => j.date)).size === 28, 'plein du mois : 28 jours de repas');
+  const lFrais = await voir('frais');
+  verif(lFrais.some((x) => /^legumes/.test(x)) && !lFrais.some((x) => /^(surgeles|maison)/.test(x)), `frais de la semaine : pas de surgelés ni de maison (${lFrais.length})`);
+  await p.click('[data-sem="prochaine"]'); await p.waitForTimeout(200); const nSem = await p.$$eval('.rayon-bloc input', (l) => l.length);
+  await p.click('[data-portee="we"]'); await p.waitForTimeout(200); verif(await p.$$eval('.rayon-bloc input', (l) => l.length) < nSem, 'frais : « Juste le week-end » raccourcit la liste');
+  await p.click('[data-portee=""]'); await p.waitForTimeout(150); await p.click('[data-sem="cette"]');
+  // 4 boîtes cochées = 4 dans le stock, « Fini » en sort une, décoché elles ressortent toutes.
+  await voir('mois'); const thon = await p.$$eval('.rayon-bloc .article-ligne', (l) => { const x = l.find((y) => /^Thon/.test(y.querySelector('.texte').textContent)); return [x.dataset.ligne, Number((x.querySelector('.qte-sous').textContent.match(/^\d+/) || [0])[0])]; });
+  const coche = (c) => p.evaluate((k) => [...document.querySelectorAll('.rayon-bloc input')].find((i) => i.dataset.cle === k).click(), c), nThon = () => p.evaluate(() => (JSON.parse(localStorage.stock).find((x) => /thon/i.test(x.nom)) || { n: 0 }).n);
+  await coche(thon[0]); await p.waitForTimeout(350); verif(thon[1] >= 4 && await nThon() === thon[1], `plein : ${thon[1]} boîtes de thon cochées, ${await nThon()} en stock`);
+  await coche(thon[0]); await p.waitForTimeout(350); verif(await nThon() === 0, 'plein : décoché, tout ressort du stock');
+  await p.evaluate(() => { localStorage.stock = JSON.stringify([{ id: 'th', nom: 'Thon au naturel', n: 2, lot: true, date: '', lieu: 'placard', rayon: 'epicerie' }]); });
+  await voir('mois'); await p.reload(); await p.waitForTimeout(300);
+  verif(await p.evaluate((n) => { const x = [...document.querySelectorAll('.rayon-bloc .article-ligne')].find((y) => /^Thon/.test(y.querySelector('.texte').textContent)); return !!x && x.querySelector('.qte-sous').textContent.startsWith(String(n - 2)); }, thon[1]), 'plein : ce qui est déjà en stock est déduit');
+  const finir = async () => { await p.goto(URL + '#/stock'); await p.waitForTimeout(250); await p.click('[data-modifier="th"]'); await p.waitForTimeout(250); await p.click('#p-fini'); await p.waitForTimeout(300); };
+  await finir(); verif(await nThon() === 1, '« Fini » ne sort qu\'une boîte');
+  // Plein terminé : il ne reste que ce qui est noté pour le prochain.
+  p.on('dialog', (d) => d.accept().catch(() => {}));
+  const premierMois = (await voir('mois'))[0].replace(/^\w+:/, ''); await coche(premierMois); await p.waitForTimeout(350); await p.reload(); await p.waitForTimeout(300);
+  await p.click('#plein-fini'); await p.waitForTimeout(300); verif((await voir('mois')).length === 0 && await p.$('.plein-etat') !== null, 'plein terminé : la liste se vide');
+  if (axeSrc) { await p.addScriptTag({ content: axeSrc }); const v = await p.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'] })).violations.map((x) => x.id + ' : ' + x.nodes[0].target.join(' '))); verif(!v.length, 'plein terminé : accessibilité ' + v.join(' ; ')); }
+  await finir(); verif((await voir('mois')).some((x) => /thon/i.test(x)), 'un produit fini se note pour le prochain plein');
+  await p.click('#plein-rouvrir'); await p.waitForTimeout(250); verif((await p.$$('.rayon-bloc input')).length > 20, 'plein : on peut le rouvrir');
+  await p.evaluate(() => { const q = JSON.parse(localStorage.plans), d = new Date(); d.setDate(d.getDate() - 28); q.mois.depuis = d.toISOString().slice(0, 10); localStorage.plans = JSON.stringify(q); });
+  await voir('mois'); await p.reload(); await p.waitForTimeout(300); const neuf = (await plans()).mois;
+  verif(!Object.keys(neuf.coches).length && neuf.ajouts.some((a) => /thon/i.test(a.nom)), 'un mois plus tard : nouveau plein, avec ce qui était noté');
+  // « Plus jamais » et le mode magasin du plein.
+  await p.click('[data-options="base|café"]'); await p.waitForTimeout(150); await p.click('[data-o="jamais"]'); await p.waitForTimeout(250);
+  verif(!(await voir('mois')).some((x) => /café/.test(x)), 'plein : « Plus jamais » enlève le café');
+  await p.goto(URL + '#/reglages'); await p.waitForTimeout(200); await p.click('[data-remettre-mois="cafe"]'); await p.waitForTimeout(150); verif((await voir('mois')).some((x) => /café/.test(x)), 'réglages : il peut revenir');
+  await p.goto(URL + '#/courses/magasin'); await p.waitForTimeout(250); verif(await p.$$eval('.article-m', (l) => l.length) > 5, 'plein : un rayon à la fois');
+  // Une ancienne semaine « chez ma copine », avec un article coché : rien n'est perdu, les repas reviennent.
+  const ancienne = await p.evaluate(() => { const q = JSON.parse(localStorage.plans), k = Object.keys(q).filter((x) => /^\d/.test(x)).sort()[0]; const a = q[k]; delete a.enPlus; a.type = 'copine'; a.v = 2; a.coupDeMain = { items: [], dessert: null }; a.ajouts = [{ nom: 'Chocapic', rayon: 'divers' }]; a.coches = { 'ajout|Chocapic': true }; a.jours.forEach((j) => { if (j.repas) { delete j.repas.midi; delete j.repas.soir; } }); delete q.mois; localStorage.plans = JSON.stringify(q); return k; });
+  await p.goto(URL + '#/'); await p.reload(); await p.waitForTimeout(300); await voir('frais'); const rep = (await plans())[ancienne];
+  verif(rep.type === 'moi' && rep.coches['ajout|Chocapic'] && rep.ajouts.length === 1 && rep.jours.some((j) => j.repas.soir), 'ancienne semaine : articles et coches gardés');
+  verif(!/copine/i.test(await p.evaluate(async () => (await fetch('app.js')).text())), 'plus de partie « copine »');
+  await p.evaluate(() => { localStorage.stock = sessionStorage.getItem('gS'); localStorage.plans = sessionStorage.getItem('gP'); });
   // Avec ce que tu as : onglets et bouton +
   await p.goto(URL + '#/avec'); await p.waitForTimeout(300);
   verif(/#\/manger\/repas$/.test(p.url()) && await p.$('.vedette, .faut-courses') !== null, 'ancien lien « Avec ce que tu as » : arrive sur Repas');
@@ -263,7 +293,7 @@ async function nouvellePage(b, theme) {
   { const c3 = await b.newContext({ viewport: { width: 412, height: 915 }, serviceWorkers: 'block' }), g = await c3.newPage(), err = []; g.on('pageerror', (e) => err.push(e.message));
     await g.goto(URL); const gl = await g.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
     if (!gl) console.log('  --    pas de WebGL ici : 3D non testée');
-    else { await g.evaluate(() => sessionStorage.setItem('force3d', '1')); await g.click('[data-ici="moi"]'); await g.click('#ok'); await g.waitForSelector('.salle.vivante', { timeout: 60000 });
+    else { await g.evaluate(() => sessionStorage.setItem('force3d', '1')); await g.click('#ok'); await g.waitForSelector('.salle.vivante', { timeout: 60000 });
       const f = await g.$eval('[data-ouvre="frigo"]', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.bottom + 45]; });
       await g.mouse.click(f[0], f[1]); await g.waitForSelector('.sur-scene [data-ls-scan]', { timeout: 20000 }).catch(() => err.push('le frigo ne répond pas au doigt'));
       await g.goto(URL + '#/plus'); await g.goto(URL + '#/'); await g.waitForSelector('.salle.vivante', { timeout: 30000 }); verif(await g.$$eval('.salle-toile', (l) => l.length) === 1, '3D : une seule toile après un aller-retour');

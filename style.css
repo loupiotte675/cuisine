@@ -611,8 +611,6 @@ body:has(#pastilles-minuteurs) .toast { bottom: calc(150px + env(safe-area-inset
 body.sans-onglets .tabbar { display: none; }
 body.sans-onglets { padding-bottom: 20px; }
 .badge-semaine { display: inline-block; margin-top: 8px; padding: 6px 14px; border-radius: 999px; background: var(--vert-clair); color: var(--vert); font-weight: 800; font-size: 17px; }
-.badge-semaine.copine { background: #fdecef; color: #b4234a; }
-:root[data-theme="dark"] .badge-semaine.copine { background: #3a1a24; color: #ff8fab; }
 .bloc-jour { padding: 4px 20px 8px; }
 .bloc-jour .titre-section { margin-left: 0; margin-right: 0; }
 .repas-jour { margin: 0 0 14px; }
@@ -635,9 +633,6 @@ body.sans-onglets { padding-bottom: 20px; }
 .avis-repas button { flex: 1; min-height: 48px; border-radius: 999px; border: 2px solid var(--ligne); background: var(--fond); font-size: 16px; font-weight: 700; cursor: pointer; padding: 0 10px; }
 .avis-repas button.actif { border-color: var(--tomate); background: #fde6e3; color: var(--tomate-fonce); }
 :root[data-theme="dark"] .avis-repas button.actif { background: #3d1a16; color: var(--tomate); }
-.encart-copine { background: #fdecef; border-radius: 18px; padding: 16px; font-size: 18px; margin: 4px 0 8px; }
-.encart-copine strong { display: block; margin-bottom: 4px; }
-:root[data-theme="dark"] .encart-copine { background: #3a1a24; }
 .carte-liste { display: flex; align-items: center; gap: 14px; text-decoration: none; background: var(--surface); border-radius: 20px; padding: 16px; }
 .carte-liste .cl-emoji { font-size: 40px; }
 .carte-liste > span:nth-child(2) { flex: 1; font-size: 18px; color: var(--texte-doux); }
@@ -652,8 +647,6 @@ body.sans-onglets { padding-bottom: 20px; }
 /* ===== Coach : semaine ===== */
 .bloc-sem { padding: 6px 20px 0; }
 .bandeau-type { display: flex; align-items: center; gap: 12px; margin: 14px 20px 4px; padding: 14px 16px; border-radius: 18px; background: var(--vert-clair); }
-.bandeau-type.copine { background: #fdecef; }
-:root[data-theme="dark"] .bandeau-type.copine { background: #3a1a24; }
 .bandeau-type > span { flex: 1; font-size: 20px; font-weight: 800; }
 .bandeau-type small { display: block; font-size: 16px; font-weight: 500; color: var(--texte-doux); }
 .bandeau-type button { min-height: 52px; padding: 0 16px; border-radius: 999px; border: 2px solid currentColor; background: var(--fond); font-weight: 800; font-size: 17px; cursor: pointer; }
@@ -748,15 +741,8 @@ body.sans-onglets { padding-bottom: 20px; }
 
 :root[data-theme="dark"] .rj-slot { color: #1a1a1a; }
 .cache-ecran { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Interrupteur Chez moi / Chez ma copine */
 .bloc-inter { margin: 10px 20px 6px; }
 .bloc-inter .aide { margin: 8px 2px 0; }
-.inter-semaine { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; border-radius: 22px; background: var(--surface); border: 2px solid var(--ligne); }
-.inter-semaine button { min-height: 60px; border: 0; border-radius: 16px; background: transparent; color: var(--texte-doux); font-size: 18px; font-weight: 800; cursor: pointer; transition: background .15s, color .15s; }
-.inter-semaine button.oui { background: var(--vert); color: #fff; box-shadow: var(--ombre); }
-.inter-semaine button.oui.copine { background: #b4234a; color: #fff; }
-:root[data-theme="dark"] .inter-semaine button.oui { color: #10200f; }
-:root[data-theme="dark"] .inter-semaine button.oui.copine { background: #ff8fab; color: #2a0b14; }
 .jours-change .puce { min-width: 0; }
 /* Choix du magasin (couleurs simples, pas de logo) */
 .choix-mag { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 20px 10px; }

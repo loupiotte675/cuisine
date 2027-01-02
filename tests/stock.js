@@ -32,7 +32,7 @@ const SIMU = () => {
   const attendre = (sel) => p.waitForSelector(sel, { timeout: 5000 }).then(() => true, () => false);
 
   console.log('\n== Anciennes données conservées');
-  await p.goto(URL); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.click('[data-ici="moi"]'); await p.click('#ok'); await p.waitForTimeout(200);
+  await p.goto(URL); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.click('#ok'); await p.waitForTimeout(200);
   await p.evaluate((d) => { localStorage.setItem('stock', JSON.stringify([{ id: 'o1', nom: 'Lait demi-écrémé', n: 2, date: d[0] }, { id: 'o2', nom: 'Petits pois surgelés', n: 1, date: '' }, { id: 'o3', nom: 'Riz', n: 1, date: '' }, { id: 'o4', nom: 'Jambon', n: 1, date: d[1] }])); localStorage.setItem('codes', JSON.stringify({ '3000000000017': 'Biscuits' })); localStorage.removeItem('stockV2'); localStorage.setItem('alerteVue', JSON.stringify({ jour: new Date().toISOString().slice(0, 10) })); }, [jour(5), jour(-1)]);
   await p.goto(URL + '#/stock'); await p.reload(); await p.waitForTimeout(400);
   let st = await stock();
@@ -133,7 +133,7 @@ const SIMU = () => {
   verif(await p.$('.alerte') === null, 'pas une deuxième fois le même jour');
 
   console.log('\n== Coin maison (papier toilette, sopalin…)');
-  await p.evaluate(() => { localStorage.removeItem('cuisineMaison'); });
+  await p.evaluate(() => { localStorage.removeItem('cuisineMaison'); localStorage.setItem('cuisineMoisSans', JSON.stringify(['papier toilette', 'sopalin'])); }); // hors des bases du plein : ils doivent venir des ajouts
   await p.goto(URL + '#/stock'); await p.waitForTimeout(300);
   verif(await p.$('.carte-maison') !== null, 'stock : la carte « Le coin maison » est visible');
   await p.click('.carte-maison'); await p.waitForTimeout(250);
@@ -153,13 +153,13 @@ const SIMU = () => {
   await p.goto(URL + '#/courses'); await p.waitForTimeout(500);
   verif(/Maison \(pas à manger\)/.test(await p.innerText('#app')), 'courses : rayon « Maison »');
   await p.evaluate(() => { const d = document.querySelector('.maison-courses'); d.open = true; });
-  await p.click('[data-m-courses="Lessive"]'); await p.waitForTimeout(300);
-  verif(/Lessive","rayon":"maison"/.test(await ajoutsTxt()), 'courses : un appui ajoute la lessive');
+  await p.click('[data-m-courses="Piles"]'); await p.waitForTimeout(300);
+  verif(/Piles","rayon":"maison"/.test(await ajoutsTxt()), 'courses : un appui ajoute les piles');
   await p.fill('#nouvel', 'liquide vaisselle'); await p.press('#nouvel', 'Enter'); await p.waitForTimeout(300);
   verif(/liquide vaisselle","rayon":"maison"/.test(await ajoutsTxt()), 'courses : « liquide vaisselle » tapé à la main va au rayon Maison');
   await p.evaluate(() => document.querySelectorAll('details.rayon-bloc').forEach((d) => (d.open = true)));
-  await p.click('.rayon-bloc[data-rayon="maison"] input[data-cle="ajout|Lessive"]', { force: true }); await p.waitForTimeout(200);
-  verif(await p.evaluate(() => (JSON.parse(localStorage.getItem('cuisineMaison'))['lessive'] || {}).n) === 1 && !(await stock()).some((x) => /lessive/i.test(x.nom)), 'lessive cochée aux courses → dans le coin maison, pas dans le frigo');
+  await p.click('.rayon-bloc[data-rayon="maison"] input[data-cle="ajout|Piles"]', { force: true }); await p.waitForTimeout(200);
+  verif(await p.evaluate(() => (JSON.parse(localStorage.getItem('cuisineMaison'))['piles'] || {}).n) === 1 && !(await stock()).some((x) => /piles/i.test(x.nom)), 'piles cochées aux courses → dans le coin maison, pas dans le frigo');
 
   console.log('\n== Vraies photos de marque');
   await p.evaluate(() => { localStorage.setItem('stock', JSON.stringify([{ id: 'k1', nom: 'Ketchup', n: 1, date: '', lieu: 'placard' }, { id: 'k2', nom: 'Spaghetti', n: 1, date: '', lieu: 'placard' }])); localStorage.removeItem('cuisinePhotosMarques'); sessionStorage.removeItem('photosMarquesEssayees'); });
