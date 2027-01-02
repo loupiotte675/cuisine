@@ -1908,7 +1908,8 @@
     ["chocolat", /^(chocolat|tablette de chocolat)\b(?!.*(chaud|poudre|pate|blanc))/], ["cereales", /^cereales?\b/],
     ["jus", /^jus d.?orange/], ["eau", /^eau\b(?!.*(coco|fleur|rose|vie))/], ["bouteille", /^huile d.?olive/],
     ["conserve", /^(boite|boites) de conserve|^conserves?\b/], ["soupe", /^(soupe|veloute)\b/], ["surgele", /legumes? surgel|melange de legumes|poelee de legumes/],
-    ["sauce", /^ketchup\b/]];
+    ["sauce", /^ketchup\b/],
+    ["beurre", /^beurre\b(?!.*(cacahuete|amande|noisette|cacao))/], ["viande-hachee", /^(boeuf hache|viande hachee|steaks? haches?)/], ["cacao", /^cacao\b/], ["cafe", /^cafe\b/], ["compote", /^compotes?\b/], ["crevettes", /^crevettes?\b/], ["dattes", /^dattes?\b/], ["echalotes", /^echalotes?\b/], ["epices", /^(cannelle|badiane|anis etoile)/], ["feta", /^feta\b/], ["flocons-avoine", /^flocons d.?avoine/], ["fromage-tranches", /^(fromage en tranches|tranches de fromage)/], ["fruits-rouges", /^fruits rouges/], ["gingembre", /^gingembre/], ["haricots-rouges", /^haricots rouges/], ["jambon", /^(jambon|tranches? de jambon)\b(?!.*(cru|serrano|parme|bayonne|fume|des))/], ["jus-pomme", /^jus de pomme/], ["lait-coco", /^lait de coco/], ["lentilles", /^lentilles?\b(?!.*(cuite|boite))/], ["muesli", /^muesli/], ["noix", /^(cerneaux de )?noix\b(?! de (coco|cajou|muscade|pecan))/], ["olives", /^olives?\b/], ["pain-de-mie", /^pain de mie/], ["panais", /^panais/], ["parmesan", /^parmesan/], ["pamplemousse", /^pamplemousses?/], ["petits-pois", /^petits pois\b/], ["pois-chiches", /^pois chiches?/], ["saucisses", /^saucisses?\b/], ["thon", /^thon\b/], ["saumon-fume", /^saumon fume/], ["tomates-concassees", /concass|tomates? pelees|pulpe de tomate/]];
   const imageProduit = (nom, lieu) => {
     const n = norm(nom), v = VRAIES_RE.find(([, re]) => re.test(n));
     if (v) return `img/vrai/${v[0]}.jpg`;
@@ -1935,11 +1936,12 @@
   const recherchesMarque = new Set();
   async function chercherPhotoMarque(k, marque, nom) {
     if (recherchesMarque.has(k) || !navigator.onLine) return; recherchesMarque.add(k);
-    const essais = lireS("photosMarquesEssayees", {}); if (essais[k]) return; essais[k] = 1; ecrireS("photosMarquesEssayees", essais);
+    if (lireS("photosMarquesEssayees", {})[k]) return;
     try {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000), mot = k.split("|")[1];
       const rep = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(marque + " " + mot)}&search_simple=1&action=process&json=1&page_size=12&fields=brands,product_name,image_front_small_url`, { signal: ctl.signal });
       clearTimeout(t); const j = await rep.json();
+      const essais = lireS("photosMarquesEssayees", {}); essais[k] = 1; ecrireS("photosMarquesEssayees", essais); // noté seulement une fois la réponse reçue
       const p = (j.products || []).find((x) => x.image_front_small_url && norm(x.brands || "").includes(norm(marque)));
       if (!p) return;
       const l = photosMarquesTrouvees(); l[k] = p.image_front_small_url; ecrire("cuisinePhotosMarques", l);
@@ -3354,7 +3356,7 @@
   const RE_MAISON = /papier toilette|\bpq\b|sopalin|essuie[- ]tout|mouchoir|liquide vaisselle|lave[- ]vaisselle|pastilles?|lessive|adoucissant|eponge|sacs? (poubelle|congelation)|menager|javel|nettoyant|desinfectant|papier (alu|cuisson)|aluminium|film (alimentaire|etirable)|gel douche|savon|shampo|dentifrice|brosse a dents|deodorant|\bcoton|rasoir|hygienique|lingettes?|\bcouches\b|\bpiles?\b|ampoule|allumettes|bougies?|litiere|wc\b/;
   const estMaison = (nom) => RE_MAISON.test(norm(nom || ""));
   const idMaison = (nom) => norm(nom).replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
-  const PHOTOS_MAISON = ["dentifrice", "deodorant", "eponges", "gel-douche", "lessive", "liquide-vaisselle", "mouchoirs", "papier-toilette", "pastilles-lave-vaisselle", "piles", "produit-menager", "sacs-poubelle", "shampoing", "sopalin"];
+  const PHOTOS_MAISON = ["coton", "dentifrice", "deodorant", "eponges", "gel-douche", "lessive", "liquide-vaisselle", "mouchoirs", "papier-toilette", "pastilles-lave-vaisselle", "piles", "produit-menager", "sacs-poubelle", "shampoing", "sopalin"];
   const photoMaison = (nom) => { const i = idMaison(nom); return PHOTOS_MAISON.includes(i) ? `img/maison/${i}.jpg` : ""; };
   const maison = () => lire("cuisineMaison", {});
   // + ou − dans le coin maison. À zéro, l'article part dans les courses (sauf si on décoche justement aux courses).

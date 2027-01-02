@@ -90,7 +90,7 @@ async function nouvellePage(b, theme) {
   verif(await nStock() > n1 && await p.$('[data-prendre].pris') !== null, 'panier : un article touché part dans le stock');
   await p.click('[data-prendre].pris'); await p.waitForTimeout(200); verif(await nStock() === n1, 'panier : retouché, il en ressort');
   await p.click('.feuille [data-fermer]'); await p.waitForTimeout(250);
-  const imgs = await p.evaluate(async () => { const src = await (await fetch('app.js')).text(); return [...src.slice(src.indexOf('const OBJETS'), src.indexOf('const imageProduit')).matchAll(/\["(\w+)", \//g)].map((m) => m[1]); });
+  const imgs = await p.evaluate(async () => { const src = await (await fetch('app.js')).text(); return [...src.slice(src.indexOf('const OBJETS'), src.indexOf('const VRAIES_RE')).matchAll(/\["(\w+)", \//g)].map((m) => m[1]); });
   verif(imgs.length > 40 && imgs.every((n) => fs.existsSync(__dirname + `/../img/p/${n}.webp`)), `objets 3D : ${imgs.length} images présentes`);
   // Mes marques : dans la liste, et la vraie photo d'un produit scanné dans le placard.
   const gMq = await p.evaluate(() => { const l = localStorage; const g = [l.stock, l.cuisineProduits || '']; l.stock = JSON.stringify([{ id: 'm1', nom: 'Coquillettes', n: 1, date: '', lieu: 'placard' }]); l.cuisineProduits = JSON.stringify({ 3038350012005: { nom: 'Torti', marque: 'Panzani', photo: 'icones/frigo-192.png' } }); return g; });
