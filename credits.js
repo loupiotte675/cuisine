@@ -1853,5 +1853,59 @@ window.CREDITS = {
   "licence": "CC0",
   "page": "https://www.rawpixel.com/image/5948461/free-public-domain-cc0-photo",
   "fichier": null
+ },
+ "vrai-poulet": {
+  "auteur": "YoAmes",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/24013072@N05/4304795131",
+  "fichier": "RawChickenBreast"
+ },
+ "vrai-persil": {
+  "auteur": "Joylitas",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/21203846@N07/2084551499",
+  "fichier": "Holy Parsley!"
+ },
+ "vrai-pains-burger": {
+  "auteur": "jeffreyw",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/7927684@N03/5165571180",
+  "fichier": "Mmm... hamburger buns"
+ },
+ "vrai-tortillas": {
+  "auteur": "logatfer",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/69287554@N02/14374986878",
+  "fichier": "Mexican tortilla"
+ },
+ "vrai-sucre": {
+  "auteur": "inconnu",
+  "licence": "CC0",
+  "page": "https://www.rawpixel.com/image/3338775/free-photo-image-sugar-cc0-creative-commons",
+  "fichier": "White sugar background"
+ },
+ "vrai-mayonnaise": {
+  "auteur": "Stacy Spensley",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/21001756@N06/4059871654",
+  "fichier": "homemade mayonnaise"
+ },
+ "vrai-crepes": {
+  "auteur": "moonlightbulb",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/24532534@N02/4125108286",
+  "fichier": "Crepe stack"
+ },
+ "vrai-fromage-frais": {
+  "auteur": "grongar",
+  "licence": "CC BY 2.0",
+  "page": "https://www.flickr.com/photos/70757891@N00/4831027756",
+  "fichier": "Yogurt Cheese - Drained overnight"
+ },
+ "vrai-creme": {
+  "auteur": "Laurel Fan",
+  "licence": "CC BY-SA 2.0",
+  "page": "https://www.flickr.com/photos/18295242@N00/766111324",
+  "fichier": "Smoked Salmon"
  }
 };
